@@ -255,6 +255,11 @@
 # define P104_BARTYPE_SINGLE      1  // Solid single-line, even if width allows more
 # define P104_BARTYPE_ALT_DOT     2  // Dotted line, alternating odd/even, only if bar width > 1
 
+# define P104_BARDIR_RIGHT_TO_LEFT 0
+# define P104_BARDIR_LEFT_TO_RIGHT 1
+# define P104_BARDIR_BOTTOM_TO_TOP 2
+# define P104_BARDIR_TOP_TO_BOTTOM 3
+
 // Font related stuff
 
 // To add a font:
@@ -378,7 +383,7 @@ struct P104_bargraph_struct {
   ESPEASY_RULES_FLOAT_TYPE min{};
   uint8_t                  graph;
   uint8_t                  barType   = 0u;
-  uint8_t                  direction = 0u;
+  uint8_t                  direction = P104_BARDIR_RIGHT_TO_LEFT;
 
 };
 
@@ -436,6 +441,12 @@ private:
                        uint8_t  barWidth,
                        uint8_t  barType,
                        uint8_t  row);
+  void drawOneVerticalBarGraph(uint16_t lower,
+                               uint16_t upper,
+                               int16_t  pixBottom,
+                               int16_t  pixTop,
+                               uint16_t zeroPoint,
+                               uint8_t  barType);
   # endif // ifdef P104_USE_BAR_GRAPH
 
   # ifdef P104_USE_DOT_SET

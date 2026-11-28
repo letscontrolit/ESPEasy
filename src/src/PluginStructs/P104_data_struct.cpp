@@ -35,6 +35,7 @@ P104_data_struct::P104_data_struct(MD_MAX72XX::moduleType_t _mod,
                                    uint8_t                  _zonesCount)
   : mod(_mod), taskIndex(_taskIndex), cs_pin(_cs_pin), modules(_modules), expectedZones(_zonesCount) {
   auto spi_ptr = getSPIBusForTask(taskIndex);
+
   if (spi_ptr && Settings.isSPI_validForTask(taskIndex)) {
 
 
@@ -613,6 +614,44 @@ void P104_data_struct::drawOneBarGraph(uint16_t lower,
   }
 }
 
+/********************************************************
+ * Draw one vertical bar-graph across its allocated columns
+ *******************************************************/
+void P104_data_struct::drawOneVerticalBarGraph(uint16_t lower,
+                                               uint16_t upper,
+                                               int16_t  pixBottom,
+                                               int16_t  pixTop,
+                                               uint16_t zeroPoint,
+                                               uint8_t  barType) {
+  const uint16_t barWidth = upper - lower + 1;
+
+  for (uint16_t col = lower; col <= upper; col++) {
+    for (uint8_t row = 0; row < 8; row++) {
+      bool on_off = (row >= pixBottom && row <= pixTop);
+
+      if ((zeroPoint != 0) &&
+          (barType == P104_BARTYPE_STANDARD) &&
+          (barWidth > 2) &&
+          ((col == lower) || (col == upper)) &&
+          (row == zeroPoint)) {
+        on_off = false;
+      }
+
+      if ((barType == P104_BARTYPE_SINGLE) && (col > lower)) {
+        on_off = false;
+      }
+
+      if ((barType == P104_BARTYPE_ALT_DOT) && (barWidth > 1) && on_off) {
+        on_off = (((col - lower) % 2) == (row % 2));
+      }
+      pM->setPoint(row, col, on_off);
+
+      if (col % 16 == 0) { delay(0); }
+    }
+    delay(0);
+  }
+}
+
 /********************************************************************
  * Process a graph-string to display in a zone, format:
  * value,max-value,min-value,direction,bartype|...
@@ -662,7 +701,7 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
       datapart = parseString(graphpart, 4); // direction
 
       if (datapart.isEmpty()) {
-        barGraphs[currentBar].direction = 0;
+        barGraphs[currentBar].direction = P104_BARDIR_RIGHT_TO_LEFT;
       } else {
         int32_t value = 0;
         validIntFromString(datapart, value);
@@ -718,7 +757,18 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
   #  undef NOT_A_COMMA
 
   if (barGraphs.size() > 0) {
-    uint8_t  barWidth = 8 / barGraphs.size(); // Divide the 8 pixel width per number of bars to show
+    uint8_t verticalCount   = 0;
+    uint8_t horizontalCount = 0;
+
+    for (const auto& barGraph : barGraphs) {
+      if ((barGraph.direction == P104_BARDIR_BOTTOM_TO_TOP) ||
+          (barGraph.direction == P104_BARDIR_TOP_TO_BOTTOM)) {
+        verticalCount++;
+      } else {
+        horizontalCount++;
+      }
+    }
+    uint8_t  barWidth = horizontalCount > 0 ? 8 / horizontalCount : 0;
     int16_t  pixTop, pixBottom;
     uint16_t zeroPoint;
     #  ifdef P104_DEBUG
@@ -737,12 +787,25 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
     #  endif // ifdef P104_DEBUG
     modulesOnOff(zstruct._startModule, zstruct._startModule + zstruct.size - 1, MD_MAX72XX::MD_OFF); // Stop updates on modules
     P->setIntensity(zstruct.zone - 1, zstruct.brightness);                                           // don't forget to set the brightness
-    uint8_t row = 0;
+    uint8_t row                  = 0;
+    uint8_t verticalIndex        = 0;
+    const bool mixedOrientations = (verticalCount > 0) && (horizontalCount > 0);
 
-    if ((barGraphs.size() == 3) || (barGraphs.size() == 5) || (barGraphs.size() == 6)) {             // Center within the rows a bit
-      for (; row < (barGraphs.size() == 5 ? 2 : 1); row++) {
+    if (mixedOrientations) {
+      for (uint8_t clearRow = 0; clearRow < 8; clearRow++) {
+        for (uint16_t col = zstruct._lower; col <= zstruct._upper; col++) {
+          pM->setPoint(clearRow, col, false);
+
+          if (col % 16 == 0) { delay(0); }
+        }
+        delay(0);
+      }
+    }
+
+    if ((horizontalCount == 3) || (horizontalCount == 5) || (horizontalCount == 6)) { // Center within the rows a bit
+      for (; row < (horizontalCount == 5 ? 2 : 1); row++) {
         for (uint8_t col = zstruct._lower; col <= zstruct._upper; col++) {
-          pM->setPoint(row, col, false);                                                             // all off
+          pM->setPoint(row, col, false);                                              // all off
 
           if (col % 16 == 0) { delay(0); }
         }
@@ -751,35 +814,46 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
     }
 
     for (auto it = barGraphs.begin(); it != barGraphs.end(); ++it) {
+      const bool vertical = (it->direction == P104_BARDIR_BOTTOM_TO_TOP) ||
+                            (it->direction == P104_BARDIR_TOP_TO_BOTTOM);
+      const int16_t axisLower = vertical ? 0 : zstruct._lower;
+      const int16_t axisUpper = vertical ? 7 : zstruct._upper;
+
       if (essentiallyZero(it->min)) {
-        pixTop    = zstruct._lower - 1 + (((zstruct._upper + 1) - zstruct._lower) / it->max) * it->value;
-        pixBottom = zstruct._lower - 1;
+        pixTop    = axisLower - 1 + (((axisUpper + 1) - axisLower) / it->max) * it->value;
+        pixBottom = axisLower - 1;
         zeroPoint = 0;
       } else if (definitelyGreaterThan(it->min, 0.0) || definitelyLessThan(it->max, 0.0)) {
-        pixTop    = zstruct._lower - 1 + (((zstruct._upper + 1) - zstruct._lower) / (it->max - it->min)) * (it->value - it->min);
-        pixBottom = zstruct._lower - 1;
+        pixTop    = axisLower - 1 + (((axisUpper + 1) - axisLower) / (it->max - it->min)) * (it->value - it->min);
+        pixBottom = axisLower - 1;
         zeroPoint = 0;
       } else {
         if (definitelyLessThan(it->min, 0.0) &&
             definitelyGreaterThan(it->max,           0.0) &&
             definitelyGreaterThan(it->max - it->min, 0.01)) { // Zero-point is used
-          zeroPoint = (it->min * -1.0) / ((it->max - it->min) / (1.0 * ((zstruct._upper + 1) - zstruct._lower)));
+          zeroPoint = (it->min * -1.0) / ((it->max - it->min) / (1.0 * ((axisUpper + 1) - axisLower)));
         } else {
           zeroPoint = 0;
         }
-        pixTop    = zstruct._lower + zeroPoint + (((zstruct._upper + 1) - zstruct._lower) / (it->max - it->min)) * it->value;
-        pixBottom = zstruct._lower + zeroPoint;
+        pixTop    = axisLower + zeroPoint + (((axisUpper + 1) - axisLower) / (it->max - it->min)) * it->value;
+        pixBottom = axisLower + zeroPoint;
 
         if (definitelyLessThan(it->value, 0.0)) {
           std::swap(pixTop, pixBottom);
         }
       }
 
-      if (it->direction == 1) { // Left to right display: Flip values within the lower/upper range
-        pixBottom = zstruct._upper - (pixBottom - zstruct._lower);
-        pixTop    = zstruct._lower + (zstruct._upper - pixTop);
+      if ((it->direction == P104_BARDIR_LEFT_TO_RIGHT) ||
+          (it->direction == P104_BARDIR_BOTTOM_TO_TOP)) {
+        pixBottom = axisUpper - (pixBottom - axisLower);
+        pixTop    = axisLower + (axisUpper - pixTop);
         std::swap(pixBottom, pixTop);
-        zeroPoint = zstruct._upper - zstruct._lower - zeroPoint + (zeroPoint == 0 ? 1 : 0);
+
+        if (vertical) {
+          zeroPoint = axisUpper - axisLower - zeroPoint;
+        } else {
+          zeroPoint = axisUpper - axisLower - zeroPoint + (zeroPoint == 0 ? 1 : 0);
+        }
       }
       #  ifdef P104_DEBUG_DEV
 
@@ -792,18 +866,29 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
         log += zeroPoint;
       }
       #  endif // ifdef P104_DEBUG_DEV
-      drawOneBarGraph(zstruct._lower, zstruct._upper, pixBottom, pixTop, zeroPoint, barWidth, it->barType, row);
-      row += barWidth;                 // Next set of rows
-      delay(0);                        // Leave some breathingroom
+
+      if (vertical) {
+        const uint16_t zoneWidth = zstruct._upper - zstruct._lower + 1;
+        const uint16_t lower     = zstruct._lower + (static_cast<uint32_t>(verticalIndex) * zoneWidth) / verticalCount;
+        const uint16_t upper     = zstruct._lower + (static_cast<uint32_t>(verticalIndex + 1) * zoneWidth) / verticalCount - 1;
+        drawOneVerticalBarGraph(lower, upper, pixBottom, pixTop, zeroPoint, it->barType);
+        verticalIndex++;
+      } else {
+        drawOneBarGraph(zstruct._lower, zstruct._upper, pixBottom, pixTop, zeroPoint, barWidth, it->barType, row);
+        row += barWidth; // Next set of rows
+      }
+      delay(0);          // Leave some breathingroom
     }
 
-    for (; row < 8; row++) {           // Clear unused rows
-      for (uint8_t col = zstruct._lower; col <= zstruct._upper; col++) {
-        pM->setPoint(row, col, false); // all off
+    if ((horizontalCount > 0) && !mixedOrientations) {
+      for (; row < 8; row++) {           // Clear unused rows
+        for (uint8_t col = zstruct._lower; col <= zstruct._upper; col++) {
+          pM->setPoint(row, col, false); // all off
 
-        if (col % 16 == 0) { delay(0); }
+          if (col % 16 == 0) { delay(0); }
+        }
+        delay(0); // Leave some breathingroom
       }
-      delay(0); // Leave some breathingroom
     }
     #  ifdef P104_DEBUG
 
