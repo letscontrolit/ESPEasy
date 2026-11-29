@@ -603,17 +603,6 @@ bool NW003_data_struct_ETH_RMII::ETHConnectRelaxed() {
     ethResetGPIOpins();
 # endif
 
-    IPAddress ip, gateway, sn, dns;
-    if (getStaticIPAddresses(ip, gateway, sn, dns)) {
-      addLog(LOG_LEVEL_INFO, strformat(
-        F("ETH: static IP: %s, GW: %s, SN: %s, DNS:%s"),
-        ip.toString().c_str(),
-        gateway.toString().c_str(),
-        sn.toString().c_str(),
-        dns.toString().c_str()));
-      iface->config(ip, gateway, sn, dns);
-    }
-
     success = iface->begin(
       to_ESP_phy_type(phyType),
       phy_addr,
@@ -623,6 +612,21 @@ bool NW003_data_struct_ETH_RMII::ETHConnectRelaxed() {
       (eth_clock_mode_t)ETH_ClockMode);
 
     // TODO TD-er: When we can set the clock GPIO pin on ESP32-P4, this should also be matched to the Espressif eth_clock_mode_t enum.
+  }
+
+  if (success) {
+    IPAddress ip, gateway, sn, dns;
+    if (getStaticIPAddresses(ip, gateway, sn, dns)) {
+      addLog(LOG_LEVEL_INFO, strformat(
+        F("ETH: static IP: %s, GW: %s, SN: %s, DNS:%s"),
+        ip.toString().c_str(),
+        gateway.toString().c_str(),
+        sn.toString().c_str(),
+        dns.toString().c_str()));
+      if (!iface->config(ip, gateway, sn, dns)) {
+        addLog(LOG_LEVEL_ERROR, F("ETH: Failed to apply static IP after interface start"));
+      }
+    }
   }
 
   if (success) {
