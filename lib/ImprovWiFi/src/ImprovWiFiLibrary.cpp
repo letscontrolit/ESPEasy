@@ -446,7 +446,7 @@ uint8_t ImprovWiFi::computeChecksum(const uint8_t *data, size_t length)
   uint8_t checksum = 0;
 
   if (data != nullptr) {
-    for (uint8_t i = 0; i < length; i++)
+    for (size_t i = 0; i < length; i++)
     {
       checksum += data[i];
     }
