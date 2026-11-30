@@ -7,6 +7,7 @@
 #include "../../src/Globals/Settings.h"
 
 #include "../../src/Helpers/Networking.h"
+#include "../../src/Helpers/PeriodicalActions.h"
 #include "../../src/Helpers/StringConverter.h"
 #include "../../src/Helpers/MDNS_Helper.h"
 
@@ -98,6 +99,10 @@ void CheckRunningServices(bool force) {
   }
 # endif // if FEATURE_SET_WIFI_TX_PWR
 #endif // if FEATURE_WIFI
+
+#if FEATURE_MQTT
+  runPeriodicalMQTT();
+#endif // if FEATURE_MQTT
 
 #if FEATURE_MDNS
   update_mDNS();
