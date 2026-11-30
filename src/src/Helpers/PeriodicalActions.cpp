@@ -443,7 +443,7 @@ void updateMQTTclient_connected() {
       // Make sure PubSubClient isn't trying to do a graceful disconnect
       // FIXME TD-er: This seems to cause a crash on ESP32-xx, though no idea how to fix.
       // See also: https://github.com/espressif/arduino-esp32/issues/12517
-      mqtt.stop();
+//      mqtt.stop();
     }
     MQTTclient_connected_stats.set(actual_MQTTclient_connected);
 
