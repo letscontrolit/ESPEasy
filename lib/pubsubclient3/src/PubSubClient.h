@@ -183,6 +183,8 @@ class PubSubClient : public Print {
     uint8_t* _buffer{};
     size_t _bufferSize{};
     size_t _bufferWritePos{};
+    size_t _publishRemaining{};  // payload bytes still expected by the PUBLISH started with beginPublish()
+    bool _publishing{};          // a PUBLISH was started with beginPublish() and not yet ended with endPublish()
     unsigned long _keepAliveMillis{};
     unsigned long _socketTimeoutMillis{};
     uint16_t _nextMsgId{};
@@ -202,6 +204,9 @@ class PubSubClient : public Print {
     bool readByte(uint8_t* result, size_t* pos);
     uint8_t buildHeader(uint8_t header, size_t length);
     bool writeControlPacket(uint8_t header, size_t length);
+    bool tryWrite(const uint8_t* buf, size_t size);
+    void abortConnection();
+    void resetPublish();
     size_t writeBuffer(size_t pos, size_t size);
     size_t writeStringImpl(bool progmem, const char* string, size_t pos);
     size_t writeString(const char* string, size_t pos);

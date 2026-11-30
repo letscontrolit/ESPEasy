@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+### Fixed
+
+* Close the connection after an incomplete write (new private `tryWrite()` used for all writes), and when a `beginPublish()` / `endPublish()` payload is shorter than announced: the broker read the next packet as the end of the incomplete one ([#110](https://github.com/hmueller01/pubsubclient3/issues/110))
+* `disconnect()` only sends DISCONNECT when the client is connected
+* A `beginPublish()` interrupted by a lost connection is no longer continued (its pending payload bytes sent) on the next connection
+
 ## [3.3.2] - 2026-09-27
 
 ### Fixed
