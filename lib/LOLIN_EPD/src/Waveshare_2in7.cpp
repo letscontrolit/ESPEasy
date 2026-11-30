@@ -208,7 +208,7 @@ void Waveshare_2in7::display() {
   // sendCmd(DATA_START_TRANSMISSION_1); // ?? write RAM for black(0)/white (1)
   // delay(2);
 
-  // for (uint16_t i = 0; i < bw_bufsize; i++) {
+  // for (uint32_t i = 0; i < bw_bufsize; i++) {
   //   sendData(0xFF);
   // }
   // delay(2);
@@ -216,7 +216,7 @@ void Waveshare_2in7::display() {
   sendCmd(WS2IN7_DATA_START_TRANSMISSION_2); // write RAM for black(0)/white (1)
   delay(2);
 
-  for (uint16_t i = 0; i < bw_bufsize; i++) {
+  for (uint32_t i = 0; i < bw_bufsize; i++) {
     sendData(bw_buf[i]);
   }
   delay(2);
@@ -381,13 +381,13 @@ void Waveshare_2in7::partBaseImg()
 {
   sendCmd(0x24); ////Write Black and White image to RAM
 
-  for (uint16_t i = 0; i < bw_bufsize; i++) {
+  for (uint32_t i = 0; i < bw_bufsize; i++) {
     sendData(bw_buf[i]);
   }
 
   sendCmd(0x26); ////Write Black and White image to RAM
 
-  for (uint16_t i = 0; i < bw_bufsize; i++) {
+  for (uint32_t i = 0; i < bw_bufsize; i++) {
     sendData(bw_buf[i]);
   }
 

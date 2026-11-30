@@ -91,7 +91,7 @@ String getNPluginNameFromNotifierIndex(notifierIndex_t NotifierIndex) {
  \*********************************************************************************************/
 nprotocolIndex_t getNProtocolIndex(npluginID_t Number)
 {
-  for (uint8_t x = 0; x <= notificationCount; x++) {
+  for (int x = 0; x <= notificationCount && x < NR_ELEMENTS(Notification); x++) {
     if (Notification[x].Number == Number.value) {
       return x;
     }
