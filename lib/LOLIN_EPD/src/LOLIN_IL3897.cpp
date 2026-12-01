@@ -291,7 +291,7 @@ void LOLIN_IL3897::display()
 
     sendCmd(0x24); //write RAM for black(0)/white (1)
 
-    for (uint16_t i = 0; i < bw_bufsize; i++)
+    for (uint32_t i = 0; i < bw_bufsize; i++)
     {
         sendData(bw_buf[i]);
     }
@@ -454,14 +454,14 @@ void LOLIN_IL3897::partBaseImg()
 {
     sendCmd(0x24); ////Write Black and White image to RAM
 
-    for (uint16_t i = 0; i < bw_bufsize; i++)
+    for (uint32_t i = 0; i < bw_bufsize; i++)
     {
         sendData(bw_buf[i]);
     }
 
     sendCmd(0x26); ////Write Black and White image to RAM
 
-    for (uint16_t i = 0; i < bw_bufsize; i++)
+    for (uint32_t i = 0; i < bw_bufsize; i++)
     {
         sendData(bw_buf[i]);
     }

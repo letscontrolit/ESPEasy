@@ -21,7 +21,7 @@ String Command_UDP_Port(struct EventStruct *event, const char *Line)
 
 const __FlashStringHelper* Command_UDP_Test(struct EventStruct *event, const char *Line)
 {
-  for (uint8_t x = 0; x < event->Par2; x++)
+  for (int x = 0; x < event->Par2; x++)
   {
     String eventName = "Test ";
     eventName += x;

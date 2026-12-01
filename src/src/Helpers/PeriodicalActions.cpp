@@ -254,6 +254,13 @@ void runOncePerSecond()
   # endif // ifdef ESP8266
   #endif // if FEATURE_MDNS
 
+  # if FEATURE_SSDP
+  if (Settings.UseSSDP) {
+    SSDP_update();
+  }
+  # endif // if FEATURE_SSDP
+
+
   #if FEATURE_INTERNAL_TEMPERATURE && defined(ESP32_CLASSIC)
   getInternalTemperature(); // Just read the value every second to hopefully get a valid next reading on original ESP32
   #endif // if FEATURE_INTERNAL_TEMPERATURE && defined(ESP32_CLASSIC)
@@ -324,15 +331,6 @@ void runEach30Seconds()
   // sending $stats to homie controller
   CPluginCall(CPlugin::Function::CPLUGIN_INTERVAL, 0);
 
-  #if defined(ESP8266)
-  # if FEATURE_SSDP
-
-  if (Settings.UseSSDP) {
-    SSDP_update();
-  }
-
-  # endif // if FEATURE_SSDP
-  #endif // if defined(ESP8266)
 #if FEATURE_ADC_VCC
 
   //  if (!WiFiEventData.wifiConnectInProgress) {
@@ -445,7 +443,7 @@ void updateMQTTclient_connected() {
       // Make sure PubSubClient isn't trying to do a graceful disconnect
       // FIXME TD-er: This seems to cause a crash on ESP32-xx, though no idea how to fix.
       // See also: https://github.com/espressif/arduino-esp32/issues/12517
-      mqtt.stop();
+//      mqtt.stop();
     }
     MQTTclient_connected_stats.set(actual_MQTTclient_connected);
 

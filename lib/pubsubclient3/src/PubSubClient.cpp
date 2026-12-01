@@ -3,12 +3,29 @@
  * @brief A simple client for MQTT.
  * @author Nicholas O'Leary - http://knolleary.net
  * @author Holger Mueller - https://github.com/hmueller01/pubsubclient3
- * @copyright MIT License 2008-2025
+ * @copyright MIT License 2008-2026
  *
  * This file is part of the PubSubClient library.
  */
 
 #include "PubSubClient.h"
+
+/**
+ * @brief Give other tasks a chance to run while waiting for data.
+ *
+ * On FreeRTOS a yield only reschedules a task of equal or higher priority, which is
+ * what a real time scheduler has to promise. A task spinning in a wait loop therefore
+ * never lets the idle task run, and a watchdog fed from that idle task fires. Blocking
+ * for a single tick is what actually hands the CPU over.
+ *
+ * vTaskDelay(1) rather than delay(1): the intent is one tick, and delay(ms) maps to
+ * vTaskDelay(ms / portTICK_PERIOD_MS), which rounds down to zero below a 1 kHz tick.
+ */
+#if defined(ARDUINO_ARCH_ESP32) || defined(ESP32)
+#define PUBSUB_WAIT_YIELD() vTaskDelay(1)
+#else
+#define PUBSUB_WAIT_YIELD() yield()
+#endif
 
 /**
  * @brief Macro to check if a string 's' can be safely added to the MQTT _buffer.
@@ -113,6 +130,7 @@ PubSubClient::~PubSubClient() {
 bool PubSubClient::connect(const char* id, const char* user, const char* pass, const char* willTopic, uint8_t willQos, bool willRetain,
                            const char* willMessage, bool cleanSession) {
     if (!_client) return false;  // do not crash if client not set
+    if (!_buffer) return false;  // do not crash if buffer allocation failed at construction
     if (!connected()) {
         int result = 0;
 
@@ -128,6 +146,7 @@ bool PubSubClient::connect(const char* id, const char* user, const char* pass, c
 
         if (result == 1) {
             _nextMsgId = 1;  // init msgId (packet identifier)
+            resetPublish();  // a publish not ended on a previous connection must not continue on this one
 
 #if MQTT_VERSION == MQTT_VERSION_3_1
             const uint8_t protocol[9] = {0x00, 0x06, 'M', 'Q', 'I', 's', 'd', 'p', MQTT_VERSION};
@@ -183,7 +202,7 @@ bool PubSubClient::connect(const char* id, const char* user, const char* pass, c
             _pingOutstanding = false;
 
             while (!_client->available()) {
-                yield();
+                PUBSUB_WAIT_YIELD();
                 unsigned long t = millis();
                 if (t - _lastInActivity >= _socketTimeoutMillis) {
                     DEBUG_PSC_PRINTF("connect aborting due to timeout\n");
@@ -216,6 +235,7 @@ bool PubSubClient::connect(const char* id, const char* user, const char* pass, c
 
 bool PubSubClient::connected() {
     if (!_client) return false;
+    if (!_buffer) return false;  // we can't be connected if we don't have a buffer to read into
 
     if (_client->connected()) {
         return (_state == MQTT_CONNECTED);
@@ -231,11 +251,14 @@ bool PubSubClient::connected() {
 void PubSubClient::disconnect() {
     DEBUG_PSC_PRINTF("disconnect called\n");
     _state = MQTT_DISCONNECTED;
-    if (_client) {
-        _buffer[0] = MQTTDISCONNECT;
-        _buffer[1] = 0;
-        _client->write(_buffer, 2);
-        _client->flush();
+    resetPublish();
+    if (_client && _buffer) {  // guard against null buffer if allocation failed at construction
+        if (_client->connected()) {
+            _buffer[0] = MQTTDISCONNECT;
+            _buffer[1] = 0;
+            _client->write(_buffer, 2);
+            _client->flush();
+        }
         _client->stop();
         _lastInActivity = _lastOutActivity = millis();
     }
@@ -253,7 +276,7 @@ bool PubSubClient::readByte(uint8_t* result) {
 
     unsigned long previousMillis = millis();
     while (!_client->available()) {
-        yield();
+        PUBSUB_WAIT_YIELD();
         unsigned long currentMillis = millis();
         if (currentMillis - previousMillis >= _socketTimeoutMillis) {
             return false;
@@ -358,7 +381,12 @@ size_t PubSubClient::readPacket(uint8_t* hdrLen) {
  */
 bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
     uint8_t type = _buffer[0] & 0xF0;
-    DEBUG_PSC_PRINTF("received message of type %u\n", type);
+    DEBUG_PSC_PRINTF("handlePacket(): received message of type %u\n", type);
+    if (length > _bufferSize) {
+        // This should never happen as readPacket() prevents buffer overflow, but we check again here to be sure and prevent any buffer overflows.
+        DEBUG_PSC_PRINTF("handlePacket(): packet length %zu exceeds buffer size %zu\n", length, _bufferSize);
+        return false;
+    }
     switch (type) {
         case MQTTPUBLISH:
             if (callback) {
@@ -370,42 +398,50 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                 // - Packet Identifier (msgId): 0 bytes for QoS 0, 2 bytes for QoS 1 and 2 (starts at _buffer[hdrLen + 3 + topicLen])
                 // - Payload (for QoS = 0): length - (hdrLen + 3 + topicLen) bytes (starts at _buffer[hdrLen + 3 + topicLen])
                 // - Payload (for QoS > 0): length - (hdrLen + 5 + topicLen) bytes (starts at _buffer[hdrLen + 5 + topicLen])
-                // To get a null reminated 'C' topic string we move the topic 1 byte to the front (overwriting the LSB of the topic lenght)
-                uint16_t topicLen = (_buffer[hdrLen + 1] << 8) + _buffer[hdrLen + 2];  // topic length in bytes
-                char* topic = (char*)(_buffer + hdrLen + 3 - 1);                       // set the topic in the LSB of the topic lenght, as we move it there
-                uint16_t payloadOffset = hdrLen + 3 + topicLen;  // payload starts after header and topic (if there is no packet identifier)
-                size_t payloadLen = length - payloadOffset;      // this might change by 2 if we have a QoS 1 or 2 message
-                uint8_t* payload = _buffer + payloadOffset;
+                // To get a null terminated 'C' topic string we move the topic 1 byte to the front (overwriting the LSB of the topic lenght)
+                // Guard 1: ensure topic length bytes are readable
+                if (length < hdrLen + 3ul) {
+                    DEBUG_PSC_PRINTF("handlePacket(): Packet too short to contain topic length field\n");
+                    return false;
+                }
+                const uint16_t topicLen = (_buffer[hdrLen + 1] << 8) + _buffer[hdrLen + 2];  // topic length in bytes
+                char* topic = (char*)(_buffer + hdrLen + 3 - 1);  // set the topic in the LSB of the topic lenght, as we move it there later
+                // Use size_t here: hdrLen + 3 + topicLen can reach 65539, which
+                // wraps a uint16_t (e.g. topicLen = 0xFFFF wraps to 3), silently
+                // defeating Guard 2 below and letting an attacker-chosen topicLen
+                // reach the memmove/write further down.
+                const size_t payloadOffset = (size_t)hdrLen + 3 + topicLen;  // payload starts after header and topic (if there is no packet identifier)
+                const size_t payloadLen = length - payloadOffset;
+                uint8_t* const payload = _buffer + payloadOffset;
 
-                if (length < payloadOffset) {  // do not move outside the max bufferSize
+                // Guard 2: ensure topic fits in buffer
+                if (length < payloadOffset) {
                     ERROR_PSC_PRINTF_P("handlePacket(): Suspicious topicLen (%u) points outside of received buffer length (%zu)\n", topicLen, length);
                     return false;
                 }
-                memmove(topic, topic + 1, topicLen);  // move topic inside buffer 1 byte to front
-                topic[topicLen] = '\0';               // end the topic as a 'C' string with \x00
+                memmove(topic, topic + 1, topicLen);  // move topic inside buffer 1 byte to front to get space for null termination
+                topic[topicLen] = '\0';               // end the topic as a 'C' string with null termination
 
                 if (MQTT_HDR_GET_QOS(_buffer[0]) == MQTT_QOS0) {
                     // No msgId for QOS == 0
                     callback(topic, payload, payloadLen);
                 } else {
                     // For QOS 1 and 2 we have a msgId (packet identifier) after the topic at the current payloadOffset
-                    if (payloadLen < 2) {  // payload must be >= 2, as we have the msgId before
-                        ERROR_PSC_PRINTF_P("handlePacket(): Missing msgId in QoS 1/2 message\n");
+                    if (payloadLen < 2) {  // payload must be >= 2, as we have the msgId before the actual payload
+                        DEBUG_PSC_PRINTF("handlePacket(): Missing msgId in QoS 1/2 message\n");
                         return false;
                     }
-                    uint8_t publishQos = MQTT_HDR_GET_QOS(_buffer[0]);  // save QoS before _buffer[0] is overwritten
-                    uint16_t msgId = (_buffer[payloadOffset] << 8) + _buffer[payloadOffset + 1];
+                    const uint8_t publishQos = MQTT_HDR_GET_QOS(_buffer[0]);  // save QoS before _buffer[0] is overwritten
+                    const uint16_t msgId = (_buffer[payloadOffset] << 8) + _buffer[payloadOffset + 1];
                     callback(topic, payload + 2, payloadLen - 2);  // remove the msgId from the callback payload
 
                     // QoS 1: respond with PUBACK
                     // QoS 2: respond with PUBREC (first step of the QoS 2 subscriber handshake)
                     _buffer[0] = (publishQos == MQTT_QOS1) ? MQTTPUBACK : MQTTPUBREC;
                     _buffer[1] = 2;
-                    _buffer[2] = (msgId >> 8);
-                    _buffer[3] = (msgId & 0xFF);
-                    if (_client->write(_buffer, 4) == 4) {
-                        _lastOutActivity = millis();
-                    }
+                    _buffer[2] = (uint8_t)(msgId >> 8);
+                    _buffer[3] = (uint8_t)(msgId & 0xFF);
+                    tryWrite(_buffer, 4);
                 }
             }
             break;
@@ -427,9 +463,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
             // MQTT Publish Release (QoS 2 publisher handshake, part 2): See section 3.6 MQTT v3.1.1 protocol specification
             _buffer[0] = MQTTPUBREL | 2;  // PUBREL fixed header: bit 1 must be set per spec
             // bytes 1-3 of PUBREL are the same as of PUBREC (remaining length + msgId)
-            if (_client->write(_buffer, 4) == 4) {
-                _lastOutActivity = millis();
-            }
+            tryWrite(_buffer, 4);
             break;
         case MQTTPUBREL:
             // MQTT Publish Release (QoS 2 subscriber handshake, part 2): broker releases the message to us.
@@ -441,9 +475,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
             // MQTT Publish Complete (QoS 2 subscriber handshake, part 3): See section 3.7 MQTT v3.1.1 protocol specification
             _buffer[0] = MQTTPUBCOMP;
             // bytes 1-3 of PUBCOMP are the same as of PUBREL (remaining length + msgId)
-            if (_client->write(_buffer, 4) == 4) {
-                _lastOutActivity = millis();
-            }
+            tryWrite(_buffer, 4);
             break;
         case MQTTPUBCOMP:
             // MQTT Publish Complete (QoS 2 publisher handshake, part 3): broker confirms delivery of our QoS 2 PUBLISH.
@@ -458,9 +490,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
             // MQTT Ping Request: See section 3.12 MQTT v3.1.1 protocol specification
             _buffer[0] = MQTTPINGRESP;
             _buffer[1] = 0;
-            if (_client->write(_buffer, 2) == 2) {
-                _lastOutActivity = millis();
-            }
+            tryWrite(_buffer, 2);
             break;
         case MQTTPINGRESP:
             _pingOutstanding = false;
@@ -472,9 +502,8 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
 }
 
 bool PubSubClient::loop() {
-    if (!connected()) {
-        return false;
-    }
+    if (!connected()) return false;
+
     bool ret = true;
     const unsigned long t = millis();
     if (_keepAliveMillis && ((t - _lastInActivity > _keepAliveMillis) || (t - _lastOutActivity > _keepAliveMillis))) {
@@ -495,10 +524,11 @@ bool PubSubClient::loop() {
         } else {
             _buffer[0] = MQTTPINGREQ;
             _buffer[1] = 0;
-            if (_client->write(_buffer, 2) == 2) {
-                _lastInActivity = _lastOutActivity = t;
-                _pingOutstanding = true;
+            if (!tryWrite(_buffer, 2)) {
+                return false;
             }
+            _lastInActivity = t;
+            _pingOutstanding = true;
         }
     }
     if (_client->available()) {
@@ -574,6 +604,11 @@ bool PubSubClient::beginPublishImpl(bool progmem, const char* topic, size_t plen
         return false;
     }
 
+    // a previous PUBLISH that was not ended must be complete before a new one starts
+    if (_publishing && !endPublish()) {
+        return false;
+    }
+
     const size_t nextMsgLen = (qos > MQTT_QOS0) ? 2 : 0;  // add 2 bytes for nextMsgId if QoS > 0
     // check if the header, the topic (including 2 length bytes) and nextMsgId fit into the _buffer
     if (connected() && (MQTT_MAX_HEADER_SIZE + topicLen + 2 + nextMsgLen <= _bufferSize)) {
@@ -588,18 +623,33 @@ bool PubSubClient::beginPublishImpl(bool progmem, const char* topic, size_t plen
         uint8_t hdrLen = buildHeader(header, topicLen + nextMsgLen + plength);
         if (hdrLen == 0) return false;  // exit here in case of header generation failure
         // as the header length is variable, it starts at MQTT_MAX_HEADER_SIZE - hdrLen (see buildHeader() documentation)
-        size_t rc = _client->write(_buffer + (MQTT_MAX_HEADER_SIZE - hdrLen), hdrLen + topicLen + nextMsgLen);
-        _lastOutActivity = millis();
-        return (rc == (hdrLen + topicLen + nextMsgLen));
+        if (!tryWrite(_buffer + (MQTT_MAX_HEADER_SIZE - hdrLen), hdrLen + topicLen + nextMsgLen)) {
+            return false;
+        }
+        // the payload (plength bytes) is now expected by write() then endPublish()
+        _bufferWritePos = 0;
+        _publishRemaining = plength;
+        _publishing = true;
+        return true;
     }
     return false;
 }
 
 bool PubSubClient::endPublish() {
+    if (!_publishing) {  // no PUBLISH started with beginPublish()
+        return false;
+    }
+    _publishing = false;
     if (connected()) {
         if (_bufferWritePos > 0) {
-            // still data in the _buffer to be sent
+            // still data in the _buffer to be sent (a failed write already closed the connection)
             if (flushBuffer() == 0) return false;
+        }
+        if (_publishRemaining != 0) {
+            // fewer bytes than announced in the header: the broker would read the next packet as the end of this one
+            ERROR_PSC_PRINTF_P("endPublish(): %zu payload bytes missing, closing the connection\n", _publishRemaining);
+            abortConnection();
+            return false;
         }
         return true;
     }
@@ -673,6 +723,46 @@ bool PubSubClient::writeControlPacket(uint8_t header, size_t length) {
 }
 
 /**
+ * @brief  Write bytes to the client / MQTT broker. If not all of them could be written, the connection is closed (see abortConnection()).
+ *
+ * @param  buf Bytes to write.
+ * @param  size Number of bytes to write.
+ * @return True if all bytes were written, false otherwise (the connection is then closed).
+ */
+bool PubSubClient::tryWrite(const uint8_t* buf, size_t size) {
+    if (_client && _client->connected() && (_client->write(buf, size) == size)) {
+        _lastOutActivity = millis();
+        return true;
+    }
+    abortConnection();
+    return false;
+}
+
+/**
+ * @brief  Close the connection after an incomplete write, without sending anything: the bytes that were not written are lost,
+ * so the broker would read the next packet as the end of the incomplete one. Nothing is sent, as the broker still expects the rest of
+ * that packet: a DISCONNECT would be read as part of it.
+ */
+void PubSubClient::abortConnection() {
+    DEBUG_PSC_PRINTF("incomplete write, closing the connection\n");
+    _state = MQTT_CONNECTION_LOST;
+    resetPublish();
+    _pingOutstanding = false;
+    if (_client) {
+        _client->stop();
+    }
+}
+
+/**
+ * @brief  Forget the PUBLISH started with beginPublish() (if any) and its payload bytes not sent yet.
+ */
+void PubSubClient::resetPublish() {
+    _bufferWritePos = 0;
+    _publishRemaining = 0;
+    _publishing = false;
+}
+
+/**
  * @brief  Write the internal _buffer to the client / MQTT broker.
  *
  * @param  pos Position in the _buffer to start writing from.
@@ -681,30 +771,21 @@ bool PubSubClient::writeControlPacket(uint8_t header, size_t length) {
  */
 size_t PubSubClient::writeBuffer(size_t pos, size_t size) {
     size_t rc = 0;
-    if (_client && (size > 0) && (pos + size <= _bufferSize)) {
+    if ((size > 0) && (pos + size <= _bufferSize)) {
 #ifdef MQTT_MAX_TRANSFER_SIZE
         uint8_t* writeBuf = _buffer + pos;
         size_t bytesRemaining = size;
-        bool result = true;
-        while ((bytesRemaining > 0) && result) {
+        bool writeResult = true;
+        while ((bytesRemaining > 0) && writeResult) {
             size_t bytesToWrite = (bytesRemaining > MQTT_MAX_TRANSFER_SIZE) ? MQTT_MAX_TRANSFER_SIZE : bytesRemaining;
-            size_t bytesWritten = _client->write(writeBuf, bytesToWrite);
-            result = (bytesWritten == bytesToWrite);
-            bytesRemaining -= bytesWritten;
-            writeBuf += bytesWritten;
-            if (result) {
-                _lastOutActivity = millis();
-            }
+            writeResult = tryWrite(writeBuf, bytesToWrite);
+            bytesRemaining -= bytesToWrite;
+            writeBuf += bytesToWrite;
             yield();
         }
-        rc = result ? size : 0;  // if result is false indicate a write error
+        rc = writeResult ? size : 0;  // if writeResult is false indicate a write error
 #else
-        rc = _client->write(_buffer + pos, size);
-        if (rc == size) {
-            _lastOutActivity = millis();
-        } else {
-            rc = 0;  // indicate a write error
-        }
+        rc = tryWrite(_buffer + pos, size) ? size : 0;  // 0 indicates a write error
 #endif
     }
     return rc;
@@ -780,6 +861,11 @@ size_t PubSubClient::writeNextMsgId(size_t pos) {
  * @return Number of bytes appended to the _buffer (0 or 1). If 0 is returned a write error occurred.
  */
 size_t PubSubClient::appendBuffer(uint8_t data) {
+    // only the payload announced by beginPublish() can be written: an extra byte would be read by the broker as the next packet
+    if (!_publishing || (_publishRemaining == 0)) {
+        return 0;
+    }
+    _publishRemaining--;
     _buffer[_bufferWritePos++] = data;
     if (_bufferWritePos >= _bufferSize) {
         if (flushBuffer() == 0) return 0;
@@ -822,7 +908,7 @@ bool PubSubClient::subscribeImpl(bool progmem, const char* topic, uint8_t qos) {
     }
     if (connected()) {
         // Leave room in the _buffer for header and variable length field
-        uint16_t length = MQTT_MAX_HEADER_SIZE;
+        size_t length = MQTT_MAX_HEADER_SIZE;
         length = writeNextMsgId(length);  // _buffer size is checked before
         length = writeStringImpl(progmem, topic, length);
         _buffer[length++] = qos;
@@ -848,7 +934,7 @@ bool PubSubClient::unsubscribeImpl(bool progmem, const char* topic) {
         return false;
     }
     if (connected()) {
-        uint16_t length = MQTT_MAX_HEADER_SIZE;
+        size_t length = MQTT_MAX_HEADER_SIZE;
         length = writeNextMsgId(length);  // _buffer size is checked before
         length = writeStringImpl(progmem, topic, length);
         return writeControlPacket(MQTTUNSUBSCRIBE | MQTT_QOS_GET_HDR(MQTT_QOS1), length - MQTT_MAX_HEADER_SIZE);
@@ -902,22 +988,25 @@ PubSubClient& PubSubClient::setStream(Stream& stream) {
 }
 
 bool PubSubClient::setBufferSize(size_t size) {
+    if (_bufferSize == size) return true;  // if size is unchanged, do nothing and return true
+    // TODO: Adding a check for MQTT_CONNECTED would break the current setBufferSize() behavior. Implement with PubSubClient3 V4.
+    // if (_state == MQTT_CONNECTED) return false;  // only allow to change the buffer size if the client is not connected
     if (size == 0) {
-        // Cannot set it back to 0
-        return false;
-    }
-    if (_bufferSize == 0) {
-        _buffer = (uint8_t*)malloc(size);
-    } else {
-        uint8_t* newBuffer = (uint8_t*)realloc(_buffer, size);
+        // allow to free the buffer if the size is set to 0
+        if (_state != MQTT_CONNECTED) {  // only if disconnected, otherwise we would free the buffer while it is still in use
+            free(_buffer);
+            _buffer = nullptr;
+            _bufferSize = 0;
+        }
+    } else if (size >= MQTT_MIN_BUFFER_SIZE) {
+        // buffer must be large enough to hold at least a minimal MQTT packet
+        uint8_t* newBuffer = (uint8_t*)realloc(_buffer, size);  // realloc() is nullptr safe, so it will allocate a new buffer in this case‚
         if (newBuffer) {
             _buffer = newBuffer;
-        } else {
-            return false;
+            _bufferSize = size;
         }
     }
-    _bufferSize = size;
-    return (_buffer != nullptr);
+    return (_bufferSize == size);
 }
 
 size_t PubSubClient::getBufferSize() {

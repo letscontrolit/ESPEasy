@@ -7,11 +7,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+### Fixed
+
+* Close the connection after an incomplete write (new private `tryWrite()` used for all writes), and when a `beginPublish()` / `endPublish()` payload is shorter than announced: the broker read the next packet as the end of the incomplete one ([#110](https://github.com/hmueller01/pubsubclient3/issues/110))
+* `disconnect()` only sends DISCONNECT when the client is connected
+* A `beginPublish()` interrupted by a lost connection is no longer continued (its pending payload bytes sent) on the next connection
+
+## [3.3.2] - 2026-09-27
+
+### Fixed
+
+* Prevent `uint16_t payloadOffset` truncation regression in `handlePacket()` and `uint16_t length` in `subscribeImpl()`/`unsubscribeImpl()` by @router0mail in [#104](https://github.com/hmueller01/pubsubclient3/pull/104)
+
+## [3.3.1] - 2026-09-13
+
+Thanks to @MarcAntoineCRUE and @irrwisch1 for the contribution and inputs of this release.
+
+### Fixed
+
+* Add comprehensive buffer safety checks to prevent out-of-bounds memory access
+* Fixed client-side handling of QoS 1 and QoS 2 messages with proper handling of PUBACK, PUBREC, PUBREL, and PUBCOMP sequences
+* Prevent possible bug in setBufferSize()
+* Various compiler type improvements
+* Replace yield with delay on ESP32/FreeRTOS based environments
+
 ### Changed
 
-* Improved test coverage for all QoS levels (0, 1, 2)
-* Increased robustness and correctness in client-side handling of QoS 1 and QoS 2 messages (proper handling of PUBACK, PUBREC, PUBREL, PUBCOMP sequences)
-* Merged and cleaned up tests to ensure MQTT protocol compliance for all QoS scenarios
+* Improved and expanded test coverage for all QoS levels (0, 1, and 2)
 
 ## [3.3.0] - 2025-12-14
 
