@@ -819,39 +819,74 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
       const int16_t axisLower = vertical ? 0 : zstruct._lower;
       const int16_t axisUpper = vertical ? 7 : zstruct._upper;
 
-      if (essentiallyZero(it->min)) {
-        pixTop    = axisLower - 1 + (((axisUpper + 1) - axisLower) / it->max) * it->value;
-        pixBottom = axisLower - 1;
+      if (vertical) {
+        const ESPEASY_RULES_FLOAT_TYPE range = it->max - it->min;
+
         zeroPoint = 0;
-      } else if (definitelyGreaterThan(it->min, 0.0) || definitelyLessThan(it->max, 0.0)) {
-        pixTop    = axisLower - 1 + (((axisUpper + 1) - axisLower) / (it->max - it->min)) * (it->value - it->min);
-        pixBottom = axisLower - 1;
-        zeroPoint = 0;
+
+        if (essentiallyZero(range) || definitelyLessThan(range, 0.0)) {
+          pixBottom = pixTop = it->direction == P104_BARDIR_BOTTOM_TO_TOP ? 0 : 7;
+        } else {
+          ESPEASY_RULES_FLOAT_TYPE position = (it->value - it->min) / range;
+          position = position < 0.0 ? 0.0 : (position > 1.0 ? 1.0 : position);
+          const int16_t valuePixel  = static_cast<int16_t>(position * 7.0f + 0.5f);
+          const bool    crossesZero = definitelyLessThan(it->min, 0.0) &&
+                                      definitelyGreaterThan(it->max, 0.0);
+
+          if (crossesZero) {
+            const ESPEASY_RULES_FLOAT_TYPE zeroPosition = (0.0 - it->min) / range;
+            zeroPoint = static_cast<uint16_t>(zeroPosition * 7.0f + 0.5f);
+          }
+
+          if (it->direction == P104_BARDIR_BOTTOM_TO_TOP) {
+            pixBottom = crossesZero ? valuePixel : 0;
+            pixTop    = valuePixel;
+
+            if (crossesZero) {
+              pixBottom = pixBottom < zeroPoint ? pixBottom : zeroPoint;
+              pixTop    = pixTop    > zeroPoint ? pixTop    : zeroPoint;
+            }
+          } else {
+            const int16_t valueFromTop = 7 - valuePixel;
+            pixBottom = valueFromTop;
+            pixTop    = 7;
+
+            if (crossesZero) {
+              const int16_t zeroFromTop = 7 - zeroPoint;
+              pixBottom = valueFromTop < zeroFromTop ? valueFromTop : zeroFromTop;
+              pixTop    = valueFromTop > zeroFromTop ? valueFromTop : zeroFromTop;
+            }
+          }
+        }
       } else {
-        if (definitelyLessThan(it->min, 0.0) &&
-            definitelyGreaterThan(it->max,           0.0) &&
-            definitelyGreaterThan(it->max - it->min, 0.01)) { // Zero-point is used
-          zeroPoint = (it->min * -1.0) / ((it->max - it->min) / (1.0 * ((axisUpper + 1) - axisLower)));
-        } else {
+        if (essentiallyZero(it->min)) {
+          pixTop    = axisLower - 1 + (((axisUpper + 1) - axisLower) / it->max) * it->value;
+          pixBottom = axisLower - 1;
           zeroPoint = 0;
-        }
-        pixTop    = axisLower + zeroPoint + (((axisUpper + 1) - axisLower) / (it->max - it->min)) * it->value;
-        pixBottom = axisLower + zeroPoint;
-
-        if (definitelyLessThan(it->value, 0.0)) {
-          std::swap(pixTop, pixBottom);
-        }
-      }
-
-      if ((it->direction == P104_BARDIR_LEFT_TO_RIGHT) ||
-          (it->direction == P104_BARDIR_BOTTOM_TO_TOP)) {
-        pixBottom = axisUpper - (pixBottom - axisLower);
-        pixTop    = axisLower + (axisUpper - pixTop);
-        std::swap(pixBottom, pixTop);
-
-        if (vertical) {
-          zeroPoint = axisUpper - axisLower - zeroPoint;
+        } else if (definitelyGreaterThan(it->min, 0.0) || definitelyLessThan(it->max, 0.0)) {
+          pixTop    = axisLower - 1 + (((axisUpper + 1) - axisLower) / (it->max - it->min)) * (it->value - it->min);
+          pixBottom = axisLower - 1;
+          zeroPoint = 0;
         } else {
+          if (definitelyLessThan(it->min, 0.0) &&
+              definitelyGreaterThan(it->max,           0.0) &&
+              definitelyGreaterThan(it->max - it->min, 0.01)) { // Zero-point is used
+            zeroPoint = (it->min * -1.0) / ((it->max - it->min) / (1.0 * ((axisUpper + 1) - axisLower)));
+          } else {
+            zeroPoint = 0;
+          }
+          pixTop    = axisLower + zeroPoint + (((axisUpper + 1) - axisLower) / (it->max - it->min)) * it->value;
+          pixBottom = axisLower + zeroPoint;
+
+          if (definitelyLessThan(it->value, 0.0)) {
+            std::swap(pixTop, pixBottom);
+          }
+        }
+
+        if (it->direction == P104_BARDIR_LEFT_TO_RIGHT) {
+          pixBottom = axisUpper - (pixBottom - axisLower);
+          pixTop    = axisLower + (axisUpper - pixTop);
+          std::swap(pixBottom, pixTop);
           zeroPoint = axisUpper - axisLower - zeroPoint + (zeroPoint == 0 ? 1 : 0);
         }
       }
