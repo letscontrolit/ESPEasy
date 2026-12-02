@@ -825,7 +825,7 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
         zeroPoint = 0;
 
         if (essentiallyZero(range) || definitelyLessThan(range, 0.0)) {
-          pixBottom = pixTop = it->direction == P104_BARDIR_BOTTOM_TO_TOP ? 0 : 7;
+          pixBottom = pixTop = it->direction == P104_BARDIR_BOTTOM_TO_TOP ? 7 : 0;
         } else {
           ESPEASY_RULES_FLOAT_TYPE position = (it->value - it->min) / range;
           position = position < 0.0 ? 0.0 : (position > 1.0 ? 1.0 : position);
@@ -839,14 +839,6 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
           }
 
           if (it->direction == P104_BARDIR_BOTTOM_TO_TOP) {
-            pixBottom = crossesZero ? valuePixel : 0;
-            pixTop    = valuePixel;
-
-            if (crossesZero) {
-              pixBottom = pixBottom < zeroPoint ? pixBottom : zeroPoint;
-              pixTop    = pixTop    > zeroPoint ? pixTop    : zeroPoint;
-            }
-          } else {
             const int16_t valueFromTop = 7 - valuePixel;
             pixBottom = valueFromTop;
             pixTop    = 7;
@@ -855,6 +847,14 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
               const int16_t zeroFromTop = 7 - zeroPoint;
               pixBottom = valueFromTop < zeroFromTop ? valueFromTop : zeroFromTop;
               pixTop    = valueFromTop > zeroFromTop ? valueFromTop : zeroFromTop;
+            }
+          } else {
+            pixBottom = crossesZero ? valuePixel : 0;
+            pixTop    = valuePixel;
+
+            if (crossesZero) {
+              pixBottom = pixBottom < zeroPoint ? pixBottom : zeroPoint;
+              pixTop    = pixTop    > zeroPoint ? pixTop    : zeroPoint;
             }
           }
         }
