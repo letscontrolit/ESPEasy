@@ -60,8 +60,10 @@
 //                                value: numeric value of type double, variables can be used
 //                                max: value for a full bar display, default 100 (percent)
 //                                min: value for minimal bar display, default 0
-//                                direction: 0 (default): right to left, 1: left to right
-//                                barType: 0: solid, width: 8/number of graph-strings
+//                                direction: 0 (default): right to left, 1: left to right, 2: bottom to top, 3: top to bottom
+//                                           Add 10 to reverse the order of multiple bars across rows or columns
+//                                Vertical bars are distributed across the full width of the zone
+//                                barType: 0: solid, width: 8/number of horizontal or zone width/number of vertical graph-strings
 //                                         1: solid, width: 1
 //                                         2: dotted line, alternating, only if the bar is wider than 1 pixel
 //                                Up to 8 graph-strings can be provided and must be separated by a pipe |
@@ -74,6 +76,8 @@
 //
 
 /** History/Changelog:
+ * 2026-12-05 tonhuisman: Add support for reversingg the order of multiple bars across rows or columns, by adding 10 to the direction value.
+ * 2026-11-28 tonhuisman: Add support for vertical bar graph options, bottom to top (2) and top to bottom (3), co-coded with copilot
  * 2026-02-04 tonhuisman: Add ASCII font with Cyrillic extension characters
  *                        Reformat sources with updated Uncrustify settings, use block-comment for History/Changelog
  * 2025-08-12 tonhuisman: Enable use of secondary SPI bus
