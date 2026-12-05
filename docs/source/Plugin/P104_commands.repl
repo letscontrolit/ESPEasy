@@ -162,7 +162,7 @@
 
         The **<value>**, **<max value>** and **<min value>** can be provided with decimal values (of type ``double``).
 
-        **<direction>** The default direction is 0, meaning from right to left (low value is on the right side, high value is on the left side), the 'natural' direction for the hardware. Use 1 for left to right, 2 for bottom to top, or 3 for top to bottom. Vertical bars are distributed across the full width of the zone.
+        **<direction>** The default direction is 0, meaning from right to left (low value is on the right side, high value is on the left side), the 'natural' direction for the hardware. Use 1 for left to right, 2 for bottom to top, or 3 for top to bottom. Add 10 to any direction (10..13) to reverse the order of multiple bars across rows or columns. Vertical bars are distributed across the full width of the zone.
 
         **<bartype>** This can be 0, 1 or 2:
 
