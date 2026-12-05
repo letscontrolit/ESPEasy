@@ -259,6 +259,7 @@
 # define P104_BARDIR_LEFT_TO_RIGHT 1
 # define P104_BARDIR_BOTTOM_TO_TOP 2
 # define P104_BARDIR_TOP_TO_BOTTOM 3
+# define P104_BARDIR_REVERSE_ORDER 10 // Add this as an offset to direction to reverse the order of multiple bars
 
 // Font related stuff
 

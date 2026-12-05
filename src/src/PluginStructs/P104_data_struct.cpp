@@ -757,15 +757,24 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
   #  undef NOT_A_COMMA
 
   if (barGraphs.size() > 0) {
-    uint8_t verticalCount   = 0;
-    uint8_t horizontalCount = 0;
+    uint8_t verticalCount          = 0;
+    uint8_t horizontalCount        = 0;
+    bool    reverseVerticalOrder   = false;
+    bool    reverseHorizontalOrder = false;
 
     for (const auto& barGraph : barGraphs) {
-      if ((barGraph.direction == P104_BARDIR_BOTTOM_TO_TOP) ||
-          (barGraph.direction == P104_BARDIR_TOP_TO_BOTTOM)) {
+      const bool reverseOrder = barGraph.direction >= P104_BARDIR_REVERSE_ORDER;
+      const uint8_t direction = reverseOrder
+                                ? barGraph.direction - P104_BARDIR_REVERSE_ORDER
+                                : barGraph.direction;
+
+      if ((direction == P104_BARDIR_BOTTOM_TO_TOP) ||
+          (direction == P104_BARDIR_TOP_TO_BOTTOM)) {
         verticalCount++;
+        reverseVerticalOrder |= reverseOrder;
       } else {
         horizontalCount++;
+        reverseHorizontalOrder |= reverseOrder;
       }
     }
     uint8_t  barWidth = horizontalCount > 0 ? 8 / horizontalCount : 0;
@@ -813,9 +822,16 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
       }
     }
 
+    const uint8_t firstHorizontalRow = row;
+    uint8_t horizontalIndex          = 0;
+
     for (auto it = barGraphs.begin(); it != barGraphs.end(); ++it) {
-      const bool vertical = (it->direction == P104_BARDIR_BOTTOM_TO_TOP) ||
-                            (it->direction == P104_BARDIR_TOP_TO_BOTTOM);
+      const uint8_t direction = it->direction >= P104_BARDIR_REVERSE_ORDER
+                                ? it->direction - P104_BARDIR_REVERSE_ORDER
+                                : it->direction;
+      const bool vertical = (direction == P104_BARDIR_BOTTOM_TO_TOP) ||
+                            (direction == P104_BARDIR_TOP_TO_BOTTOM);
+      const bool reverseOrder = vertical ? reverseVerticalOrder : reverseHorizontalOrder;
       const int16_t axisLower = vertical ? 0 : zstruct._lower;
       const int16_t axisUpper = vertical ? 7 : zstruct._upper;
 
@@ -825,7 +841,7 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
         zeroPoint = 0;
 
         if (essentiallyZero(range) || definitelyLessThan(range, 0.0)) {
-          pixBottom = pixTop = it->direction == P104_BARDIR_BOTTOM_TO_TOP ? 7 : 0;
+          pixBottom = pixTop = direction == P104_BARDIR_BOTTOM_TO_TOP ? 7 : 0;
         } else {
           ESPEASY_RULES_FLOAT_TYPE position = (it->value - it->min) / range;
           position = position < 0.0 ? 0.0 : (position > 1.0 ? 1.0 : position);
@@ -838,7 +854,7 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
             zeroPoint = static_cast<uint16_t>(zeroPosition * 7.0f + 0.5f);
           }
 
-          if (it->direction == P104_BARDIR_BOTTOM_TO_TOP) {
+          if (direction == P104_BARDIR_BOTTOM_TO_TOP) {
             const int16_t valueFromTop = 7 - valuePixel;
             pixBottom = valueFromTop;
             pixTop    = 7;
@@ -883,7 +899,7 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
           }
         }
 
-        if (it->direction == P104_BARDIR_LEFT_TO_RIGHT) {
+        if (direction == P104_BARDIR_LEFT_TO_RIGHT) {
           pixBottom = axisUpper - (pixBottom - axisLower);
           pixTop    = axisLower + (axisUpper - pixTop);
           std::swap(pixBottom, pixTop);
@@ -904,16 +920,21 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
 
       if (vertical) {
         const uint16_t zoneWidth = zstruct._upper - zstruct._lower + 1;
-        const uint16_t lower     = zstruct._lower + (static_cast<uint32_t>(verticalIndex) * zoneWidth) / verticalCount;
-        const uint16_t upper     = zstruct._lower + (static_cast<uint32_t>(verticalIndex + 1) * zoneWidth) / verticalCount - 1;
+        const uint8_t  barIndex  = reverseOrder ? verticalCount - 1 - verticalIndex : verticalIndex;
+        const uint16_t lower     = zstruct._lower + (static_cast<uint32_t>(barIndex) * zoneWidth) / verticalCount;
+        const uint16_t upper     = zstruct._lower + (static_cast<uint32_t>(barIndex + 1) * zoneWidth) / verticalCount - 1;
         drawOneVerticalBarGraph(lower, upper, pixBottom, pixTop, zeroPoint, it->barType);
         verticalIndex++;
       } else {
-        drawOneBarGraph(zstruct._lower, zstruct._upper, pixBottom, pixTop, zeroPoint, barWidth, it->barType, row);
-        row += barWidth; // Next set of rows
+        const uint8_t barRow = firstHorizontalRow +
+                               (reverseOrder ? horizontalCount - 1 - horizontalIndex : horizontalIndex) * barWidth;
+        drawOneBarGraph(zstruct._lower, zstruct._upper, pixBottom, pixTop, zeroPoint, barWidth, it->barType, barRow);
+        horizontalIndex++;
       }
-      delay(0);          // Leave some breathingroom
+      delay(0); // Leave some breathingroom
     }
+
+    row += horizontalCount * barWidth;
 
     if ((horizontalCount > 0) && !mixedOrientations) {
       for (; row < 8; row++) {           // Clear unused rows
