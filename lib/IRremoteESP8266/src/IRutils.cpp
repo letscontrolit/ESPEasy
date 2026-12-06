@@ -148,7 +148,7 @@ String typeToString(const decode_type_t protocol, const bool isRepeat) {
     if (protocol > kLastDecodeType || protocol == decode_type_t::UNKNOWN) {
       result = kUnknownStr;
     } else {
-      for (uint16_t i = 0; i <= protocol && STRLEN(ptr); i++) {
+      for (uint16_t i = 0; i <= static_cast<uint16_t>(protocol) && STRLEN(ptr); i++) {
         if (i == protocol) {
           result = FPSTR(ptr);
           break;

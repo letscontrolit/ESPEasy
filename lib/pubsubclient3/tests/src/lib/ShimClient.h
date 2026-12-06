@@ -14,6 +14,7 @@ class ShimClient : public Client {
     bool _connected;
     bool expectAnything;
     bool _error;
+    size_t _writeLimit;  // bytes the next writes still accept, SIZE_MAX: no limit
     uint16_t _received;
     IPAddress _expectedIP;
     uint16_t _expectedPort;
@@ -45,6 +46,7 @@ class ShimClient : public Client {
 
     virtual void setAllowConnect(bool b);
     virtual void setConnected(bool b);
+    virtual void setWriteLimit(size_t limit);  // the next writes accept at most limit bytes in total (simulates a partial write)
 };
 
 #endif
