@@ -24,8 +24,10 @@ namespace wifi {
 
 # ifdef ESP8266
     # define WIFI_STATE_MACHINE_STA_CONNECTING_TIMEOUT   30000
+    # define WIFI_STATE_MACHINE_STA_AP_SCANNING_CHANNEL_TIMEOUT 1000
 # else
     # define WIFI_STATE_MACHINE_STA_CONNECTING_TIMEOUT   10000
+    # define WIFI_STATE_MACHINE_STA_AP_SCANNING_CHANNEL_TIMEOUT 500
 # endif
     # define WIFI_STATE_MACHINE_STA_AP_SCANNING_TIMEOUT  10000
     # define WIFI_STATE_MACHINE_STA_SCANNING_TIMEOUT     10000
@@ -140,6 +142,12 @@ void ESPEasyWiFi_t::loop_internal()
 
         // No known candidates, so need to scan first.
         if (WifiIsAP(WiFi.getMode())) {
+#ifdef ESP8266
+          // Keep the fallback AP available while scanning, and avoid restarting it
+          // after every scan with no matching candidate.
+          setState(WiFi_STA_State_e::STA_AP_Scanning, WIFI_STATE_MACHINE_STA_AP_SCANNING_TIMEOUT);
+          break;
+#else
           if (WiFi.softAPgetStationNum()) {
             // TODO TD-er: Must check if any client is connected.
             // If not, then we can disable AP mode and switch to WiFi_STA_State_e::STA_Scanning
@@ -149,6 +157,7 @@ void ESPEasyWiFi_t::loop_internal()
             setAP(false);
             // TODO TD-er: Must also turn back on when we're done scanning?
           }
+#endif
         }
         setState(WiFi_STA_State_e::STA_Scanning, WIFI_STATE_MACHINE_STA_SCANNING_TIMEOUT);
       }
@@ -195,7 +204,9 @@ void ESPEasyWiFi_t::loop_internal()
             setState(WiFi_STA_State_e::STA_Initializing);
           }
           else {
-            setState(WiFi_STA_State_e::STA_AP_Scanning, 500);
+            setState(
+              WiFi_STA_State_e::STA_AP_Scanning,
+              WIFI_STATE_MACHINE_STA_AP_SCANNING_CHANNEL_TIMEOUT);
           }
         } else {
           _scanCompleted = true;
@@ -223,8 +234,15 @@ void ESPEasyWiFi_t::loop_internal()
       }
 
 
-      if (getSTA_connected_state() == STA_connected_state::Connected) {
+      const auto staState = getSTA_connected_state();
+
+      if (staState == STA_connected_state::Connected) {
         setState(WiFi_STA_State_e::STA_Connected);
+# ifdef ESP8266
+      } else if ((staState == STA_connected_state::Error_Not_Found) ||
+                 (staState == STA_connected_state::Error_Connect_Failed)) {
+        setState(WiFi_STA_State_e::TimeOut, 100);
+# endif
       }
 
       break;
@@ -608,7 +626,14 @@ bool ESPEasyWiFi_t::connectSTA()
       // is added for hidden SSIDs before calling WiFi.status()
 //      delay(1000);
   } else {
-    if (candidate.allowQuickConnect()) {
+    const bool useQuickConnect =
+      candidate.allowQuickConnect()
+# ifdef ESP8266
+      // && (lastBootCause != BOOT_CAUSE_DEEP_SLEEP)
+# endif
+      ;
+
+    if (useQuickConnect) {
 # ifdef ESP32
       WiFi.setScanMethod(WIFI_FAST_SCAN);
 # endif
@@ -648,6 +673,11 @@ bool ESPEasyWiFi_t::shouldStartAP_fallback() const
   }
 
   if (Settings.DoNotStartAPfallback_ConnectFail()) {
+    return false;
+  }
+
+  if ((_state == WiFi_STA_State_e::STA_Connecting) ||
+      (_state == WiFi_STA_State_e::STA_Reconnecting)) {
     return false;
   }
 
