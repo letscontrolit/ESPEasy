@@ -8,6 +8,7 @@
 # include "../../../src/Globals/RTC.h"
 # include "../../../src/Globals/SecuritySettings.h"
 # include "../../../src/Globals/Settings.h"
+# include "../../../src/Helpers/StringGenerator_WiFi.h"
 
 # include "../ESPEasyNetwork.h" // for setNetworkMedium, however this should not be part of the WiFi code
 # include "../Globals/WiFi_AP_Candidates.h"
@@ -547,6 +548,22 @@ bool ESPEasyWiFi_t::connectSTA()
   //  WiFi.config(INADDR_NONE, INADDR_NONE, INADDR_NONE);
 # endif // if defined(ESP32)
   doSetConnectionSpeed();
+
+  # ifdef ESP8266
+  if ((_state == WiFi_STA_State_e::STA_Reconnecting) &&
+      (getWiFi_disconnectReason() == WIFI_DISCONNECT_REASON_ASSOC_LEAVE)) {
+    if (!prepareWiFi()) { return false; }
+
+    wifi_STA_data->mark_begin_establish_connection();
+
+    if (WiFi.reconnect()) {
+      _connectAttemptStarted = true;
+      return true;
+    }
+
+    wifi_STA_data->_establishConnectStats.setOff();
+  }
+  # endif // ifdef ESP8266
 
   // Start the process of connecting or starting AP
   if (!WiFi_AP_Candidates.getNext(true))
