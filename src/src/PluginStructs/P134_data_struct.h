@@ -8,8 +8,8 @@
 # define P134_MAX_DISTANCE                   4500
 # define P134_SERIAL_BAUD_RATE               9600
 # define P134_SERIAL_HEAD_DATA               0xFF
-# define P134_SERIAL_AVAILABLE_CHECK_DELAY   50
-# define P134_SERIAL_AVAILABLE_CHECK_CYCLES  10 // SERIAL_AVAILABLE_CHECK_DELAY * SERIAL_AVAILABLE_CHECK_CYCLES = 500ms
+# define P134_SERIAL_AVAILABLE_CHECK_DELAY   10  // Wait between checks for new data, in msec
+# define P134_SERIAL_READ_TIMEOUT            500 // Max. time to wait for a complete frame, in msec
 # define P134_DISTANCE_DATA_SIZE             4
 
 enum class A02YYUW_status_e : int8_t {
