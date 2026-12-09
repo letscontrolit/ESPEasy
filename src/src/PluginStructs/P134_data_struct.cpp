@@ -57,48 +57,68 @@ bool P134_data_struct::loop() {
   // The sensor sends a 4-byte frame every 100..300 msec. Reading it here, instead of
   // in plugin_read(), keeps the receive buffer empty: a full buffer drops the new
   // frames and leaves only old ones to read.
-  while (P134_Serial->available() > 0) {
-    const uint8_t c = P134_Serial->read();
+  // available() can be expensive on some serial ports, so it is called again only
+  // when the bytes it reported have been read.
+  int available = P134_Serial->available();
 
-    if ((_pos == 0) && (c != P134_SERIAL_HEAD_DATA)) {
-      continue; // Wait for the start of a frame
-    }
-    _data[_pos++] = c;
-
-    if (_pos < P134_DISTANCE_DATA_SIZE) {
-      continue;
-    }
-    _pos = 0;
-
-    if (((_data[0] + _data[1] + _data[2]) & 0xFF) == _data[3]) {
-      const uint16_t distance = getUint16FromBigEndianByteStream(&_data[1]);
-
-      if (distance < P134_MIN_DISTANCE) {
-        _status = A02YYUW_status_e::STATUS_ERROR_MIN_LIMIT;
-      }
-      else if (distance > P134_MAX_DISTANCE) {
-        _status = A02YYUW_status_e::STATUS_ERROR_MAX_LIMIT;
-      } else {
-        _status   = A02YYUW_status_e::STATUS_OK;
-        _distance = distance;
-      }
+  while (available > 0) {
+    if (processByte(P134_Serial->read())) {
       frameReceived = true;
-    } else {
-      _status = A02YYUW_status_e::STATUS_ERROR_CHECK_SUM;
-
-      // The low distance byte and the checksum can be 0xFF too, so the frame may
-      // have started at one of the bytes just read: resynchronize on it.
-      for (uint8_t i = 1; i < P134_DISTANCE_DATA_SIZE; ++i) {
-        if ((_pos == 0) && (_data[i] != P134_SERIAL_HEAD_DATA)) {
-          continue;
-        }
-        _data[_pos++] = _data[i];
-      }
     }
-    _lastFrameTime = millis(); // Also for a checksum error: the sensor is sending
-    _frameReceived = true;
+    --available;
+
+    if (available == 0) {
+      available = P134_Serial->available();
+    }
   }
   return frameReceived;
+}
+
+bool P134_data_struct::processByte(uint8_t c) {
+  if (_pos >= P134_DISTANCE_DATA_SIZE) {
+    _pos = 0; // Should not happen, but never write outside _data
+  }
+
+  if ((_pos == 0) && (c != P134_SERIAL_HEAD_DATA)) {
+    return false; // Wait for the start of a frame
+  }
+  _data[_pos++] = c;
+
+  if (_pos < P134_DISTANCE_DATA_SIZE) {
+    return false; // Frame not complete yet
+  }
+
+  // A complete frame: the next byte starts a new one
+  _pos           = 0;
+  _lastFrameTime = millis(); // Also for a checksum error: the sensor is sending
+  _frameReceived = true;
+
+  if (((_data[0] + _data[1] + _data[2]) & 0xFF) != _data[3]) {
+    _status = A02YYUW_status_e::STATUS_ERROR_CHECK_SUM;
+
+    // The low distance byte and the checksum can be 0xFF too, so the frame may
+    // have started at one of the bytes just read: resynchronize on it.
+    for (uint8_t i = 1; i < P134_DISTANCE_DATA_SIZE; ++i) {
+      if ((_pos == 0) && (_data[i] != P134_SERIAL_HEAD_DATA)) {
+        continue;
+      }
+      _data[_pos++] = _data[i];
+    }
+    return false;
+  }
+
+  const uint16_t distance = getUint16FromBigEndianByteStream(&_data[1]);
+
+  if (distance < P134_MIN_DISTANCE) {
+    _status = A02YYUW_status_e::STATUS_ERROR_MIN_LIMIT;
+  }
+  else if (distance > P134_MAX_DISTANCE) {
+    _status = A02YYUW_status_e::STATUS_ERROR_MAX_LIMIT;
+  } else {
+    _status   = A02YYUW_status_e::STATUS_OK;
+    _distance = distance;
+  }
+  return true;
 }
 
 /*****************************************************

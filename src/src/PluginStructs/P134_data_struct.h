@@ -49,6 +49,9 @@ public:
 
 private:
 
+  // Add one received byte to the frame. Returns true when it completes a valid frame.
+  bool processByte(uint8_t c);
+
   ESPeasySerial *P134_Serial = nullptr;
 
   uint8_t          _data[P134_DISTANCE_DATA_SIZE] = { 0 };
