@@ -274,6 +274,8 @@ Change log
 .. versionchanged:: 2.0
   ...
 
+  |changed| 2026-12-09 With averaging, Current and Power are updated at every read, not only Voltage.
+
   |added| 2025-12-27 Extended adding INA219, INA226, INA228, INA230, INA231 and INA260.
 
   |added|
