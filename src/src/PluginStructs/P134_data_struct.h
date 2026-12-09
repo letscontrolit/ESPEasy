@@ -39,8 +39,8 @@ public:
   virtual ~P134_data_struct();
 
   // Parse the bytes received so far, without waiting. Call often (PLUGIN_TEN_PER_SECOND),
-  // so the receive buffer never fills up. Returns true when a complete frame was received.
-  bool loop();
+  // so the receive buffer never fills up.
+  void loop();
 
   bool plugin_read(struct EventStruct *event);
   bool isInitialized() const {
@@ -49,8 +49,8 @@ public:
 
 private:
 
-  // Add one received byte to the frame. Returns true when it completes a valid frame.
-  bool processByte(uint8_t c);
+  // Add one received byte to the frame. After 4 bytes the frame is parsed and _pos is 0 again.
+  void processByte(uint8_t c);
 
   ESPeasySerial *P134_Serial = nullptr;
 
