@@ -8,8 +8,7 @@
 # define P134_MAX_DISTANCE                   4500
 # define P134_SERIAL_BAUD_RATE               9600
 # define P134_SERIAL_HEAD_DATA               0xFF
-# define P134_SERIAL_AVAILABLE_CHECK_DELAY   10  // Wait between checks for new data, in msec
-# define P134_SERIAL_READ_TIMEOUT            500 // Max. time to wait for a complete frame, in msec
+# define P134_MAX_FRAME_AGE                  1000 // A frame older than this is not used, in msec
 # define P134_DISTANCE_DATA_SIZE             4
 
 enum class A02YYUW_status_e : int8_t {
@@ -39,6 +38,10 @@ public:
   P134_data_struct() = delete;
   virtual ~P134_data_struct();
 
+  // Parse the bytes received so far, without waiting. Call often (PLUGIN_TEN_PER_SECOND),
+  // so the receive buffer never fills up. Returns true when a complete frame was received.
+  bool loop();
+
   bool plugin_read(struct EventStruct *event);
   bool isInitialized() const {
     return P134_Serial != nullptr;
@@ -47,6 +50,13 @@ public:
 private:
 
   ESPeasySerial *P134_Serial = nullptr;
+
+  uint8_t          _data[P134_DISTANCE_DATA_SIZE] = { 0 };
+  uint8_t          _pos                           = 0;
+  uint16_t         _distance                      = 0;
+  A02YYUW_status_e _status                        = A02YYUW_status_e::STATUS_ERROR_SERIAL;
+  uint32_t         _lastFrameTime                 = 0;
+  bool             _frameReceived                 = false;
 
   const uint8_t _config_port;
   const int8_t  _config_pin1;

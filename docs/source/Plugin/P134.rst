@@ -59,4 +59,6 @@ Change log
 
 .. versionchanged:: 2.0
 
+  |changed| 2026-12-09 The distance is the latest one sent by the sensor, instead of an old one still in the receive buffer.
+
   |added| 2022-08-01 Initially added.
