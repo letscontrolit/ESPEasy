@@ -131,6 +131,8 @@ This setting is *not* available for ``INA219``, as this chip has the Averaging s
 
 When combining a higher number of samples with a longer **Conversion rate**, taking all possible measurements will require more time, affecting the **Interval** that would be feasible for a reliable measurement. The worst-case scenarios (maximum **Conversion rate** settings) have been calculated, and are shown as a note below this setting.
 
+2026-12-09: With **Averaging samples** above 1, before this date only the first value of a read was updated, the other values kept their previous result. Now all values are updated at every read.
+
 * **Conversion rate Voltage/Current**: To change the accuracy of measurements, a different conversion rate can be selected. Lowering the conversion rate will decrease the accuracy, and allow a higher sampling frequency, but as the measurements are read at a smallest **Interval** of 1 second, there isn't much use in lowering the conversion rate. When increasing the conversion rate, accuracy will increase, but, also depending on the **Averaging samples** configured, increases the time it takes to complete all measurements. (Calculation formula below).
 
 There are separate **Conversion rate** settings for the **Voltage** and **Current** measurements, as that's available in the chip.
@@ -273,8 +275,6 @@ Change log
 
 .. versionchanged:: 2.0
   ...
-
-  |changed| 2026-12-09 With averaging, Current and Power are updated at every read, not only Voltage.
 
   |added| 2025-12-27 Extended adding INA219, INA226, INA228, INA230, INA231 and INA260.
 
