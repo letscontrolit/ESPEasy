@@ -620,7 +620,7 @@ bool NW003_data_struct_ETH_RMII::ETHConnectRelaxed() {
     IPAddress ip, gateway, sn, dns;
 
     if (getStaticIPAddresses(ip, gateway, sn, dns)) {
-      if (logLevelActiveFor(LOG_LEVEL_INFO)) {
+      if (loglevelActiveFor(LOG_LEVEL_INFO)) {
         addLog(LOG_LEVEL_INFO, strformat(
                  F("ETH: static IP: %s, GW: %s, SN: %s, DNS:%s"),
                  ip.toString().c_str(),
