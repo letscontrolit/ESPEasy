@@ -3,7 +3,7 @@
 #ifdef USES_NW004
 
 # include "../../../src/Globals/Settings.h"
-# include "../../../src/ESPEasyCore/ESPEasy_log.h"
+# include "../../../src/ESPEasyCore/ESPEasy_Log.h"
 
 # include "../../../src/Helpers/Hardware_GPIO.h"
 # include "../../../src/Helpers/Hardware_SPI.h"
