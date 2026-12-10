@@ -4,6 +4,7 @@
 
 
 # include "../../../src/ESPEasyCore/ESPEasyGPIO.h"
+# include "../../../src/ESPEasyCore/ESPEasy_Log.h"
 
 # include "../../../src/Globals/Settings.h"
 
