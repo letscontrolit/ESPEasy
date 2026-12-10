@@ -3,6 +3,7 @@
 #ifdef USES_NW004
 
 # include "../../../src/Globals/Settings.h"
+# include "../../../src/ESPEasyCore/ESPEasy_Log.h"
 
 # include "../../../src/Helpers/Hardware_GPIO.h"
 # include "../../../src/Helpers/Hardware_SPI.h"
@@ -234,8 +235,8 @@ void NW004_data_struct_ETH_SPI::webform_load(EventStruct *event)
   }
   {
     auto params = NW004_makeWebFormItemParams(NW004_KEY_ETH_PHY_ADDR);
-    params._min             = -1;
-    params._max             = 127;
+    params._min = -1;
+    params._max = 127;
     params._defaultValue.setInt(1);
     showWebformItem(*_kvs, std::move(params));
     addFormNote(F("I&sup2;C-address of Ethernet PHY"));
@@ -295,6 +296,7 @@ bool NW004_data_struct_ETH_SPI::init(EventStruct *event)
   _load();
   {
     auto runtime_data = getNWPluginData_static_runtime();
+
     if (runtime_data) {
       runtime_data->clear(event->NetworkIndex);
       IPAddress ip, gateway, sn, dns;
@@ -505,12 +507,6 @@ bool NW004_data_struct_ETH_SPI::ETHConnectRelaxed() {
     // else
     if (spi_instance)
     {
-      IPAddress ip, gateway, sn, dns;
-
-      if (getStaticIPAddresses(ip, gateway, sn, dns)) {
-        iface->config(ip, gateway, sn, dns);
-      }
-
       // TODO TD-er: Do we need to include the CLK, MISO, MOSI pins in the call or do we need to start the SPI bus first?
 # if ETH_SPI_SUPPORTS_CUSTOM
       success = iface->begin(
@@ -534,6 +530,25 @@ bool NW004_data_struct_ETH_SPI::ETHConnectRelaxed() {
 # endif // if ETH_SPI_SUPPORTS_CUSTOM
     } else {
       addLog(LOG_LEVEL_ERROR, F("ETH  : Failed to get SPI host"));
+    }
+  }
+
+  if (success) {
+    IPAddress ip, gateway, sn, dns;
+
+    if (getStaticIPAddresses(ip, gateway, sn, dns)) {
+      if (loglevelActiveFor(LOG_LEVEL_INFO)) {
+        addLog(LOG_LEVEL_INFO, strformat(
+                 F("ETH: static IP: %s, GW: %s, SN: %s, DNS:%s"),
+                 ip.toString().c_str(),
+                 gateway.toString().c_str(),
+                 sn.toString().c_str(),
+                 dns.toString().c_str()));
+      }
+
+      if (!iface->config(ip, gateway, sn, dns)) {
+        addLog(LOG_LEVEL_ERROR, F("ETH: Failed to apply static IP after interface start"));
+      }
     }
   }
 
