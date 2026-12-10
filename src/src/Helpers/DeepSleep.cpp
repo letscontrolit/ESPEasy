@@ -81,7 +81,8 @@ bool readyForSleep()
     #ifdef ESP8266
     // ESP8266 association and DHCP may need more than 12 seconds.
     return timeOutReached(timerAwakeFromDeepSleep + 30000);
-    #else
+    #endif
+    #ifdef ESP32
     // Allow 12 seconds to establish connections.
     return timeOutReached(timerAwakeFromDeepSleep + 12000);
     #endif

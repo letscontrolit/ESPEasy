@@ -244,8 +244,8 @@ void NW003_data_struct_ETH_RMII::webform_load(EventStruct *event)
   }
   {
     auto params = NW003_makeWebFormItemParams(NW003_KEY_ETH_PHY_ADDR);
-    params._min             = -1;
-    params._max             = 127;
+    params._min = -1;
+    params._max = 127;
     params._defaultValue.setInt(1);
     showWebformItem(*_kvs, std::move(params));
     addFormNote(F("I&sup2;C-address of Ethernet PHY"
@@ -349,6 +349,7 @@ bool NW003_data_struct_ETH_RMII::init(EventStruct *event)
   _load();
   {
     auto runtime_data = getNWPluginData_static_runtime();
+
     if (runtime_data) {
       runtime_data->clear(event->NetworkIndex);
       IPAddress ip, gateway, sn, dns;
@@ -616,13 +617,17 @@ bool NW003_data_struct_ETH_RMII::ETHConnectRelaxed() {
 
   if (success) {
     IPAddress ip, gateway, sn, dns;
+
     if (getStaticIPAddresses(ip, gateway, sn, dns)) {
-      addLog(LOG_LEVEL_INFO, strformat(
-        F("ETH: static IP: %s, GW: %s, SN: %s, DNS:%s"),
-        ip.toString().c_str(),
-        gateway.toString().c_str(),
-        sn.toString().c_str(),
-        dns.toString().c_str()));
+      if (logLevelActiveFor(LOG_LEVEL_INFO)) {
+        addLog(LOG_LEVEL_INFO, strformat(
+                 F("ETH: static IP: %s, GW: %s, SN: %s, DNS:%s"),
+                 ip.toString().c_str(),
+                 gateway.toString().c_str(),
+                 sn.toString().c_str(),
+                 dns.toString().c_str()));
+      }
+
       if (!iface->config(ip, gateway, sn, dns)) {
         addLog(LOG_LEVEL_ERROR, F("ETH: Failed to apply static IP after interface start"));
       }

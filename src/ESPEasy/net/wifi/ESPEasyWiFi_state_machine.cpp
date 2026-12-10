@@ -643,23 +643,18 @@ bool ESPEasyWiFi_t::connectSTA()
       // is added for hidden SSIDs before calling WiFi.status()
 //      delay(1000);
   } else {
-    const bool useQuickConnect =
-      candidate.allowQuickConnect()
-# ifdef ESP8266
-      // && (lastBootCause != BOOT_CAUSE_DEEP_SLEEP)
-# endif
-      ;
+    const bool useQuickConnect = candidate.allowQuickConnect();
 
     if (useQuickConnect) {
-# ifdef ESP32
+      # ifdef ESP32
       WiFi.setScanMethod(WIFI_FAST_SCAN);
-# endif
+      # endif
       WiFi.begin(candidate.ssid.c_str(), key.c_str(), candidate.channel, candidate.bssid.mac);
     } else {
-# ifdef ESP32
+      # ifdef ESP32
       WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
       WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
-# endif // ifdef ESP32
+      # endif // ifdef ESP32
       WiFi.begin(candidate.ssid.c_str(), key.c_str());
     }
   }
