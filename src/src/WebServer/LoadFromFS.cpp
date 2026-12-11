@@ -9,6 +9,7 @@
 #include "../Helpers/StringConverter.h"
 
 #include "../WebServer/CustomPage.h"
+#include "../WebServer/ESPEasy_WebServer.h"
 #include "../WebServer/HTML_wrappers.h"
 #include "../Static/WebStaticData.h"
 
@@ -190,7 +191,7 @@ bool reply_304_not_modified(const String& path) {
 // ********************************************************************************
 // Determine HTTP content type
 // ********************************************************************************
-const __FlashStringHelper* get_ContentType(String& path, bool& mustCheckCredentials)
+static const __FlashStringHelper* get_ContentType(String& path, bool& mustCheckCredentials)
 {
   mustCheckCredentials = false;
   const __FlashStringHelper *contentType = F("text/plain");
@@ -225,7 +226,7 @@ const __FlashStringHelper* get_ContentType(String& path, bool& mustCheckCredenti
 // ********************************************************************************
 // Web Interface server web file from FS
 // ********************************************************************************
-bool loadFromFS(String path) {
+loadFromFS_result_e loadFromFS(String path) {
   // path is a deepcopy, since it will be changed here.
   #ifndef BUILD_NO_RAM_TRACKER
   checkRAM(F("loadFromFS"));
@@ -234,6 +235,12 @@ bool loadFromFS(String path) {
   statusLED(true);
 
   path = fileFromUrl(path);
+
+  bool mustCheckCredentials = false;
+  const __FlashStringHelper* contentType  = get_ContentType(path, mustCheckCredentials);
+  if (mustCheckCredentials) {
+    if (!isLoggedIn()) { return loadFromFS_result_e::AccessDenied; }
+  }
 
   // isStaticFile_StripPrefix may alter the path by stripping off the "static_" prefix.
   // Thus do this before checking whether a file is present on the file system.
@@ -251,18 +258,15 @@ bool loadFromFS(String path) {
 #ifdef WEBSERVER_CUSTOM
 
   if (path.endsWith(F(".esp"))) {
-    return handle_custom(path);
+    return handle_custom(path) ? loadFromFS_result_e::Handled : loadFromFS_result_e::NotHandled;
   }
 #endif // ifdef WEBSERVER_CUSTOM
 
   const bool fileEmbedded = fileIsEmbedded(path);
 
   if (!fileExists(path) && !fileEmbedded) {
-    return false;
+    return loadFromFS_result_e::NotHandled;
   }
-
-  bool mustCheckCredentials = false;
-  const __FlashStringHelper* contentType  = get_ContentType(path, mustCheckCredentials);
 
   const bool serve_304 = static_file && 
                          reply_304_not_modified(path); // Reply with a 304 Not Modified
@@ -302,7 +306,7 @@ bool loadFromFS(String path) {
       web_server.client().remoteIP().toString().c_str()
       ));
     #endif
-    return false;
+    return loadFromFS_result_e::NotHandled;
   }
 
   if (serve_304) {
@@ -312,7 +316,7 @@ bool loadFromFS(String path) {
       fs::File f = tryOpenFile(path.c_str(), "r");
 
       if (!f) {
-        return false;
+        return loadFromFS_result_e::NotHandled;
       }
       web_server.streamFile(f, String(contentType));
       f.close();
@@ -320,14 +324,14 @@ bool loadFromFS(String path) {
     }
 
     if (!fileEmbedded) {
-      return false;
+      return loadFromFS_result_e::NotHandled;
     }
     serveEmbedded(path, contentType, false);
     web_server.client().PR_9453_FLUSH_TO_CLEAR();
   }
 
   statusLED(true);
-  return true;
+  return loadFromFS_result_e::Handled;
 }
 
 size_t streamFromFS(String path, bool htmlEscape) {
