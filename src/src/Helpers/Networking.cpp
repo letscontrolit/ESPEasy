@@ -1110,18 +1110,21 @@ bool connectClient(WiFiClient& client, IPAddress ip, uint16_t port, uint32_t tim
 #endif // FEATURE_HTTP_CLIENT
 
 static void scrubDNS() {
-  /*
-  #if FEATURE_ETHERNET
+  # ifdef ESP32
 
-  if (active_network_medium == ESPEasy::net::NetworkMedium_t::Ethernet) {
-    if (EthEventData.EthServicesInitialized()) {
-      setDNS(0, EthEventData.dns0_cache);
-      setDNS(1, EthEventData.dns1_cache);
+  // lwIP uses a single, global DNS server table, shared by all interfaces.
+  // When multiple network interfaces are active, another interface may have
+  // (re)set those DNS servers, so restore the DNS servers as cached
+  // for the interface with the highest route priority.
+  // setDNS() only writes when the entry is valid and differs from the current one.
+  const auto data = ESPEasy::net::getDefaultRoute_NWPluginData_static_runtime();
+
+  if ((data != nullptr) && data->operational()) {
+    for (size_t i = 0; i < NR_ELEMENTS(data->_dns_cache); ++i) {
+      setDNS(i, data->_dns_cache[i]);
     }
-    return;
   }
-  #endif // if FEATURE_ETHERNET
-  */
+  # endif // ifdef ESP32
 }
 
 #ifdef ESP32
