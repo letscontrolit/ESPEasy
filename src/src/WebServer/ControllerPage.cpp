@@ -387,10 +387,9 @@ static void handle_controllers_ControllerSettingsPage(controllerIndex_t controll
 
     if (proto.usesMQTT && Settings.ControllerEnabled[controllerindex]) {
       addFormSubHeader(F("Connection Status"));
-      addRowLabel(F("MQTT Client Connected"));
-      addEnabled(MQTTclient_connected);
+      addRowLabelValue(LabelType::MQTT_CLIENT_CONNECTED, true);
 
-        if (MQTTclient_connected) {
+      if (MQTTclient_connected) {
           auto conn_duration = MQTTclient_connected_stats.getLastOnDuration_ms();
 
           if (conn_duration > 0) {

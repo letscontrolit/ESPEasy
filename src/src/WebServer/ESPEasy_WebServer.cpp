@@ -810,7 +810,7 @@ bool isLoggedIn(bool mustProvideLogin)
 {
   if (!clientIPallowed()) { return false; }
 
-  if (SecuritySettings.Password[0] == 0) { return true; }
+  if (!SecuritySettings.hasAdminPassword()) { return true; }
 
   if (!mustProvideLogin) {
     return false;

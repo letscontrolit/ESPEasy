@@ -27,7 +27,8 @@ String Command_Wifi_SSID(struct EventStruct *event, const char *Line)
                                 Line,
                                 SecuritySettings.WifiSSID,
                                 sizeof(SecuritySettings.WifiSSID),
-                                1);
+                                1,
+                                true);
 }
 
 String Command_Wifi_Key(struct EventStruct *event, const char *Line)
@@ -36,7 +37,8 @@ String Command_Wifi_Key(struct EventStruct *event, const char *Line)
                                 Line,
                                 SecuritySettings.WifiKey,
                                 sizeof(SecuritySettings.WifiKey),
-                                1);
+                                1,
+                                true);
 }
 
 String Command_Wifi_SSID2(struct EventStruct *event, const char *Line)
@@ -45,7 +47,8 @@ String Command_Wifi_SSID2(struct EventStruct *event, const char *Line)
                                 Line,
                                 SecuritySettings.WifiSSID2,
                                 sizeof(SecuritySettings.WifiSSID2),
-                                1);
+                                1,
+                                true);
 }
 
 String Command_Wifi_Key2(struct EventStruct *event, const char *Line)
@@ -54,7 +57,8 @@ String Command_Wifi_Key2(struct EventStruct *event, const char *Line)
                                 Line,
                                 SecuritySettings.WifiKey2,
                                 sizeof(SecuritySettings.WifiKey2),
-                                1);
+                                1,
+                                true);
 }
 
 String Command_Wifi_HiddenSSID(struct EventStruct *event, const char *Line)

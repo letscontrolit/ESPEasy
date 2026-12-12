@@ -5,9 +5,35 @@
 
 #include "../ESPEasyCore/Serial.h"
 
+#include "../Globals/SecuritySettings.h"
+
 #include "../Helpers/Networking.h"
 #include "../Helpers/Numerical.h"
 #include "../Helpers/StringConverter.h"
+
+#include "../WebServer/ESPEasy_WebServer.h"
+
+
+bool allowedShowSensitiveInfo(struct EventStruct *event)
+{
+  switch (event->Source)
+  {
+    case EventValueSource::Enum::VALUE_SOURCE_SERIAL:
+    case EventValueSource::Enum::VALUE_SOURCE_MQTT:
+    case EventValueSource::Enum::VALUE_SOURCE_RULES_RESTRICTED:
+    case EventValueSource::Enum::VALUE_SOURCE_UDP:
+    case EventValueSource::Enum::VALUE_SOURCE_NOT_SET:
+      return !SecuritySettings.hasAdminPassword();
+    case EventValueSource::Enum::VALUE_SOURCE_HTTP:
+    case EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND:
+      return isLoggedIn();
+    case EventValueSource::Enum::VALUE_SOURCE_RULES:
+    case EventValueSource::Enum::VALUE_SOURCE_NR_VALUES:
+    case EventValueSource::Enum::VALUE_SOURCE_SYSTEM:
+      break;      
+  }
+  return true;
+}
 
 
 // Simple function to return "Ok", to avoid flash string duplication in the firmware.
@@ -19,6 +45,11 @@ const __FlashStringHelper * return_command_boolean_result_flashstr(bool success)
     return success ? return_command_success_flashstr() : return_command_failed_flashstr();
 }
 
+const __FlashStringHelper * return_command_failed_access_denied_flashstr()
+{
+  return F("Denied");
+}
+
 
 String return_command_success()
 {
@@ -28,6 +59,11 @@ String return_command_success()
 String return_command_failed()
 {
   return return_command_failed_flashstr();
+}
+
+String return_command_failed_access_denied()
+{
+  return return_command_failed_access_denied_flashstr();
 }
 
 const __FlashStringHelper * return_incorrect_nr_arguments() { return F("Too many arguments, try using quotes!"); }
@@ -71,34 +107,34 @@ String Command_GetORSetIP(struct EventStruct *event,
                           const char         *Line,
                           uint8_t               *IP,
                           const IPAddress   & dhcpIP,
-                          int                 arg)
+                          int                 arg,
+                          bool                sensitiveInfo)
 {
-  bool hasArgument = false;
   {
     // Check if command is valid. Leave in separate scope to delete the TmpStr1
     String TmpStr1;
 
     if (GetArgv(Line, TmpStr1, arg + 1)) {
-      hasArgument = true;
-
       if (!str2ip(TmpStr1, IP)) {
         return return_result(event, concat(F("Invalid parameter: "), TmpStr1));
       }
+      return return_command_success();
     }
   }
 
-  if (!hasArgument) {
-    String result = targetDescription;
-
-    if (useStaticIP()) {
-      result += formatIP(IP);
-    } else {
-      result += formatIP(dhcpIP);
-      result += F("(DHCP)");
-    }
-    return return_result(event, result);
+  if (sensitiveInfo && !allowedShowSensitiveInfo(event)) {
+    return return_command_failed_access_denied();
   }
-  return return_command_success();
+
+  String result = targetDescription;
+
+  if (useStaticIP()) {
+    result += formatIP(IP);
+  } else {
+    result += formatIP(dhcpIP);
+    result += F("(DHCP)");
+  }
+  return return_result(event, result);
 }
 
 String Command_GetORSetString(struct EventStruct *event,
@@ -106,47 +142,48 @@ String Command_GetORSetString(struct EventStruct *event,
                               const char         *Line,
                               char               *target,
                               size_t              len,
-                              int                 arg
+                              int                 arg,
+                              bool                sensitiveInfo
                               )
 {
-  bool hasArgument = false;
   {
     // Check if command is valid. Leave in separate scope to delete the TmpStr1
     String TmpStr1;
 
     if (GetArgv(Line, TmpStr1, arg + 1)) {
-      hasArgument = true;
-
       if (TmpStr1.length() > len) {
         String result = concat(targetDescription, F(" is too large. max size is "));
         result += len;
         return return_result(event, result);
       }
+
       safe_strncpy(target, TmpStr1, len);
+
+      return return_command_success();
     }
   }
 
-  if (hasArgument) {
-    String result = targetDescription;
-    result += target;
-    return return_result(event, result);
+  if (sensitiveInfo && !allowedShowSensitiveInfo(event)) {
+    return return_command_failed_access_denied();
   }
-  return return_command_success();
+
+  String result = targetDescription;
+  result += target;
+  return return_result(event, result);
 }
 
 String Command_GetORSetBool(struct EventStruct *event,
                             const __FlashStringHelper * targetDescription,
                             const char         *Line,
                             bool               *value,
-                            int                 arg)
+                            int                 arg,
+                            bool                sensitiveInfo)
 {
-  bool hasArgument = false;
   {
     // Check if command is valid. Leave in separate scope to delete the TmpStr1
     String TmpStr1;
 
     if (GetArgv(Line, TmpStr1, arg + 1)) {
-      hasArgument = true;
       TmpStr1.toLowerCase();
 
       int32_t tmp_int = 0;
@@ -157,13 +194,16 @@ String Command_GetORSetBool(struct EventStruct *event,
       else if (equals(TmpStr1, F("true"))) { *value = true; }
       else if (equals(TmpStr1, F("off"))) { *value = false; }
       else if (equals(TmpStr1, F("false"))) { *value = false; }
+
+      return return_command_success();
     }
   }
 
-  if (hasArgument) {
-    return return_result(event, concat(targetDescription, boolToString(*value)));
+  if (sensitiveInfo && !allowedShowSensitiveInfo(event)) {
+    return return_command_failed_access_denied();
   }
-  return return_command_success();
+
+  return return_result(event, concat(targetDescription, boolToString(*value)));
 }
 
 #if FEATURE_ETHERNET
@@ -172,7 +212,8 @@ String Command_GetORSetETH(struct EventStruct *event,
                             const __FlashStringHelper * valueToString,
                             const char         *Line,
                             uint8_t            *value,
-                            int                 arg)
+                            int                 arg,
+                            bool                sensitiveInfo)
 {
   bool hasArgument = false;
   {
@@ -207,6 +248,10 @@ String Command_GetORSetETH(struct EventStruct *event,
   if (hasArgument) {
     result += *value;
   } else {
+    if (sensitiveInfo && !allowedShowSensitiveInfo(event)) {
+      return return_command_failed_access_denied();
+    }
+
     result += valueToString;
   }
   return return_result(event, result);
@@ -217,29 +262,29 @@ String Command_GetORSetUInt32_t(struct EventStruct *event,
                             const __FlashStringHelper * targetDescription,
                             const char         *Line,
                             uint32_t           *value,
-                            int                 arg)
+                            int                 arg,
+                            bool                sensitiveInfo)
 {
-  bool hasArgument = false;
   {
     // Check if command is valid. Leave in separate scope to delete the TmpStr1
     String TmpStr1;
 
     if (GetArgv(Line, TmpStr1, arg + 1)) {
-      hasArgument = true;
-
       uint32_t tmp_int{};
       if (validUIntFromString(TmpStr1, tmp_int)) {
         *value = tmp_int;
       }
+      return return_command_success();
     }
   }
 
-  if (hasArgument) {
-    String result = targetDescription;
-    result += *value;
-    return return_result(event, result);
+  if (sensitiveInfo && !allowedShowSensitiveInfo(event)) {
+    return return_command_failed_access_denied();
   }
-  return return_command_success();
+
+  String result = targetDescription;
+  result += *value;
+  return return_result(event, result);
 }
 
 String Command_GetORSetFloatMinMax(struct EventStruct        *event,
@@ -248,7 +293,8 @@ String Command_GetORSetFloatMinMax(struct EventStruct        *event,
                                    float                     *value,
                                    int                        arg,
                                    float                      _min,
-                                   float                      _max)
+                                   float                      _max,
+                                   bool                sensitiveInfo)
 {
   {
     // Check if command is valid. Leave in separate scope to delete the TmpStr1
@@ -267,6 +313,10 @@ String Command_GetORSetFloatMinMax(struct EventStruct        *event,
         return return_command_failed();
       }
     }
+  }
+
+  if (sensitiveInfo && !allowedShowSensitiveInfo(event)) {
+    return return_command_failed_access_denied();
   }
 
   return return_result(event, concat(targetDescription, toString(*value)));

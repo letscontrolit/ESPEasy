@@ -472,11 +472,15 @@ void addRowLabel(LabelType::Enum label) {
 }
 
 void addRowLabelValue(LabelType::Enum label, bool extendedValue) {
+  KeyValueWriter_WebForm writer(true);
+  writer.writeLabel(label, extendedValue);
+/*
   addRowLabel(getLabel(label));
   addHtml(extendedValue ? getExtendedValue(label) : getValue(label));
 #if FEATURE_TASKVALUE_UNIT_OF_MEASURE
   addUnit(getFormUnit(label));
 #endif
+*/
 }
 
 void addRowLabelValues(const LabelType::Enum labels[], bool extendedValue) {

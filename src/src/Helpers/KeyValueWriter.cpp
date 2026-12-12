@@ -15,15 +15,19 @@ void KeyValueWriter::clear() {
   }
 }
 
+void KeyValueWriter::writeLabel(const LabelType::Enum label, bool extendedValues)
+{
+  auto kv = getKeyValue(label, extendedValues);
+  if (!kv._key.isEmpty()) write(kv);
+}
+
 void KeyValueWriter::writeLabels(const LabelType::Enum labels[], bool extendedValues)
 {
   size_t i            = 0;
   LabelType::Enum cur = static_cast<const LabelType::Enum>(pgm_read_byte(labels + i));
 
   while (cur != LabelType::MAX_LABEL) {
-    auto kv = getKeyValue(cur, extendedValues);
-    if (!kv._key.isEmpty())
-      write(kv);
+    writeLabel(cur, extendedValues);
     cur = static_cast<const LabelType::Enum>(pgm_read_byte(labels + i + 1));
     ++i;
   }

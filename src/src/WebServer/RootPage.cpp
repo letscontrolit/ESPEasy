@@ -97,18 +97,13 @@ static void stream_rootpage_basic_sysinfo(bool loggedIn, const String& sCommand)
     LabelType::M_DNS,
 # endif // if FEATURE_MDNS
 
+# if FEATURE_MQTT
+    LabelType::MQTT_CLIENT_CONNECTED,
+# endif
+
     LabelType::MAX_LABEL
   };
   addRowLabelValues(labels);
-
-# if FEATURE_MQTT
-  {
-    if (validControllerIndex(firstEnabledMQTT_ControllerIndex())) {
-      addRowLabel(F("MQTT Client Connected"));
-      addEnabled(MQTTclient_connected);
-    }
-  }
-# endif // if FEATURE_MQTT
 
 
 # if MAIN_PAGE_SHOW_SYSINFO_BUTTON

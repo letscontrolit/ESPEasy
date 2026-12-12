@@ -25,6 +25,12 @@
 #include "../Globals/SecuritySettings.h"
 #include "../Globals/Settings.h"
 
+# if FEATURE_MQTT
+#include "../ESPEasyCore/Controller.h"
+#include "../Globals/CPlugins.h"
+#include "../Globals/MQTT.h"
+# endif
+
 #include "../Helpers/Convert.h"
 #include "../Helpers/ESPEasy_Storage.h"
 # if FEATURE_TASKVALUE_UNIT_OF_MEASURE
@@ -853,6 +859,13 @@ KeyValueStruct getKeyValue(LabelType::Enum label, bool extendedValue)
     }
 #endif // if FEATURE_USE_IPV6
 
+# if FEATURE_MQTT
+    case LabelType::MQTT_CLIENT_CONNECTED:
+      if (validControllerIndex(firstEnabledMQTT_ControllerIndex())) {
+        return make_kv(F("MQTT Client Connected"), MQTTclient_connected);
+      }
+      break;
+#endif
 
     case LabelType::BUILD_DESC:
     {
