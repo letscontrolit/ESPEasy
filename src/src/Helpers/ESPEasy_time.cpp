@@ -567,7 +567,7 @@ bool ESPEasy_time::getNtpTime(double& unixTime_d)
 
   WiFiUDP udp;
 
-  if (!beginWiFiUDP_randomPort(udp)) {
+  if (!beginWiFiUDP_randomPort(udp, timeServerIP)) {
 #if ESPEASY_NTP_DEBUG
     log += F(" failed beginWiFiUDP_randomPort");
     addLogMove(LOG_LEVEL_ERROR, log);
@@ -601,7 +601,15 @@ bool ESPEasy_time::getNtpTime(double& unixTime_d)
   const uint64_t txMicros        = getMicros64() + unixTime_usec_uptime_offset;
   ntp_packet.setTxTimestamp(txMicros);
   udp.write(ntp_packet.data, NTP_packet_size);
-  udp.endPacket();
+
+  if (udp.endPacket() == 0) {
+    FeedSW_watchdog();
+    udp.stop();
+    STOP_TIMER(NTP_FAIL);
+    log += F(" failed sending request");
+    addLogMove(LOG_LEVEL_ERROR, log);
+    return false;
+  }
 
   const uint32_t beginWait = millis();
 
