@@ -250,7 +250,7 @@ void handle_setup() {
     if (clearWiFiCredentials) {
 # if FEATURE_STORE_CREDENTIALS_SEPARATE_FILE
 
-      if (SecuritySettings.Password[0] == 0) {
+      if (!SecuritySettings.hasAdminPassword()) {
         // No password set, so also clear the regular credentials
         // SecuritySettings.clearWiFiCredentials();
       }

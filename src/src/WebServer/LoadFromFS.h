@@ -3,8 +3,16 @@
 
 #include "../WebServer/common.h"
 
+enum loadFromFS_result_e {
+    NotHandled,
+    Handled,
+    AccessDenied
 
-bool loadFromFS(String path);
+    // TODO TD-er: Maybe add other states like "file not found"?
+    // Or is this opening a security hole by adding non-relevant info?
+};
+
+loadFromFS_result_e loadFromFS(String path);
 
 bool serve_CSS_inline();
 

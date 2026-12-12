@@ -55,8 +55,8 @@ String Command_Settings_Password(struct EventStruct *event, const char* Line)
 				      Line,
 				      SecuritySettings.Password,
 				      sizeof(SecuritySettings.Password),
-				      1
-				      );
+				      1,
+					  true);
 }
 
 const __FlashStringHelper *  Command_Settings_Password_Clear(struct EventStruct *event, const char* Line)
@@ -94,10 +94,12 @@ const __FlashStringHelper * Command_Settings_Print(struct EventStruct *event, co
 	serialPrint(F("  Build         : ")); serialPrintln(String(get_build_nr()) + '/' + getSystemBuildString());
 	serialPrint(F("  Name          : ")); serialPrintln(Settings.getName());
 	serialPrint(F("  Unit          : ")); serialPrintln(String(static_cast<int>(Settings.Unit)));
-	serialPrint(F("  WifiSSID      : ")); serialPrintln(SecuritySettings.WifiSSID);
-	serialPrint(F("  WifiKey       : ")); serialPrintln(SecuritySettings.WifiKey);
-	serialPrint(F("  WifiSSID2     : ")); serialPrintln(SecuritySettings.WifiSSID2);
-	serialPrint(F("  WifiKey2      : ")); serialPrintln(SecuritySettings.WifiKey2);
+	if (allowedShowSensitiveInfo(event)) {
+		serialPrint(F("  WifiSSID      : ")); serialPrintln(SecuritySettings.WifiSSID);
+		serialPrint(F("  WifiKey       : ")); serialPrintln(SecuritySettings.WifiKey);
+		serialPrint(F("  WifiSSID2     : ")); serialPrintln(SecuritySettings.WifiSSID2);
+		serialPrint(F("  WifiKey2      : ")); serialPrintln(SecuritySettings.WifiKey2);
+	}
 	serialPrint(F("  Free mem      : ")); serialPrintln(String(FreeMem()));
 	return return_see_serial(event);
 }
