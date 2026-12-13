@@ -976,7 +976,8 @@ void IRMitsubishi136::checksum(void) {
 bool IRMitsubishi136::validChecksum(const uint8_t *data, const uint16_t len) {
   if (len < kMitsubishi136StateLength) return false;
   const uint16_t half = (len - kMitsubishi136PowerByte) / 2;
-  for (uint8_t i = 0; i < half; i++) {
+  for (uint16_t i = 0; i < half; i++) {
+    if ((kMitsubishi136PowerByte + half + i) >= len) return false;
     // This variable is needed to avoid the warning: (known compiler issue)
     // warning: comparison of promoted ~unsigned with unsigned [-Wsign-compare]
     const uint8_t inverted = ~data[kMitsubishi136PowerByte + half + i];

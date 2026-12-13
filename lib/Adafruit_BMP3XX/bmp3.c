@@ -807,7 +807,6 @@ int8_t bmp3_set_regs(uint8_t *reg_addr, const uint8_t *reg_data, uint32_t len, s
     int8_t rslt;
     uint8_t temp_buff[len * 2];
     uint32_t temp_len;
-    uint8_t reg_addr_cnt;
 
     /* Check for null pointer in the device structure*/
     rslt = null_ptr_check(dev);
@@ -822,7 +821,7 @@ int8_t bmp3_set_regs(uint8_t *reg_addr, const uint8_t *reg_data, uint32_t len, s
             /* If interface selected is SPI */
             if (dev->intf == BMP3_SPI_INTF)
             {
-                for (reg_addr_cnt = 0; reg_addr_cnt < len; reg_addr_cnt++)
+                for (uint32_t reg_addr_cnt = 0; reg_addr_cnt < len; reg_addr_cnt++)
                 {
                     reg_addr[reg_addr_cnt] = reg_addr[reg_addr_cnt] & 0x7F;
                 }
