@@ -15,6 +15,7 @@
 //
 
 /** Changelog:
+ * 2026-12-13 tonhuisman: Show baud rate on devices overview page
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery (not supported for Nextion)
  * 2022-09-27 tonhuisman: Use Changelog formatted updates
  *                        Extend nr. of lines available for text/commands to 20, minor code improvements
@@ -46,10 +47,19 @@
 
 boolean Plugin_075(uint8_t function, struct EventStruct *event, String& string)
 {
-  boolean success = false;
+  boolean success                              = false;
+  const __FlashStringHelper *baudrateOptions[] = {
+    F("9600"),
+    F("38400"),
+    F("57600"),
+    F("115200")
+  };
 
-  switch (function) {
-    case PLUGIN_DEVICE_ADD: {
+
+  switch (function)
+  {
+    case PLUGIN_DEVICE_ADD:
+    {
       auto& dev = Device[++deviceCount];
       dev.Number         = PLUGIN_ID_075;
       dev.Type           = DEVICE_TYPE_SERIAL;
@@ -65,12 +75,14 @@ boolean Plugin_075(uint8_t function, struct EventStruct *event, String& string)
       break;
     }
 
-    case PLUGIN_GET_DEVICENAME: {
+    case PLUGIN_GET_DEVICENAME:
+    {
       string = F(PLUGIN_NAME_075);
       break;
     }
 
-    case PLUGIN_GET_DEVICEVALUENAMES: {
+    case PLUGIN_GET_DEVICEVALUENAMES:
+    {
       strcpy_P(ExtraTaskSettings.TaskDeviceValueNames[0], PSTR(PLUGIN_VALUENAME1_075));
       strcpy_P(ExtraTaskSettings.TaskDeviceValueNames[1], PSTR(PLUGIN_VALUENAME2_075));
       break;
@@ -85,7 +97,8 @@ boolean Plugin_075(uint8_t function, struct EventStruct *event, String& string)
     }
     # endif // if FEATURE_MQTT_DISCOVER
 
-    case PLUGIN_GET_DEVICEGPIONAMES: {
+    case PLUGIN_GET_DEVICEGPIONAMES:
+    {
       serialHelper_getGpioNames(event);
       break;
     }
@@ -93,27 +106,26 @@ boolean Plugin_075(uint8_t function, struct EventStruct *event, String& string)
     case PLUGIN_WEBFORM_SHOW_CONFIG:
     {
       string += serialHelper_getSerialTypeLabel(event);
+      # ifndef LIMIT_BUILD_SIZE
+      constexpr size_t maxIdx = NR_ELEMENTS(baudrateOptions) - 1;
+      string += F("<BR>Baud rate: ");
+      string += baudrateOptions[constrain(P075_BaudRate, 0, maxIdx)];
+      # endif // ifndef LIMIT_BUILD_SIZE
       success = true;
       break;
     }
 
     case PLUGIN_WEBFORM_SHOW_SERIAL_PARAMS:
     {
-      const __FlashStringHelper *options[] = {
-        F("9600"),
-        F("38400"),
-        F("57600"),
-        F("115200")
-      };
-
-      constexpr size_t optionCount = NR_ELEMENTS(options);
-      const FormSelectorOptions selector(optionCount, options);
+      constexpr size_t optionCount = NR_ELEMENTS(baudrateOptions);
+      const FormSelectorOptions selector(optionCount, baudrateOptions);
       selector.addFormSelector(F("Baud Rate"), F("baud"), P075_BaudRate);
       addUnit(F("baud"));
       break;
     }
 
-    case PLUGIN_WEBFORM_LOAD: {
+    case PLUGIN_WEBFORM_LOAD:
+    {
       //    ** DEVELOPER DEBUG MESSAGE AREA **
       //    int datax = static_cast<int>(Settings.TaskDeviceEnabled[event->TaskIndex]); // Debug value.
       //    String Data = "Debug. Plugin Enable State: ";
@@ -147,7 +159,8 @@ boolean Plugin_075(uint8_t function, struct EventStruct *event, String& string)
     }
 
 
-    case PLUGIN_WEBFORM_SAVE: {
+    case PLUGIN_WEBFORM_SAVE:
+    {
       {
         // FIXME TD-er: This is a huge object allocated on the Stack.
         char deviceTemplate[P75_Nlines][P75_Nchars] = {};
@@ -178,7 +191,8 @@ boolean Plugin_075(uint8_t function, struct EventStruct *event, String& string)
     }
 
 
-    case PLUGIN_INIT: {
+    case PLUGIN_INIT:
+    {
       uint8_t BaudCode = P075_BaudRate;
 
       if (BaudCode > P075_B115200) { BaudCode = P075_B9600; }
@@ -196,7 +210,8 @@ boolean Plugin_075(uint8_t function, struct EventStruct *event, String& string)
     }
 
 
-    case PLUGIN_READ: {
+    case PLUGIN_READ:
+    {
       P075_data_struct *P075_data = static_cast<P075_data_struct *>(getPluginTaskData(event->TaskIndex));
 
       if (nullptr != P075_data) {
@@ -213,7 +228,7 @@ boolean Plugin_075(uint8_t function, struct EventStruct *event, String& string)
             }
 
             if (RssiIndex >= 0) {
-              newString = P075_data->displayLines[x].substring(0, RssiIndex);
+              newString  = P075_data->displayLines[x].substring(0, RssiIndex);
               newString += ESPEasy::net::wifi::GetRSSI_quality() * 10;
             }
             else {
@@ -252,7 +267,8 @@ boolean Plugin_075(uint8_t function, struct EventStruct *event, String& string)
 
     // Nextion commands received from events (including http) get processed here. PLUGIN_WRITE
     // does NOT process publish commands that are sent.
-    case PLUGIN_WRITE: {
+    case PLUGIN_WRITE:
+    {
       const String command = parseString(string, 1);
 
       // If device names match we have a command to write.
@@ -287,7 +303,8 @@ boolean Plugin_075(uint8_t function, struct EventStruct *event, String& string)
       break;
     }
 
-    case PLUGIN_TEN_PER_SECOND: {
+    case PLUGIN_TEN_PER_SECOND:
+    {
       P075_data_struct *P075_data = static_cast<P075_data_struct *>(getPluginTaskData(event->TaskIndex));
 
       if (nullptr == P075_data) {
@@ -295,7 +312,7 @@ boolean Plugin_075(uint8_t function, struct EventStruct *event, String& string)
       }
 
       if (!validGpio(P075_data->rxPin)) {
-//        addLog(LOG_LEVEL_INFO, F("NEXTION075 : Missing RxD Pin, aborted serial receive"));
+        //        addLog(LOG_LEVEL_INFO, F("NEXTION075 : Missing RxD Pin, aborted serial receive"));
         break;
       }
 
@@ -389,7 +406,8 @@ boolean Plugin_075(uint8_t function, struct EventStruct *event, String& string)
 
               bool GotPipeCmd = false;
 
-              switch (__buffer[1]) {
+              switch (__buffer[1])
+              {
                 case 'u':
                   GotPipeCmd = true;
                   argIndex   = argEnd;
@@ -468,11 +486,11 @@ void P075_sendCommand(taskIndex_t taskIndex, const char *cmd)
       P075_data->easySerial->write(0xff);
       P075_data->easySerial->write(0xff);
     }
-#ifndef BUILD_NO_DEBUG
+# ifndef BUILD_NO_DEBUG
     else {
       addLog(LOG_LEVEL_INFO, F("NEXTION075 : P075_data->easySerial error, aborted sendCommand"));
     }
-#endif    
+# endif // ifndef BUILD_NO_DEBUG
   }
 }
 
