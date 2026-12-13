@@ -6,6 +6,7 @@
 // #######################################################################################################
 
 /** Changelog:
+ * 2026-12-13 tonhuisman: Show baud rate on devices overview page
  * 2025-06-14 tonhuisman: Add support for Custom Value Type per task value
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery (not supported yet for Heatpump)
  * 2023-09-21 jfmennedy: Add support for "SetRemoteTemperature" Issue#4711
@@ -40,12 +41,13 @@
 # define P093_REQUEST_STATUS          PCONFIG(0)
 # define P093_REQUEST_STATUS_LABEL    PCONFIG_LABEL(0)
 
-
 boolean Plugin_093(uint8_t function, struct EventStruct *event, String& string) {
   boolean success = false;
 
-  switch (function) {
-    case PLUGIN_DEVICE_ADD: {
+  switch (function)
+  {
+    case PLUGIN_DEVICE_ADD:
+    {
       auto& dev = Device[++deviceCount];
       dev.Number         = PLUGIN_ID_093;
       dev.Type           = DEVICE_TYPE_SERIAL;
@@ -59,17 +61,20 @@ boolean Plugin_093(uint8_t function, struct EventStruct *event, String& string) 
       break;
     }
 
-    case PLUGIN_GET_DEVICENAME: {
+    case PLUGIN_GET_DEVICENAME:
+    {
       string = F(PLUGIN_NAME_093);
       break;
     }
 
-    case PLUGIN_GET_DEVICEVALUENAMES: {
+    case PLUGIN_GET_DEVICEVALUENAMES:
+    {
       strcpy_P(ExtraTaskSettings.TaskDeviceValueNames[0], PSTR(PLUGIN_VALUENAME1_093));
       break;
     }
 
-    case PLUGIN_GET_DEVICEGPIONAMES: {
+    case PLUGIN_GET_DEVICEGPIONAMES:
+    {
       serialHelper_getGpioNames(event);
       break;
     }
@@ -90,31 +95,42 @@ boolean Plugin_093(uint8_t function, struct EventStruct *event, String& string) 
     }
     # endif // if FEATURE_MQTT_DISCOVER || FEATURE_CUSTOM_TASKVAR_VTYPE
 
-    case PLUGIN_WEBFORM_SHOW_CONFIG: {
+    case PLUGIN_WEBFORM_SHOW_CONFIG:
+    {
       string += serialHelper_getSerialTypeLabel(event);
+      # ifndef LIMIT_BUILD_SIZE
+      P093_data_struct *heatPump = static_cast<P093_data_struct *>(getPluginTaskData(event->TaskIndex));
+      const uint32_t    baudRate = (heatPump != nullptr) ? heatPump->getBaudRate() : 2400;
+      string += F("<BR>Baud rate: ");
+      string += baudRate;
+      # endif // ifndef LIMIT_BUILD_SIZE
       success = true;
       break;
     }
 
-    case PLUGIN_SET_DEFAULTS: {
+    case PLUGIN_SET_DEFAULTS:
+    {
       P093_REQUEST_STATUS = 0;
       success             = true;
       break;
     }
 
-    case PLUGIN_WEBFORM_LOAD: {
+    case PLUGIN_WEBFORM_LOAD:
+    {
       addFormCheckBox(F("Include AC status"), P093_REQUEST_STATUS_LABEL, P093_REQUEST_STATUS);
       success = true;
       break;
     }
 
-    case PLUGIN_WEBFORM_SAVE: {
+    case PLUGIN_WEBFORM_SAVE:
+    {
       P093_REQUEST_STATUS = isFormItemChecked(P093_REQUEST_STATUS_LABEL);
       success             = true;
       break;
     }
 
-    case PLUGIN_INIT: {
+    case PLUGIN_INIT:
+    {
       const ESPEasySerialPort port = static_cast<ESPEasySerialPort>(CONFIG_PORT);
       initPluginTaskData(event->TaskIndex, new (std::nothrow) P093_data_struct(port, CONFIG_PIN1, CONFIG_PIN2, P093_REQUEST_STATUS));
       P093_data_struct *heatPump = static_cast<P093_data_struct *>(getPluginTaskData(event->TaskIndex));
@@ -126,7 +142,8 @@ boolean Plugin_093(uint8_t function, struct EventStruct *event, String& string) 
       break;
     }
 
-    case PLUGIN_READ: {
+    case PLUGIN_READ:
+    {
       P093_data_struct *heatPump = static_cast<P093_data_struct *>(getPluginTaskData(event->TaskIndex));
 
       if (heatPump != nullptr) {
@@ -135,7 +152,8 @@ boolean Plugin_093(uint8_t function, struct EventStruct *event, String& string) 
       break;
     }
 
-    case PLUGIN_WRITE: {
+    case PLUGIN_WRITE:
+    {
       if (equals(parseString(string, 1), F("mitsubishihp"))) {
         P093_data_struct *heatPump = static_cast<P093_data_struct *>(getPluginTaskData(event->TaskIndex));
 
@@ -147,7 +165,8 @@ boolean Plugin_093(uint8_t function, struct EventStruct *event, String& string) 
       break;
     }
 
-    case PLUGIN_TEN_PER_SECOND: {
+    case PLUGIN_TEN_PER_SECOND:
+    {
       P093_data_struct *heatPump = static_cast<P093_data_struct *>(getPluginTaskData(event->TaskIndex));
 
       if ((heatPump != nullptr) && heatPump->sync()) {

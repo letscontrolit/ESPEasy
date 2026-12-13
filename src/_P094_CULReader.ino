@@ -10,6 +10,7 @@
 //
 
 /** Changelog:
+ * 2026-12-13 tonhuisman: Show baud rate on devices overview page
  * 2025-06-14 tonhuisman: Add support for Custom Value Type per task value
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery (not supported for CUL-reader)
  */
@@ -52,12 +53,13 @@ void Plugin_094_setFlags(struct EventStruct *event);
 // Init string (incl parsing CRLF like characters)
 // Timeout between sentences.
 
-
 boolean Plugin_094(uint8_t function, struct EventStruct *event, String& string) {
   boolean success = false;
 
-  switch (function) {
-    case PLUGIN_DEVICE_ADD: {
+  switch (function)
+  {
+    case PLUGIN_DEVICE_ADD:
+    {
       auto& dev = Device[++deviceCount];
       dev.Number             = PLUGIN_ID_094;
       dev.Type               = DEVICE_TYPE_SERIAL;
@@ -74,7 +76,8 @@ boolean Plugin_094(uint8_t function, struct EventStruct *event, String& string) 
       break;
     }
 
-    case PLUGIN_GET_DEVICENAME: {
+    case PLUGIN_GET_DEVICENAME:
+    {
       string = F(PLUGIN_NAME_094);
       break;
     }
@@ -101,7 +104,8 @@ boolean Plugin_094(uint8_t function, struct EventStruct *event, String& string) 
     }
     # endif // if FEATURE_MQTT_DISCOVER || FEATURE_CUSTOM_TASKVAR_VTYPE
 
-    case PLUGIN_GET_DEVICEGPIONAMES: {
+    case PLUGIN_GET_DEVICEGPIONAMES:
+    {
       serialHelper_getGpioNames(event, false, true); // TX optional
       break;
     }
@@ -138,6 +142,10 @@ boolean Plugin_094(uint8_t function, struct EventStruct *event, String& string) 
     case PLUGIN_WEBFORM_SHOW_CONFIG:
     {
       string += serialHelper_getSerialTypeLabel(event);
+      # ifndef LIMIT_BUILD_SIZE
+      string += F("<BR>Baud rate: ");
+      string += P094_BAUDRATE;
+      # endif // ifndef LIMIT_BUILD_SIZE
       success = true;
       break;
     }
@@ -175,7 +183,8 @@ boolean Plugin_094(uint8_t function, struct EventStruct *event, String& string) 
       break;
     }
 
-    case PLUGIN_WEBFORM_SAVE: {
+    case PLUGIN_WEBFORM_SAVE:
+    {
       P094_BAUDRATE              = getFormItemInt(P094_BAUDRATE_LABEL);
       P094_DEBUG_SENTENCE_LENGTH = getFormItemInt(P094_DEBUG_SENTENCE_LABEL);
 
@@ -214,7 +223,8 @@ boolean Plugin_094(uint8_t function, struct EventStruct *event, String& string) 
       break;
     }
 
-    case PLUGIN_INIT: {
+    case PLUGIN_INIT:
+    {
       const int16_t serial_rx      = CONFIG_PIN1;
       const int16_t serial_tx      = CONFIG_PIN2;
       const ESPEasySerialPort port = static_cast<ESPEasySerialPort>(CONFIG_PORT);
@@ -270,7 +280,8 @@ boolean Plugin_094(uint8_t function, struct EventStruct *event, String& string) 
       break;
     }
 
-    case PLUGIN_FIFTY_PER_SECOND: {
+    case PLUGIN_FIFTY_PER_SECOND:
+    {
       if (Settings.TaskDeviceEnabled[event->TaskIndex]) {
         P094_data_struct *P094_data =
           static_cast<P094_data_struct *>(getPluginTaskData(event->TaskIndex));
@@ -319,7 +330,8 @@ boolean Plugin_094(uint8_t function, struct EventStruct *event, String& string) 
       break;
     }
 
-    case PLUGIN_READ: {
+    case PLUGIN_READ:
+    {
       if (P094_DEBUG_SENTENCE_LENGTH > 0) {
         P094_data_struct *P094_data =
           static_cast<P094_data_struct *>(getPluginTaskData(event->TaskIndex));
@@ -373,7 +385,8 @@ boolean Plugin_094(uint8_t function, struct EventStruct *event, String& string) 
     }
 
 
-    case PLUGIN_WRITE: {
+    case PLUGIN_WRITE:
+    {
       const String cmd    = parseString(string, 1);
       const String subcmd = parseString(string, 2);
 

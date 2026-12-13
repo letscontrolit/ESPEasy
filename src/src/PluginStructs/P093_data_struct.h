@@ -50,6 +50,8 @@ struct P093_data_struct : public PluginTaskData_base {
   bool plugin_get_config_value(struct EventStruct *event,
                                String            & string);
 
+  uint32_t getBaudRate() const;
+
 private:
 
   struct Tuple {
@@ -212,8 +214,6 @@ private:
   void          applySettings();
 
   void          connect();
-
-  uint32_t getBaudRate() const;
 
   void          sendPacket(const uint8_t *packet,
                            size_t         size);
