@@ -11,12 +11,12 @@
 #include "../Helpers/Numerical.h"
 #include "../Helpers/StringConverter.h"
 
+#include "../WebServer/AccessControl.h"
 #include "../WebServer/ESPEasy_WebServer.h"
 
-
-bool allowedShowSensitiveInfo(struct EventStruct *event)
+bool allowedRestricted(EventValueSource::Enum eventSource)
 {
-  switch (event->Source)
+  switch (eventSource)
   {
     case EventValueSource::Enum::VALUE_SOURCE_SERIAL:
     case EventValueSource::Enum::VALUE_SOURCE_MQTT:
@@ -35,6 +35,11 @@ bool allowedShowSensitiveInfo(struct EventStruct *event)
   return true;
 }
 
+
+bool allowedRestricted(struct EventStruct *event)
+{
+  return allowedRestricted(event->Source);
+}
 
 // Simple function to return "Ok", to avoid flash string duplication in the firmware.
 const __FlashStringHelper * return_command_success_flashstr() { return F("OK"); }
@@ -122,7 +127,7 @@ String Command_GetORSetIP(struct EventStruct *event,
     }
   }
 
-  if (sensitiveInfo && !allowedShowSensitiveInfo(event)) {
+  if (sensitiveInfo && !allowedRestricted(event)) {
     return return_command_failed_access_denied();
   }
 
@@ -163,7 +168,7 @@ String Command_GetORSetString(struct EventStruct *event,
     }
   }
 
-  if (sensitiveInfo && !allowedShowSensitiveInfo(event)) {
+  if (sensitiveInfo && !allowedRestricted(event)) {
     return return_command_failed_access_denied();
   }
 
@@ -199,7 +204,7 @@ String Command_GetORSetBool(struct EventStruct *event,
     }
   }
 
-  if (sensitiveInfo && !allowedShowSensitiveInfo(event)) {
+  if (sensitiveInfo && !allowedRestricted(event)) {
     return return_command_failed_access_denied();
   }
 
@@ -248,7 +253,7 @@ String Command_GetORSetETH(struct EventStruct *event,
   if (hasArgument) {
     result += *value;
   } else {
-    if (sensitiveInfo && !allowedShowSensitiveInfo(event)) {
+    if (sensitiveInfo && !allowedRestricted(event)) {
       return return_command_failed_access_denied();
     }
 
@@ -278,7 +283,7 @@ String Command_GetORSetUInt32_t(struct EventStruct *event,
     }
   }
 
-  if (sensitiveInfo && !allowedShowSensitiveInfo(event)) {
+  if (sensitiveInfo && !allowedRestricted(event)) {
     return return_command_failed_access_denied();
   }
 
@@ -294,28 +299,24 @@ String Command_GetORSetFloatMinMax(struct EventStruct        *event,
                                    int                        arg,
                                    float                      _min,
                                    float                      _max,
-                                   bool                sensitiveInfo)
+                                   bool                       sensitiveInfo)
 {
-  {
-    // Check if command is valid. Leave in separate scope to delete the TmpStr1
-    String TmpStr1;
+  // Check if command is valid. Leave in separate scope to delete the TmpStr1
+  String TmpStr1;
 
-    if (GetArgv(Line, TmpStr1, arg + 1)) {
-      TmpStr1.toLowerCase();
+  if (GetArgv(Line, TmpStr1, arg + 1)) {
+    TmpStr1.toLowerCase();
 
-      float tmp_float{};
+    float tmp_float{};
 
-      if (validFloatFromString(TmpStr1, tmp_float) &&
-          definitelyGreaterThan(tmp_float, _min) &&
-          definitelyLessThan(tmp_float, _max)) {
-        *value = tmp_float;
-      } else {
-        return return_command_failed();
-      }
+    if (validFloatFromString(TmpStr1, tmp_float) &&
+        definitelyGreaterThan(tmp_float, _min) &&
+        definitelyLessThan(tmp_float, _max)) {
+      *value = tmp_float;
+    } else {
+      return return_command_failed();
     }
-  }
-
-  if (sensitiveInfo && !allowedShowSensitiveInfo(event)) {
+  } else if (sensitiveInfo && !allowedRestricted(event)) {
     return return_command_failed_access_denied();
   }
 

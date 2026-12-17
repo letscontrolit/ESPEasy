@@ -406,6 +406,267 @@ static const char* getInternalCommand_Haystack_Offset(const char firstLetter, in
   return haystack;
 }
 
+
+EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd)
+{
+  switch (cmd)
+  {
+//    case ESPEasy_cmd_e::accessinfo:                 
+//    case ESPEasy_cmd_e::asyncevent:                 
+#ifndef BUILD_NO_DIAGNOSTIC_COMMANDS                
+      case ESPEasy_cmd_e::background:                 
+#endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS       
+#ifdef USES_C012                                    
+//    case ESPEasy_cmd_e::blynkget:                   
+#endif // ifdef USES_C012                           
+#ifdef USES_C015                                    
+      case ESPEasy_cmd_e::blynkset:                   
+#endif // ifdef USES_C015                           
+//    case ESPEasy_cmd_e::build:                      
+      case ESPEasy_cmd_e::clearaccessblock:           
+      case ESPEasy_cmd_e::clearpassword:              
+      case ESPEasy_cmd_e::clearrtcram:                
+#ifdef ESP8266                                      
+      case ESPEasy_cmd_e::clearsdkwifi:               
+      case ESPEasy_cmd_e::clearwifirfcal:             
+#endif // ifdef ESP8266                             
+      case ESPEasy_cmd_e::config:                     
+      case ESPEasy_cmd_e::controllerdisable:          
+      case ESPEasy_cmd_e::controllerenable:           
+      case ESPEasy_cmd_e::datetime:                   
+#ifndef BUILD_NO_DIAGNOSTIC_COMMANDS                
+      case ESPEasy_cmd_e::debug:                      
+#endif                                              
+//    case ESPEasy_cmd_e::dec:                        
+      case ESPEasy_cmd_e::deepsleep:                  
+      case ESPEasy_cmd_e::delay:                      
+#if FEATURE_PLUGIN_PRIORITY                         
+      case ESPEasy_cmd_e::disableprioritytask:        
+#endif // if FEATURE_PLUGIN_PRIORITY                
+      case ESPEasy_cmd_e::dns:                        
+      case ESPEasy_cmd_e::dst:                        
+#if FEATURE_ETHERNET                                
+      case ESPEasy_cmd_e::ethip:                      
+      case ESPEasy_cmd_e::ethgateway:                 
+      case ESPEasy_cmd_e::ethsubnet:                  
+      case ESPEasy_cmd_e::ethdns:                     
+//    case ESPEasy_cmd_e::ethdisconnect:              
+      case ESPEasy_cmd_e::ethwifimode:                
+#endif // FEATURE_ETHERNET                          
+#if FEATURE_WIFI                                    
+      case ESPEasy_cmd_e::erasesdkwifi:               
+#endif                                              
+//    case ESPEasy_cmd_e::event:                      
+//    case ESPEasy_cmd_e::executerules:               
+      case ESPEasy_cmd_e::factoryreset:               
+      case ESPEasy_cmd_e::gateway:                    
+//    case ESPEasy_cmd_e::gpio:                       
+//    case ESPEasy_cmd_e::gpiotoggle:                 
+#if FEATURE_WIFI                                    
+      case ESPEasy_cmd_e::hiddenssid:                 
+#endif                                              
+#if FEATURE_I2C                                     
+      case ESPEasy_cmd_e::i2cscanner:                 
+#endif                                              
+//    case ESPEasy_cmd_e::inc:                        
+      case ESPEasy_cmd_e::ip:                         
+#if FEATURE_USE_IPV6                                
+      case ESPEasy_cmd_e::ip6:                        
+#endif                                              
+#ifndef BUILD_NO_DIAGNOSTIC_COMMANDS                
+//    case ESPEasy_cmd_e::jsonportstatus:             
+#endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS       
+#if FEATURE_LAT_LONG_VAR_CMD                    
+      case ESPEasy_cmd_e::latitude:                   
+#endif // if FEATURE_LAT_LONG_VAR_CMD           
+//    case ESPEasy_cmd_e::let:                        
+#if FEATURE_STRING_VARIABLES                    
+//    case ESPEasy_cmd_e::letstr:                     
+#endif // if FEATURE_STRING_VARIABLES           
+//    case ESPEasy_cmd_e::load:                       
+//    case ESPEasy_cmd_e::logentry:                   
+#if FEATURE_LAT_LONG_VAR_CMD                    
+      case ESPEasy_cmd_e::longitude:                  
+#endif // if FEATURE_LAT_LONG_VAR_CMD           
+//    case ESPEasy_cmd_e::looptimerset:               
+//    case ESPEasy_cmd_e::looptimerset_ms:            
+//    case ESPEasy_cmd_e::looptimersetandrun:         
+//    case ESPEasy_cmd_e::looptimersetandrun_ms:      
+//    case ESPEasy_cmd_e::longpulse:                  
+//    case ESPEasy_cmd_e::longpulse_ms:               
+#ifndef BUILD_NO_DIAGNOSTIC_COMMANDS                
+//    case ESPEasy_cmd_e::logportstatus:              
+//    case ESPEasy_cmd_e::lowmem:                     
+#endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS       
+#ifdef USES_P009                                    
+//    case ESPEasy_cmd_e::mcpgpio:                    
+//    case ESPEasy_cmd_e::mcpgpiorange:               
+//    case ESPEasy_cmd_e::mcpgpiopattern:             
+//    case ESPEasy_cmd_e::mcpgpiotoggle:              
+//    case ESPEasy_cmd_e::mcplongpulse:               
+//    case ESPEasy_cmd_e::mcplongpulse_ms:            
+//    case ESPEasy_cmd_e::mcpmode:                    
+//    case ESPEasy_cmd_e::mcpmoderange:               
+//    case ESPEasy_cmd_e::mcppulse:                   
+#endif // ifdef USES_P009                           
+//    case ESPEasy_cmd_e::monitor:                    
+//    case ESPEasy_cmd_e::monitorrange:               
+#ifndef BUILD_NO_DIAGNOSTIC_COMMANDS                
+//    case ESPEasy_cmd_e::malloc:                     
+//    case ESPEasy_cmd_e::meminfo:                    
+//    case ESPEasy_cmd_e::meminfodetail:              
+#endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS       
+      case ESPEasy_cmd_e::name:                       
+      case ESPEasy_cmd_e::networkdisable:             
+      case ESPEasy_cmd_e::networkenable:              
+#if FEATURE_STORE_NETWORK_INTERFACE_SETTINGS        
+      case ESPEasy_cmd_e::networkexportconfig:        
+      case ESPEasy_cmd_e::networkimportconfig:        
+#endif                                              
+												    
+												    
+      case ESPEasy_cmd_e::nosleep:                    
+#if FEATURE_NOTIFIER                                
+      case ESPEasy_cmd_e::notify:                     
+#endif // if FEATURE_NOTIFIER                       
+      case ESPEasy_cmd_e::ntphost:                    
+#if FEATURE_DALLAS_HELPER && FEATURE_COMMAND_OWSCAN
+      case ESPEasy_cmd_e::owscan:                     
+#endif // if FEATURE_DALLAS_HELPER && FEATURE_COMMAND_OWSCAN
+#ifdef USES_P019                                    
+//    case ESPEasy_cmd_e::pcfgpio:                    
+//    case ESPEasy_cmd_e::pcfgpiorange:               
+//    case ESPEasy_cmd_e::pcfgpiopattern:             
+//    case ESPEasy_cmd_e::pcfgpiotoggle:              
+//    case ESPEasy_cmd_e::pcflongpulse:               
+//    case ESPEasy_cmd_e::pcflongpulse_ms:            
+//    case ESPEasy_cmd_e::pcfmode:                    
+//    case ESPEasy_cmd_e::pcfmoderange:               
+//    case ESPEasy_cmd_e::pcfpulse:                   
+#endif // ifdef USES_P019                           
+      case ESPEasy_cmd_e::password:                   
+#if FEATURE_POST_TO_HTTP                            
+      case ESPEasy_cmd_e::posttohttp:                 
+#if FEATURE_HTTP_TLS                                
+      case ESPEasy_cmd_e::posttohttps:                
+#endif // if FEATURE_HTTP_TLS                       
+#endif // if FEATURE_POST_TO_HTTP                   
+#if FEATURE_CUSTOM_PROVISIONING                     
+      case ESPEasy_cmd_e::provision:                  
+#endif // if FEATURE_CUSTOM_PROVISIONING            
+//    case ESPEasy_cmd_e::pulse:                      
+#if FEATURE_MQTT                                    
+//    case ESPEasy_cmd_e::publish:                    
+//    case ESPEasy_cmd_e::publishr:                   
+#endif // if FEATURE_MQTT                           
+#if FEATURE_PUT_TO_HTTP                             
+      case ESPEasy_cmd_e::puttohttp:                  
+#if FEATURE_HTTP_TLS                                
+      case ESPEasy_cmd_e::puttohttps:                 
+#endif // if FEATURE_HTTP_TLS                       
+#endif // if FEATURE_PUT_TO_HTTP                    
+//    case ESPEasy_cmd_e::pwm:                        
+      case ESPEasy_cmd_e::reboot:                     
+//    case ESPEasy_cmd_e::resetflashwritecounter:     
+      case ESPEasy_cmd_e::restart:                    
+//    case ESPEasy_cmd_e::rtttl:                      
+//    case ESPEasy_cmd_e::rules:                      
+      case ESPEasy_cmd_e::save:                       
+//    case ESPEasy_cmd_e::scheduletaskrun:            
+												    
+#if FEATURE_SD                                      
+      case ESPEasy_cmd_e::sdcard:                     
+      case ESPEasy_cmd_e::sdremove:                   
+#endif // if FEATURE_SD                             
+												    
+#if FEATURE_ESPEASY_P2P                             
+												    
+      case ESPEasy_cmd_e::sendto:                     
+#endif // if FEATURE_ESPEASY_P2P                    
+#if FEATURE_SEND_TO_HTTP                            
+//    case ESPEasy_cmd_e::sendtohttp:                 
+#if FEATURE_HTTP_TLS                                
+//    case ESPEasy_cmd_e::sendtohttps:                
+#endif // if FEATURE_HTTP_TLS                       
+#endif // FEATURE_SEND_TO_HTTP                      
+//    case ESPEasy_cmd_e::sendtoudp:                  
+//    case ESPEasy_cmd_e::sendtoudpmix:               
+#ifndef BUILD_NO_DIAGNOSTIC_COMMANDS                
+      case ESPEasy_cmd_e::serialfloat:                
+#endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS       
+      case ESPEasy_cmd_e::settings:                   
+#if FEATURE_SERVO                                   
+//    case ESPEasy_cmd_e::servo:                      
+#endif // if FEATURE_SERVO                          
+												    
+//    case ESPEasy_cmd_e::status:                     
+      case ESPEasy_cmd_e::subnet:                     
+#if FEATURE_MQTT                                    
+//    case ESPEasy_cmd_e::subscribe:                  
+#endif // if FEATURE_MQTT                           
+#ifndef BUILD_NO_DIAGNOSTIC_COMMANDS                
+//    case ESPEasy_cmd_e::sysload:                    
+#endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS       
+      case ESPEasy_cmd_e::taskclear:                  
+      case ESPEasy_cmd_e::taskclearall:               
+      case ESPEasy_cmd_e::taskdisable:                
+      case ESPEasy_cmd_e::taskenable:                 
+//    case ESPEasy_cmd_e::taskrun:                    
+//    case ESPEasy_cmd_e::taskrunat:                  
+//    case ESPEasy_cmd_e::taskvalueset:               
+#if FEATURE_STRING_VARIABLES                    
+//    case ESPEasy_cmd_e::taskvaluesetderived:        
+//    case ESPEasy_cmd_e::taskvaluesetpresentation:   
+#endif // if FEATURE_STRING_VARIABLES           
+//    case ESPEasy_cmd_e::taskvaluetoggle:            
+//    case ESPEasy_cmd_e::taskvaluesetandrun:         
+//    case ESPEasy_cmd_e::timerpause:                 
+//    case ESPEasy_cmd_e::timerresume:                
+//    case ESPEasy_cmd_e::timerset:                   
+//    case ESPEasy_cmd_e::timerset_ms:                
+      case ESPEasy_cmd_e::timezone:                   
+//    case ESPEasy_cmd_e::tone:                       
+      case ESPEasy_cmd_e::udpport:                    
+#if FEATURE_ESPEASY_P2P                             
+      case ESPEasy_cmd_e::udptest:                    
+#endif // if FEATURE_ESPEASY_P2P                    
+      case ESPEasy_cmd_e::unit:                       
+//    case ESPEasy_cmd_e::unmonitor:                  
+//    case ESPEasy_cmd_e::unmonitorrange:             
+      case ESPEasy_cmd_e::usentp:                     
+#ifndef LIMIT_BUILD_SIZE                            
+      case ESPEasy_cmd_e::wdconfig:                   
+      case ESPEasy_cmd_e::wdread:                     
+#endif // ifndef LIMIT_BUILD_SIZE                   
+#if FEATURE_WIFI                                    
+      case ESPEasy_cmd_e::wifiallowap:                
+      case ESPEasy_cmd_e::wifiapmode:                 
+//    case ESPEasy_cmd_e::wificonnect:                
+//    case ESPEasy_cmd_e::wifidisconnect:             
+      case ESPEasy_cmd_e::wifikey:                    
+      case ESPEasy_cmd_e::wifikey2:                   
+      case ESPEasy_cmd_e::wifimode:                   
+#if FEATURE_OTA_FW_UPDATE_ESP_HOSTED_MCU            
+      case ESPEasy_cmd_e::wifiotahostedmcu:           
+#endif                                              
+      case ESPEasy_cmd_e::wifiscan:                   
+      case ESPEasy_cmd_e::wifissid:                   
+      case ESPEasy_cmd_e::wifissid2:                  
+      case ESPEasy_cmd_e::wifistamode:                
+#endif // if FEATURE_WIFI                           
+#if FEATURE_EEPROM_EXTERNAL                         
+      case ESPEasy_cmd_e::writeee:                    
+#endif // if FEATURE_EEPROM_EXTERNAL                
+#if FEATURE_RTC_SRAM_STORAGE                        
+      case ESPEasy_cmd_e::writertc:                   
+#endif // if FEATURE_RTC_SRAM_STORAGE               
+
+      return EventValueSourceGroup::Enum::RESTRICTED;
+    default: break;
+  }
+  return EventValueSourceGroup::Enum::ALL;
+}
+
 ESPEasy_cmd_e match_ESPEasy_internal_command(const String& cmd)
 {
   START_TIMER;

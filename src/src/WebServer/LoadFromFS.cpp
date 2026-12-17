@@ -8,6 +8,7 @@
 #include "../Helpers/Numerical.h"
 #include "../Helpers/StringConverter.h"
 
+#include "../WebServer/AccessControl.h"
 #include "../WebServer/CustomPage.h"
 #include "../WebServer/ESPEasy_WebServer.h"
 #include "../WebServer/HTML_wrappers.h"

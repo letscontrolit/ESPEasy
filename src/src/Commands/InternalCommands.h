@@ -3,6 +3,7 @@
 
 #include "../../ESPEasy_common.h"
 
+#include "../Commands/InternalCommands_decoder.h"
 #include "../DataStructs/ESPEasy_EventStruct.h"
 #include "../Globals/Plugins.h"
 
@@ -11,6 +12,7 @@
 // By packing all into a struct, the macro calling do_command_case generates a lot less code
 // resulting in a smaller binary.
 struct command_case_data {
+  command_case_data() = delete;
   command_case_data(const char         *cmd,
                     struct EventStruct *event,
                     const char         *line);
@@ -21,6 +23,7 @@ struct command_case_data {
   struct EventStruct *event;
   const String        line;
   String              status;
+  ESPEasy_cmd_e       cmd_e = ESPEasy_cmd_e::NotMatched;
   bool                retval = false;
 };
 
@@ -40,26 +43,11 @@ private:
                                                              const char *);
 
 
-  bool        do_command_case_all(command_function_fs pFunc,
+  bool        do_command_case(command_function_fs pFunc,
                                   int                 nrArguments);
 
-  bool        do_command_case_all(command_function pFunc,
+  bool        do_command_case(command_function pFunc,
                                   int              nrArguments);
-
-  bool        do_command_case_all_restricted(command_function_fs pFunc,
-                                             int                 nrArguments);
-
-  bool        do_command_case_all_restricted(command_function pFunc,
-                                             int              nrArguments);
-
-  static bool do_command_case(command_case_data         & data,
-                              command_function_fs         pFunc,
-                              int                         nrArguments,
-                              EventValueSourceGroup::Enum group);
-  static bool do_command_case(command_case_data         & data,
-                              command_function            pFunc,
-                              int                         nrArguments,
-                              EventValueSourceGroup::Enum group);
 
 public:
 

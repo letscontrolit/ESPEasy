@@ -7,10 +7,10 @@
 
 #include "../DataStructs/ESPEasy_EventStruct.h"
 
-
 #include <IPAddress.h>
 
-bool allowedShowSensitiveInfo(struct EventStruct *event);
+inline bool allowedRestricted(EventValueSource::Enum eventSource);
+bool allowedRestricted(struct EventStruct *event);
 
 // Simple function to return "Ok", to avoid flash string duplication in the firmware.
 const __FlashStringHelper * return_command_success_flashstr();

@@ -3,6 +3,7 @@
 
 #ifdef WEBSERVER_ROOT
 
+# include "../WebServer/AccessControl.h"
 # include "../WebServer/ESPEasy_WebServer.h"
 # include "../WebServer/HTML_wrappers.h"
 # include "../WebServer/LoadFromFS.h"
@@ -11,12 +12,12 @@
 # include "../WebServer/Markup_Forms.h"
 
 # include "../Commands/ExecuteCommand.h"
-# include "../../ESPEasy/net/ESPEasyNetwork.h"
+//# include "../../ESPEasy/net/ESPEasyNetwork.h"
 # include "../Globals/MainLoopCommand.h"
 # include "../Globals/Nodes.h"
 # include "../Globals/Settings.h"
-# include "../Globals/Statistics.h"
-# include "../Helpers/Memory.h"
+//# include "../Globals/Statistics.h"
+//# include "../Helpers/Memory.h"
 # include "../Helpers/StringGenerator_System.h"
 # include "../Helpers/WebServer_commandHelper.h"
 
@@ -24,8 +25,8 @@
 # include "../../ESPEasy-Globals.h"
 
 # if FEATURE_MQTT
-#  include "../Globals/MQTT.h"
-#  include "../ESPEasyCore/Controller.h" // For finding enabled MQTT controller
+//#  include "../Globals/MQTT.h"
+//#  include "../ESPEasyCore/Controller.h" // For finding enabled MQTT controller
 # endif // if FEATURE_MQTT
 
 
