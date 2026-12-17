@@ -36,22 +36,6 @@ uint32_t P182_readLE32(const uint8_t *data)
          (static_cast<uint32_t>(data[3]) << 24);
 }
 
-// Out-of-class definitions retain compatibility with toolchains that use
-// pre-C++17 constexpr ODR rules.
-constexpr uint8_t  P182_data_struct::P182_MAX_TARGETS;
-constexpr uint16_t P182_data_struct::P182_MAX_FRAME_PAYLOAD;
-constexpr uint16_t P182_data_struct::P182_MAX_BYTES_PER_CALL;
-constexpr uint32_t P182_data_struct::P182_ACK_TIMEOUT_MS;
-constexpr uint32_t P182_data_struct::P182_NORMAL_RESUME_TIMEOUT_MS;
-constexpr uint8_t  P182_data_struct::P182_CONFIG_RETRIES;
-constexpr float    P182_data_struct::P182_MAX_GEOMETRY_FACTOR;
-
-# if P182_ADVANCED_FEATURES
-constexpr uint16_t P182_data_struct::P182_DEFAULT_PASS_TIMEOUT_MS;
-constexpr uint16_t P182_data_struct::P182_MIN_PASS_TIMEOUT_MS;
-constexpr uint16_t P182_data_struct::P182_MAX_PASS_TIMEOUT_MS;
-# endif // if P182_ADVANCED_FEATURES
-
 P182_data_struct::P182_data_struct(ESPEasySerialPort portType,
                                    int8_t            rxPin,
                                    int8_t            txPin)
