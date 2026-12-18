@@ -1382,263 +1382,285 @@ String getValue(LabelType::Enum label) {
   return getValue(getKeyValue(label));
 }
 
-bool isRestrictedInfo(LabelType::Enum label)
+bool   isRestrictedInfo(LabelType::Enum label)
 {
   switch (label)
   {
-    //  case LabelType::UNIT_NR:
+    // First testing for the ones referring to potentially privacy sensitive information
+
+
+    //  //case LabelType::ENABLE_RULES_EVENT_REORDER: // TD-er: Disabled for now
+    case LabelType::IP_CONFIG:         // DHCP
+    case LabelType::IP_ADDRESS:        // 192.168.1.123
+    case LabelType::IP_SUBNET:         // 255.255.255.0
+    case LabelType::IP_ADDRESS_SUBNET: // 192.168.1.123 / 255.255.255.0
+    case LabelType::GATEWAY:           // 192.168.1.1
+#if FEATURE_USE_IPV6
+    case LabelType::IP6_LOCAL:
+    case LabelType::IP6_GLOBAL:
+      //  // case LabelType::IP6_ALL_ADDRESSES:
+      //  // case LabelType::IP6_ADDRESS_CDIR:
+      //  // case LabelType::IP6_GATEWAY:
+#endif // if FEATURE_USE_IPV6
+    case LabelType::CLIENT_IP:        // 192.168.1.67
+    case LabelType::DNS:              // 192.168.1.1 / (IP unset)
+    case LabelType::DNS_1:
+    case LabelType::DNS_2:
+    case LabelType::ALLOWED_IP_RANGE: // 192.168.1.0 - 192.168.1.255
+    case LabelType::STA_MAC:          // EC:FA:BC:0E:AE:5B
+    case LabelType::AP_MAC:           // EE:FA:BC:0E:AE:5B
+    case LabelType::SSID:             // mynetwork
+    case LabelType::BSSID:
+    case LabelType::WIFI_STORED_SSID1:
+    case LabelType::WIFI_STORED_SSID2:
+#if FEATURE_ETHERNET
+    case LabelType::ETH_MAC:
+#endif // if FEATURE_ETHERNET
+#if FEATURE_ETHERNET || defined(USES_ESPEASY_NOW)
+#endif
+    case LabelType::SUNRISE:
+    case LabelType::SUNSET:
+    case LabelType::TIMEZONE_OFFSET:
+    case LabelType::LATITUDE:
+    case LabelType::LONGITUDE:
+    case LabelType::SUNRISE_S:
+    case LabelType::SUNSET_S:
+    case LabelType::SUNRISE_M:
+    case LabelType::SUNSET_M:
+      return true;
+
+#ifdef BUILD_NO_DEBUG
+    default: 
+      break;
+#else
+    case LabelType::MAX_LABEL:  break;
+
+
+    case  LabelType::UNIT_NR:
 #if FEATURE_ZEROFILLED_UNITNUMBER
-//  case LabelType::UNIT_NR_0:
+    case  LabelType::UNIT_NR_0:
 #endif // FEATURE_ZEROFILLED_UNITNUMBER
-//  case LabelType::UNIT_NAME:
-//  case LabelType::HOST_NAME:
-//  case LabelType::LOCAL_TIME:
-//  case LabelType::TIME_SOURCE:
-//  case LabelType::TIME_WANDER:
+    case  LabelType::UNIT_NAME:
+    case  LabelType::HOST_NAME:
+    case  LabelType::LOCAL_TIME:
+    case  LabelType::TIME_SOURCE:
+    case  LabelType::TIME_WANDER:
 #if FEATURE_EXT_RTC
-//  case LabelType::EXT_RTC_UTC_TIME:
+    case  LabelType::EXT_RTC_UTC_TIME:
 #endif
-//  case LabelType::UPTIME:
-//  case LabelType::LOAD_PCT:            // 15.10
-//  case LabelType::LOOP_COUNT:          // 400
-//  case LabelType::CPU_ECO_MODE:        // true
+    case  LabelType::UPTIME:
+    case  LabelType::LOAD_PCT:         // 15.10
+    case  LabelType::LOOP_COUNT:       // 400
+    case  LabelType::CPU_ECO_MODE:     // true
 #if FEATURE_SET_WIFI_TX_PWR
-//  case LabelType::WIFI_TX_MAX_PWR:     // Unit: 0.25 dBm: 0 = use default (do not set)
-//  case LabelType::WIFI_CUR_TX_PWR:     // Unit dBm of current WiFi TX power.
-//  case LabelType::WIFI_SENS_MARGIN:    // Margin in dB on top of sensitivity
-//  case LabelType::WIFI_SEND_AT_MAX_TX_PWR:
-#endif
-//  case LabelType::WIFI_AP_CHANNEL:
-//  case LabelType::WIFI_ENABLE_CAPTIVE_PORTAL:
-//  case LabelType::WIFI_START_AP_NO_CREDENTIALS:
-//  case LabelType::WIFI_START_AP_ON_CONNECT_FAIL:
-//  case LabelType::WIFI_NR_RECONNECT_ATTEMPTS:    
-//  case LabelType::WIFI_MAX_UPTIME_AUTO_START_AP:
-//  case LabelType::WIFI_AP_MINIMAL_ON_TIME:
+    case  LabelType::WIFI_TX_MAX_PWR:  // Unit: 0.25 dBm: 0 = use default (do not set)
+    case  LabelType::WIFI_CUR_TX_PWR:  // Unit dBm of current WiFi TX power.
+    case  LabelType::WIFI_SENS_MARGIN: // Margin in dB on top of sensitivity
+    case  LabelType::WIFI_SEND_AT_MAX_TX_PWR:
+#endif // if FEATURE_SET_WIFI_TX_PWR
+    case  LabelType::WIFI_AP_CHANNEL:
+    case  LabelType::WIFI_ENABLE_CAPTIVE_PORTAL:
+    case  LabelType::WIFI_START_AP_NO_CREDENTIALS:
+    case  LabelType::WIFI_START_AP_ON_CONNECT_FAIL:
+    case  LabelType::WIFI_NR_RECONNECT_ATTEMPTS:
+    case  LabelType::WIFI_MAX_UPTIME_AUTO_START_AP:
+    case  LabelType::WIFI_AP_MINIMAL_ON_TIME:
 #ifdef ESP32
-//  case LabelType::WIFI_AP_ENABLE_NAPT:
+    case  LabelType::WIFI_AP_ENABLE_NAPT:
 #endif
-//  case LabelType::WIFI_USE_LAST_CONN_FROM_RTC:
-//  case LabelType::FREE_MEM:            // 9876
-//  case LabelType::FREE_STACK:          // 3456
+    case  LabelType::WIFI_USE_LAST_CONN_FROM_RTC:
+    case  LabelType::FREE_MEM:   // 9876
+    case  LabelType::FREE_STACK: // 3456
 #ifdef USE_SECOND_HEAP
-//  case LabelType::FREE_HEAP_IRAM:
+    case  LabelType::FREE_HEAP_IRAM:
 #endif
 #if defined(CORE_POST_2_5_0) || defined(ESP32)
-#ifndef LIMIT_BUILD_SIZE
-//  case LabelType::HEAP_MAX_FREE_BLOCK: // 7654
-#endif
+# ifndef LIMIT_BUILD_SIZE
+    case  LabelType::HEAP_MAX_FREE_BLOCK: // 7654
+# endif
 #endif // if defined(CORE_POST_2_5_0) || defined(ESP32)
 #if defined(CORE_POST_2_5_0)
-#ifndef LIMIT_BUILD_SIZE
-//  case LabelType::HEAP_FRAGMENTATION:  // 12
-#endif
+# ifndef LIMIT_BUILD_SIZE
+    case  LabelType::HEAP_FRAGMENTATION: // 12
+# endif
 #endif // if defined(CORE_POST_2_5_0)
 #ifdef ESP32
-//  case LabelType::HEAP_SIZE:
-//  case LabelType::HEAP_MIN_FREE:
-#ifdef BOARD_HAS_PSRAM
-//  case LabelType::PSRAM_SIZE:
-//  case LabelType::PSRAM_FREE:
-//  case LabelType::PSRAM_MIN_FREE:
-//  case LabelType::PSRAM_MAX_FREE_BLOCK:
-#endif // BOARD_HAS_PSRAM
+    case  LabelType::HEAP_SIZE:
+    case  LabelType::HEAP_MIN_FREE:
+# ifdef BOARD_HAS_PSRAM
+    case  LabelType::PSRAM_SIZE:
+    case  LabelType::PSRAM_FREE:
+    case  LabelType::PSRAM_MIN_FREE:
+    case  LabelType::PSRAM_MAX_FREE_BLOCK:
+# endif // BOARD_HAS_PSRAM
 #endif // ifdef ESP32
-//  case LabelType::JSON_BOOL_QUOTES:
+    case  LabelType::JSON_BOOL_QUOTES:
 #if FEATURE_TIMING_STATS
-//  case LabelType::ENABLE_TIMING_STATISTICS:
+    case  LabelType::ENABLE_TIMING_STATISTICS:
 #endif
-//  case LabelType::ENABLE_RULES_CACHING:
-//  case LabelType::ENABLE_SERIAL_PORT_CONSOLE:
-//  case LabelType::CONSOLE_SERIAL_PORT:
+    case  LabelType::ENABLE_RULES_CACHING:
+    case  LabelType::ENABLE_SERIAL_PORT_CONSOLE:
+    case  LabelType::CONSOLE_SERIAL_PORT:
 #if USES_ESPEASY_CONSOLE_FALLBACK_PORT
-//  case LabelType::CONSOLE_FALLBACK_TO_SERIAL0:
-//  case LabelType::CONSOLE_FALLBACK_PORT:
-#endif
-//  //case LabelType::ENABLE_RULES_EVENT_REORDER: // TD-er: Disabled for now
-//  case LabelType::TASKVALUESET_ALL_PLUGINS:
-//  case LabelType::ALLOW_OTA_UNLIMITED:
+    case  LabelType::CONSOLE_FALLBACK_TO_SERIAL0:
+    case  LabelType::CONSOLE_FALLBACK_PORT:
+#endif // if USES_ESPEASY_CONSOLE_FALLBACK_PORT
+
+    //  //case LabelType::ENABLE_RULES_EVENT_REORDER: // TD-er: Disabled for now
+    case  LabelType::TASKVALUESET_ALL_PLUGINS:
+    case  LabelType::ALLOW_OTA_UNLIMITED:
 #if FEATURE_CLEAR_I2C_STUCK
-//  case LabelType::ENABLE_CLEAR_HUNG_I2C_BUS:
+    case  LabelType::ENABLE_CLEAR_HUNG_I2C_BUS:
 #endif
 #if FEATURE_I2C_DEVICE_CHECK
-//  case LabelType::ENABLE_I2C_DEVICE_CHECK:
+    case  LabelType::ENABLE_I2C_DEVICE_CHECK:
 #endif // if FEATURE_I2C_DEVICE_CHECK
 #ifndef BUILD_NO_RAM_TRACKER
-//  case LabelType::ENABLE_RAM_TRACKING:
+    case  LabelType::ENABLE_RAM_TRACKING:
 #endif
 #if FEATURE_AUTO_DARK_MODE
-//  case LabelType::ENABLE_AUTO_DARK_MODE:
+    case  LabelType::ENABLE_AUTO_DARK_MODE:
 #endif
 #if FEATURE_RULES_EASY_COLOR_CODE
-//  case LabelType::DISABLE_RULES_AUTOCOMPLETE:
+    case  LabelType::DISABLE_RULES_AUTOCOMPLETE:
 #endif // if FEATURE_RULES_EASY_COLOR_CODE
 #if FEATURE_TARSTREAM_SUPPORT
-//  case LabelType::DISABLE_SAVE_CONFIG_AS_TAR:
+    case  LabelType::DISABLE_SAVE_CONFIG_AS_TAR:
 #endif // if FEATURE_TARSTREAM_SUPPORT
 #if FEATURE_TASKVALUE_UNIT_OF_MEASURE
-//  case LabelType::SHOW_UOM_ON_DEVICES_PAGE:
+    case  LabelType::SHOW_UOM_ON_DEVICES_PAGE:
 #endif // if FEATURE_TASKVALUE_UNIT_OF_MEASURE
 #if CONFIG_SOC_WIFI_SUPPORT_5G
-//  case LabelType::WIFI_BAND_MODE:
+    case  LabelType::WIFI_BAND_MODE:
 #endif
 #if FEATURE_MQTT_CONNECT_BACKGROUND
-//  case LabelType::MQTT_CONNECT_IN_BACKGROUND:
+    case  LabelType::MQTT_CONNECT_IN_BACKGROUND:
 #endif // if FEATURE_MQTT_CONNECT_BACKGROUND
 #if FEATURE_MQTT_DISCOVER
-//  case LabelType::MQTT_DISCOVER_GROUP_INCL_TASKNAME:
+    case  LabelType::MQTT_DISCOVER_GROUP_INCL_TASKNAME:
 #endif // if FEATURE_MQTT_DISCOVER
 #if FEATURE_COLORIZE_CONSOLE_LOGS
-//  case LabelType::COLORIZE_CONSOLE_LOGS:
+    case  LabelType::COLORIZE_CONSOLE_LOGS:
 #endif
-//  case LabelType::BOOT_TYPE:               // Cold boot
-//  case LabelType::BOOT_COUNT:              // 0
-//  case LabelType::RESET_REASON:            // Software/System restart
-//  case LabelType::DEEP_SLEEP_ALTERNATIVE_CALL:
-//  case LabelType::LAST_TASK_BEFORE_REBOOT: // Last scheduled task.
-//  case LabelType::SW_WD_COUNT:
-//  case LabelType::WIFI_CONNECTION:         // 802.11G
-//  case LabelType::WIFI_RSSI:               // -67
-  case LabelType::IP_CONFIG:               // DHCP
-  case LabelType::IP_ADDRESS:              // 192.168.1.123
-  case LabelType::IP_SUBNET:               // 255.255.255.0
-  case LabelType::IP_ADDRESS_SUBNET:       // 192.168.1.123 / 255.255.255.0
-  case LabelType::GATEWAY:                 // 192.168.1.1
-#if FEATURE_USE_IPV6
-  case LabelType::IP6_LOCAL:
-  case LabelType::IP6_GLOBAL:
-//  // case LabelType::IP6_ALL_ADDRESSES:
-//  // case LabelType::IP6_ADDRESS_CDIR:
-//  // case LabelType::IP6_GATEWAY:
-#endif
-  case LabelType::CLIENT_IP:               // 192.168.1.67
+    case  LabelType::BOOT_TYPE:               // Cold boot
+    case  LabelType::BOOT_COUNT:              // 0
+    case  LabelType::RESET_REASON:            // Software/System restart
+    case  LabelType::DEEP_SLEEP_ALTERNATIVE_CALL:
+    case  LabelType::LAST_TASK_BEFORE_REBOOT: // Last scheduled task.
+    case  LabelType::SW_WD_COUNT:
+    case  LabelType::WIFI_CONNECTION:         // 802.11G
+    case  LabelType::WIFI_RSSI:               // -67
 #if FEATURE_MDNS
-//  case LabelType::M_DNS:                   // breadboard.local
-//  case LabelType::USE_MDNS:
+    case  LabelType::M_DNS:                   // breadboard.local
+    case  LabelType::USE_MDNS:
 #endif // if FEATURE_MDNS
-  case LabelType::DNS:                     // 192.168.1.1 / (IP unset)
-  case LabelType::DNS_1:
-  case LabelType::DNS_2:
-  case LabelType::ALLOWED_IP_RANGE:        // 192.168.1.0 - 192.168.1.255
-  case LabelType::STA_MAC:                 // EC:FA:BC:0E:AE:5B
-  case LabelType::AP_MAC:                  // EE:FA:BC:0E:AE:5B
-  case LabelType::SSID:                    // mynetwork
-  case LabelType::BSSID:
-//  case LabelType::CHANNEL:                 // 1
-//  case LabelType::ENCRYPTION_TYPE_STA:     // WPA2
-//  case LabelType::CONNECTED:               // 1h16m
-//  case LabelType::CONNECTED_MSEC:          // 1h16m
-//  case LabelType::LAST_DISCONNECT_REASON:  // 200
-//  case LabelType::LAST_DISC_REASON_STR:    // Beacon timeout
-//  case LabelType::NUMBER_RECONNECTS:       // 5
-  case LabelType::WIFI_STORED_SSID1:
-  case LabelType::WIFI_STORED_SSID2:
-//  case LabelType::FORCE_WIFI_BG:
-//  case LabelType::RESTART_WIFI_LOST_CONN:
-//  case LabelType::FORCE_WIFI_NOSLEEP:
-//  case LabelType::PERIODICAL_GRAT_ARP:
-//  case LabelType::CONNECTION_FAIL_THRESH:
+    case  LabelType::CHANNEL:                 // 1
+    case  LabelType::ENCRYPTION_TYPE_STA:     // WPA2
+    case  LabelType::CONNECTED:               // 1h16m
+    case  LabelType::CONNECTED_MSEC:          // 1h16m
+    case  LabelType::LAST_DISCONNECT_REASON:  // 200
+    case  LabelType::LAST_DISC_REASON_STR:    // Beacon timeout
+    case  LabelType::NUMBER_RECONNECTS:       // 5
+    case  LabelType::FORCE_WIFI_BG:
+    case  LabelType::RESTART_WIFI_LOST_CONN:
+    case  LabelType::FORCE_WIFI_NOSLEEP:
+    case  LabelType::PERIODICAL_GRAT_ARP:
+    case  LabelType::CONNECTION_FAIL_THRESH:
 #ifndef ESP32
-//  case LabelType::WAIT_WIFI_CONNECT:
+    case  LabelType::WAIT_WIFI_CONNECT:
 #endif
-//  case LabelType::HIDDEN_SSID_SLOW_CONNECT:
-//  case LabelType::CONNECT_HIDDEN_SSID:
+    case  LabelType::HIDDEN_SSID_SLOW_CONNECT:
+    case  LabelType::CONNECT_HIDDEN_SSID:
 #ifdef ESP32
-//  case LabelType::WIFI_PASSIVE_SCAN:
+    case  LabelType::WIFI_PASSIVE_SCAN:
 #endif
-//  case LabelType::SDK_WIFI_AUTORECONNECT:
+    case  LabelType::SDK_WIFI_AUTORECONNECT:
 #if FEATURE_USE_IPV6
-//  case LabelType::ENABLE_IPV6:
+    case  LabelType::ENABLE_IPV6:
 #endif
-# if FEATURE_MQTT
-//  case LabelType::MQTT_CLIENT_CONNECTED:
+#if FEATURE_MQTT
+    case  LabelType::MQTT_CLIENT_CONNECTED:
 #endif
-//  case LabelType::BUILD_DESC:
-//  case LabelType::BUILD_ORIGIN:
-//  case LabelType::GIT_BUILD:
-//  case LabelType::SYSTEM_LIBRARIES:
+    case  LabelType::BUILD_DESC:
+    case  LabelType::BUILD_ORIGIN:
+    case  LabelType::GIT_BUILD:
+    case  LabelType::SYSTEM_LIBRARIES:
 #ifdef ESP32
-//  case LabelType::ESP_IDF_SDK_VERSION:
+    case  LabelType::ESP_IDF_SDK_VERSION:
 #endif
-//  case LabelType::PLUGIN_COUNT:
-//  case LabelType::PLUGIN_DESCRIPTION:
-//  case LabelType::BUILD_TIME:
-//  case LabelType::BINARY_FILENAME:
-//  case LabelType::BUILD_PLATFORM:
-//  case LabelType::GIT_HEAD:
+    case  LabelType::PLUGIN_COUNT:
+    case  LabelType::PLUGIN_DESCRIPTION:
+    case  LabelType::BUILD_TIME:
+    case  LabelType::BINARY_FILENAME:
+    case  LabelType::BUILD_PLATFORM:
+    case  LabelType::GIT_HEAD:
 #ifdef CONFIGURATION_CODE
-//  case LabelType::CONFIGURATION_CODE_LBL:
+    case  LabelType::CONFIGURATION_CODE_LBL:
 #endif // ifdef CONFIGURATION_CODE
 #if FEATURE_CLEAR_I2C_STUCK
-//  case LabelType::I2C_BUS_STATE:
-//  case LabelType::I2C_BUS_CLEARED_COUNT:
-#endif
+    case  LabelType::I2C_BUS_STATE:
+    case  LabelType::I2C_BUS_CLEARED_COUNT:
+#endif // if FEATURE_CLEAR_I2C_STUCK
 #if FEATURE_SYSLOG
-//  case LabelType::SYSLOG_LOG_LEVEL:
+    case  LabelType::SYSLOG_LOG_LEVEL:
 #endif
-//  case LabelType::SERIAL_LOG_LEVEL:
-# ifdef WEBSERVER_LOG
-//  case LabelType::WEB_LOG_LEVEL:
+    case  LabelType::SERIAL_LOG_LEVEL:
+#ifdef WEBSERVER_LOG
+    case  LabelType::WEB_LOG_LEVEL:
 #endif
 #if FEATURE_SD
-//  case LabelType::SD_LOG_LEVEL:
+    case  LabelType::SD_LOG_LEVEL:
 #endif // if FEATURE_SD
-//  case LabelType::ESP_CHIP_ID:
-//  case LabelType::ESP_CHIP_FREQ:
+    case  LabelType::ESP_CHIP_ID:
+    case  LabelType::ESP_CHIP_FREQ:
 #ifdef ESP32
-//  case LabelType::ESP_CHIP_XTAL_FREQ:
-//  case LabelType::ESP_CHIP_APB_FREQ:
-#endif
-//  case LabelType::ESP_CHIP_MODEL:
-//  case LabelType::ESP_CHIP_REVISION:
-//  case LabelType::ESP_CHIP_CORES:
-//  case LabelType::BOARD_NAME:
-//  case LabelType::FLASH_CHIP_ID:
-//  case LabelType::FLASH_CHIP_VENDOR:
-//  case LabelType::FLASH_CHIP_MODEL:
-//  case LabelType::FLASH_CHIP_REAL_SIZE:
-//  case LabelType::FLASH_CHIP_SPEED:
-//  case LabelType::FLASH_IDE_SIZE:
-//  case LabelType::FLASH_IDE_SPEED:
-//  case LabelType::FLASH_IDE_MODE:
-//  case LabelType::FLASH_WRITE_COUNT:
-//  case LabelType::SKETCH_SIZE:
-//  case LabelType::SKETCH_FREE:
-//  case LabelType::FS_SIZE:
-//  case LabelType::FS_FREE:
-//  case LabelType::MAX_OTA_SKETCH_SIZE:
+    case  LabelType::ESP_CHIP_XTAL_FREQ:
+    case  LabelType::ESP_CHIP_APB_FREQ:
+#endif // ifdef ESP32
+    case  LabelType::ESP_CHIP_MODEL:
+    case  LabelType::ESP_CHIP_REVISION:
+    case  LabelType::ESP_CHIP_CORES:
+    case  LabelType::BOARD_NAME:
+    case  LabelType::FLASH_CHIP_ID:
+    case  LabelType::FLASH_CHIP_VENDOR:
+    case  LabelType::FLASH_CHIP_MODEL:
+    case  LabelType::FLASH_CHIP_REAL_SIZE:
+    case  LabelType::FLASH_CHIP_SPEED:
+    case  LabelType::FLASH_IDE_SIZE:
+    case  LabelType::FLASH_IDE_SPEED:
+    case  LabelType::FLASH_IDE_MODE:
+    case  LabelType::FLASH_WRITE_COUNT:
+    case  LabelType::SKETCH_SIZE:
+    case  LabelType::SKETCH_FREE:
+    case  LabelType::FS_SIZE:
+    case  LabelType::FS_FREE:
+    case  LabelType::MAX_OTA_SKETCH_SIZE:
 #ifdef ESP8266
-//  case LabelType::OTA_2STEP:
-//  case LabelType::OTA_POSSIBLE:
-#endif
+    case  LabelType::OTA_2STEP:
+    case  LabelType::OTA_POSSIBLE:
+#endif // ifdef ESP8266
 #if FEATURE_INTERNAL_TEMPERATURE
-//  case LabelType::INTERNAL_TEMPERATURE:
+    case  LabelType::INTERNAL_TEMPERATURE:
 #endif // if FEATURE_INTERNAL_TEMPERATURE
 #if FEATURE_ETHERNET
-  case LabelType::ETH_MAC:
-//  case LabelType::ETH_DUPLEX:
-//  case LabelType::ETH_SPEED:
-//  case LabelType::ETH_STATE:
-//  case LabelType::ETH_SPEED_STATE:
-//  case LabelType::ETH_CONNECTED:
-//  case LabelType::ETH_CHIP:
+    case  LabelType::ETH_DUPLEX:
+    case  LabelType::ETH_SPEED:
+    case  LabelType::ETH_STATE:
+    case  LabelType::ETH_SPEED_STATE:
+    case  LabelType::ETH_CONNECTED:
+    case  LabelType::ETH_CHIP:
 #endif // if FEATURE_ETHERNET
-# if FEATURE_ETHERNET || defined(USES_ESPEASY_NOW)
-//  case LabelType::ETH_WIFI_MODE:
+#if FEATURE_ETHERNET || defined(USES_ESPEASY_NOW)
+    case  LabelType::ETH_WIFI_MODE:
 #endif
-  case LabelType::SUNRISE:
-  case LabelType::SUNSET:
-//  case LabelType::ISNTP:
-//  case LabelType::UPTIME_MS:
-  case LabelType::TIMEZONE_OFFSET:
-  case LabelType::LATITUDE:
-  case LabelType::LONGITUDE:
-  case LabelType::SUNRISE_S:
-  case LabelType::SUNSET_S:
-  case LabelType::SUNRISE_M:
-  case LabelType::SUNSET_M:
-    return true;
-    default: break;
+    case  LabelType::ISNTP:
+    case  LabelType::UPTIME_MS:
+      return false;
+
+    // Do not add default: for builds with enough room for debug code
+    // This way we can easily see if some newly added LabelType is missed or not.
+#endif
+
   }
   return false;
 }
