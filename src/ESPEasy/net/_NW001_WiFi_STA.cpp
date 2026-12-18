@@ -10,6 +10,7 @@
 # define NWPLUGIN_ID_001         1
 # define NWPLUGIN_NAME_001       "WiFi Station"
 
+# include "../../src/Commands/Common.h"
 # include "../../src/DataStructs/ESPEasy_EventStruct.h"
 # include "../../src/Globals/SecuritySettings.h"
 # include "../../src/Globals/Settings.h"
@@ -153,6 +154,7 @@ bool NWPlugin_001(NWPlugin::Function function, EventStruct *event, String& strin
 # endif // ifdef ESP32
 
 
+        if (allowedRestricted(event))
         if (event->kvWriter->summaryValueOnly()) {
           event->kvWriter->write({
                 EMPTY_STRING,
@@ -232,6 +234,7 @@ bool NWPlugin_001(NWPlugin::Function function, EventStruct *event, String& strin
 # endif // ifdef ESP32
         }
 # ifndef LIMIT_BUILD_SIZE
+        if (allowedRestricted(event))
         event->kvWriter->write({
               F("BSSID"),
               STA_BSSID_STR,

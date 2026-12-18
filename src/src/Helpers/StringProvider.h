@@ -277,6 +277,7 @@ struct LabelType {
   };
 };
 
+bool isRestrictedInfo(LabelType::Enum label);
 
 #if FEATURE_ETHERNET
 String getEthSpeed();

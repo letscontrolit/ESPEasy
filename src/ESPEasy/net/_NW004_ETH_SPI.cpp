@@ -10,6 +10,7 @@
 # define NWPLUGIN_ID_004         4
 # define NWPLUGIN_NAME_004       "Ethernet (SPI)"
 
+# include "../../src/Commands/Common.h"
 # include "../../src/DataStructs/ESPEasy_EventStruct.h"
 # include "../../src/Globals/Settings.h"
 # include "../net/Helpers/_NWPlugin_init.h"
@@ -93,7 +94,7 @@ bool NWPlugin_004(NWPlugin::Function function, EventStruct *event, String& strin
     {
       auto iface = ESPEasy::net::eth::ETH_NWPluginData_static_runtime::getInterface(event->NetworkIndex);
 
-      if (iface) {
+      if (iface && allowedRestricted(event)) {
         success = write_Eth_Show_Connected(*iface, event->kvWriter);
       }
       break;

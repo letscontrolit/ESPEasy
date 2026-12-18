@@ -1,6 +1,8 @@
 #include "../Helpers/KeyValueWriter.h"
 
 
+#include "../WebServer/AccessControl.h" // FIXME TD-er: This class should not need something from WebServer
+
 
 
 // ********************************************************************************
@@ -17,6 +19,11 @@ void KeyValueWriter::clear() {
 
 void KeyValueWriter::writeLabel(const LabelType::Enum label, bool extendedValues)
 {
+  // FIXME TD-er: We need the source here to determine whether access to sensitive info is granted.
+  // Also the following check should be done in getValue()
+
+  if (isRestrictedInfo(label) && !isLoggedIn(false)) return;
+
   auto kv = getKeyValue(label, extendedValues);
   if (!kv._key.isEmpty()) write(kv);
 }
