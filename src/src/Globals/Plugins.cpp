@@ -148,6 +148,7 @@ bool checkPluginI2CAddressFromDeviceIndex(deviceIndex_t deviceIndex, uint8_t i2c
   if (validDeviceIndex(deviceIndex)) {
     String dummy;
     struct EventStruct TempEvent;
+    TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
     TempEvent.Par1 = i2cAddress;
     hasI2CAddress  = do_PluginCall(deviceIndex, PLUGIN_I2C_HAS_ADDRESS, &TempEvent, dummy);
   }
@@ -166,6 +167,7 @@ bool getPluginDisplayParametersFromTaskIndex(taskIndex_t taskIndex, uint16_t& x,
     if (validPluginID(pluginID)) {
       String dummy;
       struct EventStruct TempEvent;
+      TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
       TempEvent.setTaskIndex(taskIndex);
 
       if (do_PluginCall(deviceIndex, PLUGIN_GET_DISPLAY_PARAMETERS, &TempEvent, dummy)) {
@@ -188,6 +190,7 @@ uint8_t getTaskI2CAddress(taskIndex_t taskIndex) {
   if (validTaskIndex(taskIndex) && validDeviceIndex(deviceIndex)) {
     String dummy;
     struct EventStruct TempEvent;
+    TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
     TempEvent.setTaskIndex(taskIndex);
     TempEvent.Par1 = 0;
 
@@ -506,6 +509,7 @@ bool PluginCall(uint8_t Function, struct EventStruct *event, String& str)
   #endif // ifdef USE_SECOND_HEAP
 
   struct EventStruct TempEvent;
+  TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
 
   if (event == nullptr) {
     event = &TempEvent;

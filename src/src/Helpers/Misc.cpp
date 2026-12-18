@@ -210,6 +210,7 @@ bool setNetworkEnableStatus(ESPEasy::net::networkIndex_t networkIndex, bool enab
   // Only enable network if it has a network interface configured
   if ((Settings.getNWPluginID_for_network(networkIndex) != ESPEasy::net::INVALID_NW_PLUGIN_ID) || !enabled) {
     struct EventStruct TempEvent;
+    TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
     TempEvent.NetworkIndex = networkIndex;
     String dummy;
 
@@ -247,6 +248,7 @@ bool setControllerEnableStatus(controllerIndex_t controllerIndex, bool enabled)
   // Only enable controller if it has a protocol configured
   if ((Settings.Protocol[controllerIndex] != 0) || !enabled) {
     struct EventStruct TempEvent;
+    TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
     TempEvent.ControllerIndex = controllerIndex;
     String dummy;
 
@@ -259,6 +261,7 @@ bool setControllerEnableStatus(controllerIndex_t controllerIndex, bool enabled)
 
     if (validProtocolIndex(ProtocolIndex)) {
       struct EventStruct TempEvent;
+      TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
       TempEvent.ControllerIndex = controllerIndex;
       String dummy;
       const CPlugin::Function cfunction =
