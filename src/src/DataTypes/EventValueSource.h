@@ -5,6 +5,7 @@
 
 struct EventValueSourceGroup {
   enum class Enum : uint8_t {
+    CREDENTIALS,
     RESTRICTED,
     ALL
 

@@ -81,45 +81,41 @@ bool isLoggedIn(bool mustProvideLogin)
 
   if (!SecuritySettings.hasAdminPassword()) { return true; }
 
+  const String www_username = F(DEFAULT_ADMIN_USERNAME);
+
+  if (web_server.authenticate(www_username.c_str(), SecuritySettings.Password)) {
+    return true;
+  }
+
   if (!mustProvideLogin) {
     return false;
   }
 
-  {
-    String www_username = F(DEFAULT_ADMIN_USERNAME);
+  // Basic Auth Method with Custom realm and Failure Response
+  // return server.requestAuthentication(BASIC_AUTH, www_realm, authFailResponse);
+  // Digest Auth Method with realm="Login Required" and empty Failure Response
+  // return server.requestAuthentication(DIGEST_AUTH);
+  // Digest Auth Method with Custom realm and empty Failure Response
+  // return server.requestAuthentication(DIGEST_AUTH, www_realm);
+  // Digest Auth Method with Custom realm and Failure Response
 
-    if (!web_server.authenticate(www_username.c_str(), SecuritySettings.Password))
-
-    // Basic Auth Method with Custom realm and Failure Response
-    // return server.requestAuthentication(BASIC_AUTH, www_realm, authFailResponse);
-    // Digest Auth Method with realm="Login Required" and empty Failure Response
-    // return server.requestAuthentication(DIGEST_AUTH);
-    // Digest Auth Method with Custom realm and empty Failure Response
-    // return server.requestAuthentication(DIGEST_AUTH, www_realm);
-    // Digest Auth Method with Custom realm and Failure Response
-    {
 #ifdef CORE_PRE_2_5_0
 
-      // See https://github.com/esp8266/Arduino/issues/4717
-      HTTPAuthMethod mode = BASIC_AUTH;
+  // See https://github.com/esp8266/Arduino/issues/4717
+  HTTPAuthMethod mode = BASIC_AUTH;
 #else // ifdef CORE_PRE_2_5_0
-      HTTPAuthMethod mode = DIGEST_AUTH;
+  HTTPAuthMethod mode = DIGEST_AUTH;
 #endif // ifdef CORE_PRE_2_5_0
-      String message = F("Login Required (default user: ");
-      message += www_username;
-      message += ')';
-      web_server.requestAuthentication(mode, message.c_str());
+  const String message = F("Login Required (default user: " DEFAULT_ADMIN_USERNAME ")");
+  web_server.requestAuthentication(mode, message.c_str());
 
-      if (Settings.UseRules)
-      {
-        String event = F("Login#Failed");
+  if (Settings.UseRules)
+  {
+    String event = F("Login#Failed");
 
-        // TD-er: Do not add to the eventQueue, but execute right now.
-        rulesProcessing(event);
-      }
-
-      return false;
-    }
+    // TD-er: Do not add to the eventQueue, but execute right now.
+    rulesProcessing(event);
   }
-  return true;
+
+  return false;
 }

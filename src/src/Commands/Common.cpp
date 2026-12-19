@@ -165,42 +165,7 @@ String Command_GetORSetIP(command_case_data& data,
     IP,
     dhcpIP,
     arg,
-    getEventValueSourceGroup(data.cmd_e) == EventValueSourceGroup::Enum::RESTRICTED);
-}
-
-static String Command_GetORSetString(
-  struct EventStruct *event,
-  const __FlashStringHelper * targetDescription,
-  const char         *Line,
-  char               *target,
-  size_t              len,
-  int                 arg,
-  bool                sensitiveInfo)
-{
-  {
-    // Check if command is valid. Leave in separate scope to delete the TmpStr1
-    String TmpStr1;
-
-    if (GetArgv(Line, TmpStr1, arg + 1)) {
-      if (TmpStr1.length() > len) {
-        String result = concat(targetDescription, F(" is too large. max size is "));
-        result += len;
-        return return_result(event, result);
-      }
-
-      safe_strncpy(target, TmpStr1, len);
-
-      return return_command_success();
-    }
-  }
-
-  if (sensitiveInfo && !allowedRestricted(event)) {
-    return return_command_failed_access_denied();
-  }
-
-  String result = targetDescription;
-  result += target;
-  return return_result(event, result);
+    getEventValueSourceGroup(data.cmd_e) != EventValueSourceGroup::Enum::ALL);
 }
 
 String Command_GetORSetString(command_case_data& data,
@@ -209,14 +174,32 @@ String Command_GetORSetString(command_case_data& data,
                               size_t              len,
                               int                 arg)
 {
-  return Command_GetORSetString(
-    data.event,
-    targetDescription,
-    data.line.c_str(),
-    target,
-    len,
-    arg,
-    getEventValueSourceGroup(data.cmd_e) == EventValueSourceGroup::Enum::RESTRICTED);
+  const auto accessGroup = getEventValueSourceGroup(data.cmd_e);
+  {
+    // Check if command is valid. Leave in separate scope to delete the TmpStr1
+    String TmpStr1;
+
+    if (GetArgv(data.line.c_str(), TmpStr1, arg + 1)) {
+      if (TmpStr1.length() > len) {
+        String result = concat(targetDescription, F(" is too large. max size is "));
+        result += len;
+        return return_result(data.event, result);
+      }
+
+      safe_strncpy(target, TmpStr1, len);
+
+      return return_command_success();
+    }
+  }
+
+  if (accessGroup == EventValueSourceGroup::Enum::CREDENTIALS ||
+     (accessGroup == EventValueSourceGroup::Enum::RESTRICTED && !allowedRestricted(data.event))) {
+    return return_command_failed_access_denied();
+  }
+
+  String result = targetDescription;
+  result += target;
+  return return_result(data.event, result);
 }
 
 
@@ -265,7 +248,7 @@ String Command_GetORSetBool(command_case_data& data,
     data.line.c_str(),
     value,
     arg,
-    getEventValueSourceGroup(data.cmd_e) == EventValueSourceGroup::Enum::RESTRICTED);
+    getEventValueSourceGroup(data.cmd_e) != EventValueSourceGroup::Enum::ALL);
 }
 
 
@@ -333,7 +316,7 @@ String Command_GetORSetETH(command_case_data& data,
     data.line.c_str(),
     value,
     arg,
-    getEventValueSourceGroup(data.cmd_e) == EventValueSourceGroup::Enum::RESTRICTED);
+    getEventValueSourceGroup(data.cmd_e) != EventValueSourceGroup::Enum::ALL);
 }
 
 #endif
@@ -379,7 +362,7 @@ String Command_GetORSetUInt32_t(command_case_data& data,
     data.line.c_str(),
     value,
     arg,
-    getEventValueSourceGroup(data.cmd_e) == EventValueSourceGroup::Enum::RESTRICTED);
+    getEventValueSourceGroup(data.cmd_e) != EventValueSourceGroup::Enum::ALL);
 }
 
 static String Command_GetORSetFloatMinMax(struct EventStruct        *event,
@@ -428,5 +411,5 @@ String Command_GetORSetFloatMinMax(command_case_data& data,
     arg,
     _min,
     _max,
-    getEventValueSourceGroup(data.cmd_e) == EventValueSourceGroup::Enum::RESTRICTED);
+    getEventValueSourceGroup(data.cmd_e) != EventValueSourceGroup::Enum::ALL);
 }

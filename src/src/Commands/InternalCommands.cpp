@@ -130,7 +130,7 @@ static bool checkNrArguments(const char *cmd, const String& Line, int nrArgument
 }
 
 static bool checkSourceFlags(EventValueSource::Enum source, EventValueSourceGroup::Enum group) {
-  if (group == EventValueSourceGroup::Enum::RESTRICTED) {
+  if (group != EventValueSourceGroup::Enum::ALL) {
     if (!allowedRestricted(source)) {
       addLog(LOG_LEVEL_ERROR, return_command_failed_access_denied_flashstr());
       return false;

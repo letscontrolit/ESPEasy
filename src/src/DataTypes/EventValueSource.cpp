@@ -1,5 +1,7 @@
 #include "../DataTypes/EventValueSource.h"
 
+#include "../Commands/Common.h"
+
 const __FlashStringHelper * EventValueSource::toString(Enum source)
 {
   switch (source)
@@ -30,13 +32,13 @@ bool EventValueSource::partOfGroup(EventValueSource::Enum source, EventValueSour
     case EventValueSource::Enum::VALUE_SOURCE_SYSTEM:
     case EventValueSource::Enum::VALUE_SOURCE_SERIAL:
     case EventValueSource::Enum::VALUE_SOURCE_UDP:
-    case EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND:
     case EventValueSource::Enum::VALUE_SOURCE_RULES:
       return true;
+    case EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND:
     case EventValueSource::Enum::VALUE_SOURCE_HTTP:
     case EventValueSource::Enum::VALUE_SOURCE_MQTT:
     case EventValueSource::Enum::VALUE_SOURCE_RULES_RESTRICTED:
-      return group == EventValueSourceGroup::Enum::ALL;
+      return group == EventValueSourceGroup::Enum::ALL || allowedRestricted(source);
   }
   return false;
 }

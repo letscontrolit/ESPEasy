@@ -34,12 +34,6 @@ HandledWebCommand_result handle_command_from_web(EventValueSource::Enum source, 
 
   const ESPEasy_cmd_e command_e = match_ESPEasy_internal_command(command);
 
-  if (getEventValueSourceGroup(command_e) == EventValueSourceGroup::Enum::RESTRICTED 
-    && !allowedRestricted(source)) 
-  {
-    return HandledWebCommand_result::Unknown_or_restricted_command;
-  }
-
   if (command_e == ESPEasy_cmd_e::NotMatched) {
     // For sure not an internal command, try plugin or remote config
     printToWeb = true;

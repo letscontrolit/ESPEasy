@@ -417,7 +417,7 @@ EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd)
     case ESPEasy_cmd_e::blynkset:
 #endif // ifdef USES_C015
     case ESPEasy_cmd_e::clearaccessblock:
-    case ESPEasy_cmd_e::clearpassword:
+    case ESPEasy_cmd_e::clearpassword:  // FIXME TD-er: Should we allow to clear passwd via serial?
     case ESPEasy_cmd_e::clearrtcram:
 #ifdef ESP8266
     case ESPEasy_cmd_e::clearsdkwifi:
@@ -461,8 +461,6 @@ EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd)
 #endif
 #if FEATURE_LAT_LONG_VAR_CMD
     case ESPEasy_cmd_e::latitude:
-#endif // if FEATURE_LAT_LONG_VAR_CMD
-#if FEATURE_LAT_LONG_VAR_CMD
     case ESPEasy_cmd_e::longitude:
 #endif // if FEATURE_LAT_LONG_VAR_CMD
     case ESPEasy_cmd_e::name:
@@ -480,7 +478,6 @@ EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd)
 #if FEATURE_DALLAS_HELPER && FEATURE_COMMAND_OWSCAN
     case ESPEasy_cmd_e::owscan:
 #endif // if FEATURE_DALLAS_HELPER && FEATURE_COMMAND_OWSCAN
-    case ESPEasy_cmd_e::password:
 #if FEATURE_POST_TO_HTTP
     case ESPEasy_cmd_e::posttohttp:
 # if FEATURE_HTTP_TLS
@@ -529,8 +526,6 @@ EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd)
 #if FEATURE_WIFI
     case ESPEasy_cmd_e::wifiallowap:
     case ESPEasy_cmd_e::wifiapmode:
-    case ESPEasy_cmd_e::wifikey:
-    case ESPEasy_cmd_e::wifikey2:
     case ESPEasy_cmd_e::wifimode:
 # if FEATURE_OTA_FW_UPDATE_ESP_HOSTED_MCU
     case ESPEasy_cmd_e::wifiotahostedmcu:
@@ -548,6 +543,13 @@ EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd)
 #endif // if FEATURE_RTC_SRAM_STORAGE
       return EventValueSourceGroup::Enum::RESTRICTED;
 
+
+    case ESPEasy_cmd_e::password:
+#if FEATURE_WIFI
+    case ESPEasy_cmd_e::wifikey:
+    case ESPEasy_cmd_e::wifikey2:
+#endif
+      return EventValueSourceGroup::Enum::CREDENTIALS;
 
 #ifdef BUILD_NO_DEBUG
     default:
