@@ -350,9 +350,9 @@ private:
     ) const;
 
   // Pointer to the stored byte for this pin, or nullptr when not stored.
-  // Byte layout: bits 0..3: PinBootState, bits 4..6: drive strength (ESP32 only), bit 7: unused (keep 0)
-  const int8_t * getPinBootStateStorage(int8_t gpio_pin) const;
-  int8_t *       getPinBootStateStorage(int8_t gpio_pin);
+  // Byte layout: see DataTypes/PinBootState.h
+  const uint8_t * getPinBootStateStorage(int8_t gpio_pin) const;
+  uint8_t *       getPinBootStateStorage(int8_t gpio_pin);
 
 public:
 
@@ -544,7 +544,7 @@ public:
   int8_t        Pin_i2c_scl = DEFAULT_PIN_I2C_SCL;
   int8_t        Pin_status_led = DEFAULT_PIN_STATUS_LED;
   int8_t        Pin_sd_cs = -1;
-  int8_t        PinBootStates[17] = {0};  // Only use getPinBootState and setPinBootState as multiple pins are packed for ESP32
+  uint8_t       PinBootStates[17] = {0};  // Only use getPinBootState and setPinBootState as multiple pins are packed for ESP32
   uint8_t       Syslog_IP[4] = {0};
   uint32_t  UDPPort = 8266;
   uint8_t       SyslogLevel = 0;
@@ -758,7 +758,7 @@ public:
   int8_t          I2C_Multiplexer_ResetPin = -1;
 
   #ifdef ESP32
-  int8_t        PinBootStates_ESP32[24] = {0}; // pins 17 ... 39
+  uint8_t       PinBootStates_ESP32[24] = {0}; // pins 17 ... 39
   #endif
   uint8_t       WiFi_TX_power = 70; // 70 = 17.5dBm. unit: 0.25 dBm
   int8_t        WiFi_sensitivity_margin = 5;  // Margin in dBm on top of sensitivity.

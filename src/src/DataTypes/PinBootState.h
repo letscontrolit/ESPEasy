@@ -1,9 +1,10 @@
 #pragma once
 
-// PinBootState is stored in the lower 4 bits of the per-pin settings byte.
-// Bits 4..6 are used for the drive strength on ESP32 (0 = default, 1..4 = GPIO_DRIVE_CAP_0..3)
-#define PIN_BOOT_STATE_MASK       0x0F
-#define PIN_DRIVE_STRENGTH_SHIFT  4
+// Layout of the per-pin settings byte (uint8_t):
+// - Bits 0..4: PinBootState (room for 32 pin modes)
+// - Bits 5..7: Drive strength on ESP32 (0 = default, 1..4 = GPIO_DRIVE_CAP_0..3)
+#define PIN_BOOT_STATE_MASK       0x1F
+#define PIN_DRIVE_STRENGTH_SHIFT  5
 #define PIN_DRIVE_STRENGTH_MASK   0x07
 
 // State is stored, so don't change order
