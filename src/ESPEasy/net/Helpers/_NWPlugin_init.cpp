@@ -2205,6 +2205,7 @@ void NWPlugin_Exit_Init(networkIndex_t networkIndex)
 
   if (validNetworkDriverIndex(NetworkDriverIndex)) {
     struct EventStruct TempEvent;
+    TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
     TempEvent.NetworkIndex = networkIndex;
     String dummy;
 

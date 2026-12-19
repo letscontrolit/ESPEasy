@@ -33,7 +33,7 @@ void handle_filelist_json() {
   checkRAM(F("handle_filelist"));
   #endif
 
-  if (!clientIPallowed()) { return; }
+  if (!isLoggedIn()) { return; }
   navMenuIndex = MENU_INDEX_TOOLS;
   TXBuffer.startJsonStream();
 

@@ -21,37 +21,37 @@
 
 # define WIFI_MODE_MAX (WiFiMode_t)4
 
-String Command_Wifi_SSID(struct EventStruct *event, const char *Line)
+String Command_Wifi_SSID(command_case_data& data)
 {
-  return Command_GetORSetString(event, F("Wifi SSID:"),
-                                Line,
+  return Command_GetORSetString(data,
+                                F("Wifi SSID:"),
                                 SecuritySettings.WifiSSID,
                                 sizeof(SecuritySettings.WifiSSID),
                                 1);
 }
 
-String Command_Wifi_Key(struct EventStruct *event, const char *Line)
+String Command_Wifi_Key(command_case_data& data)
 {
-  return Command_GetORSetString(event, F("Wifi Key:"),
-                                Line,
+  return Command_GetORSetString(data, 
+                                F("Wifi Key:"),
                                 SecuritySettings.WifiKey,
                                 sizeof(SecuritySettings.WifiKey),
                                 1);
 }
 
-String Command_Wifi_SSID2(struct EventStruct *event, const char *Line)
+String Command_Wifi_SSID2(command_case_data& data)
 {
-  return Command_GetORSetString(event, F("Wifi2 SSID:"),
-                                Line,
+  return Command_GetORSetString(data, 
+                                F("Wifi2 SSID:"),
                                 SecuritySettings.WifiSSID2,
                                 sizeof(SecuritySettings.WifiSSID2),
                                 1);
 }
 
-String Command_Wifi_Key2(struct EventStruct *event, const char *Line)
+String Command_Wifi_Key2(command_case_data& data)
 {
-  return Command_GetORSetString(event, F("Wifi2 Key:"),
-                                Line,
+  return Command_GetORSetString(data, 
+                                F("Wifi2 Key:"),
                                 SecuritySettings.WifiKey2,
                                 sizeof(SecuritySettings.WifiKey2),
                                 1);

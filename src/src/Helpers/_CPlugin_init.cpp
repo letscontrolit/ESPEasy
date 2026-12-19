@@ -2169,6 +2169,7 @@ void CPluginSetup()
     if (INVALID_C_PLUGIN_ID != cpluginID) {
       CPlugin_id_to_ProtocolIndex[cpluginID] = protocolIndex;
       struct EventStruct TempEvent;
+      TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
       TempEvent.idx = protocolIndex;
       String dummy;
       do_CPluginCall(protocolIndex, CPlugin::Function::CPLUGIN_PROTOCOL_ADD, &TempEvent, dummy);
@@ -2194,6 +2195,7 @@ void CPlugin_Exit_Init(controllerIndex_t controllerIndex)
 
   if (validProtocolIndex(ProtocolIndex)) {
     struct EventStruct TempEvent;
+    TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
     TempEvent.ControllerIndex = controllerIndex;
     String dummy;
 

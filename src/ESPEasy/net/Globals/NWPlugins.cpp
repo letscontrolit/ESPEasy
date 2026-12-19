@@ -1,5 +1,6 @@
 #include "../Globals/NWPlugins.h"
 
+#include "../../../src/Commands/Common.h"
 #include "../../../src/DataStructs/ESPEasy_EventStruct.h"
 #include "../../../src/DataStructs/TimingStats.h"
 #include "../../../src/DataTypes/ESPEasy_plugin_functions.h"
@@ -435,7 +436,7 @@ bool NWPluginCall(NWPlugin::Function Function, EventStruct *event, String& str)
 
                 case NWPlugin::Function::NWPLUGIN_WEBFORM_SHOW_HW_ADDRESS:
 
-                  if (event->kvWriter) {
+                  if (event->kvWriter && allowedRestricted(event)) {
                     if (event->kvWriter->summaryValueOnly()) {
                       event->kvWriter->write({
                           EMPTY_STRING,
@@ -455,7 +456,7 @@ bool NWPluginCall(NWPlugin::Function Function, EventStruct *event, String& str)
 
                 case NWPlugin::Function::NWPLUGIN_WEBFORM_SHOW_IP:
                 {
-                  if (event->kvWriter) {
+                  if (event->kvWriter && allowedRestricted(event)) {
                     PrintToString prstr;
                     success = NWPlugin::print_IP_address(
                       static_cast<NWPlugin::IP_type>(event->Par1),

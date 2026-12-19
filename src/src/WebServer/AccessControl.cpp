@@ -3,11 +3,13 @@
 #include "../DataTypes/FormSelectorOptions.h"
 
 #include "../ESPEasyCore/ESPEasy_Log.h"
+#include "../ESPEasyCore/ESPEasyRules.h"
+
 #include "../../ESPEasy/net/ESPEasyNetwork.h"
 #include "../../ESPEasy/net/wifi/ESPEasyWifi.h"
 
-
 #include "../Globals/SecuritySettings.h"
+#include "../Globals/Settings.h"
 #include "../Globals/Services.h"
 
 #include "../Helpers/Networking.h"
@@ -66,4 +68,58 @@ void addIPaccessControlSelect(const String& name, int choice)
 
   const FormSelectorOptions selector(NR_ELEMENTS(options), options);
   selector.addSelector(name, choice);
+}
+
+
+
+// ********************************************************************************
+// Login state check
+// ********************************************************************************
+bool isLoggedIn(bool mustProvideLogin)
+{
+  if (!clientIPallowed()) { return false; }
+
+  if (!SecuritySettings.hasAdminPassword()) { return true; }
+
+  if (!mustProvideLogin) {
+    return false;
+  }
+
+  {
+    String www_username = F(DEFAULT_ADMIN_USERNAME);
+
+    if (!web_server.authenticate(www_username.c_str(), SecuritySettings.Password))
+
+    // Basic Auth Method with Custom realm and Failure Response
+    // return server.requestAuthentication(BASIC_AUTH, www_realm, authFailResponse);
+    // Digest Auth Method with realm="Login Required" and empty Failure Response
+    // return server.requestAuthentication(DIGEST_AUTH);
+    // Digest Auth Method with Custom realm and empty Failure Response
+    // return server.requestAuthentication(DIGEST_AUTH, www_realm);
+    // Digest Auth Method with Custom realm and Failure Response
+    {
+#ifdef CORE_PRE_2_5_0
+
+      // See https://github.com/esp8266/Arduino/issues/4717
+      HTTPAuthMethod mode = BASIC_AUTH;
+#else // ifdef CORE_PRE_2_5_0
+      HTTPAuthMethod mode = DIGEST_AUTH;
+#endif // ifdef CORE_PRE_2_5_0
+      String message = F("Login Required (default user: ");
+      message += www_username;
+      message += ')';
+      web_server.requestAuthentication(mode, message.c_str());
+
+      if (Settings.UseRules)
+      {
+        String event = F("Login#Failed");
+
+        // TD-er: Do not add to the eventQueue, but execute right now.
+        rulesProcessing(event);
+      }
+
+      return false;
+    }
+  }
+  return true;
 }

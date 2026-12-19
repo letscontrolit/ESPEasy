@@ -1,5 +1,6 @@
 #include "../WebServer/UploadPage.h"
 
+#include "../WebServer/AccessControl.h"
 #include "../WebServer/ESPEasy_WebServer.h"
 #include "../WebServer/Markup_Buttons.h"
 #include "../WebServer/HTML_wrappers.h"

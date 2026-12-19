@@ -1,6 +1,7 @@
 #include "../Helpers/WebServer_commandHelper.h"
 
 #include "../../ESPEasy-Globals.h"
+#include "../Commands/Common.h"
 #include "../Commands/ExecuteCommand.h"
 #include "../Commands/InternalCommands_decoder.h"
 #include "../Globals/EventQueue.h"
@@ -32,6 +33,12 @@ HandledWebCommand_result handle_command_from_web(EventValueSource::Enum source, 
   const String command = parseString(webrequest, 1);
 
   const ESPEasy_cmd_e command_e = match_ESPEasy_internal_command(command);
+
+  if (getEventValueSourceGroup(command_e) == EventValueSourceGroup::Enum::RESTRICTED 
+    && !allowedRestricted(source)) 
+  {
+    return HandledWebCommand_result::Unknown_or_restricted_command;
+  }
 
   if (command_e == ESPEasy_cmd_e::NotMatched) {
     // For sure not an internal command, try plugin or remote config
