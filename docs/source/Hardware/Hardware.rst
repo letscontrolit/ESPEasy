@@ -149,16 +149,13 @@ Available options:
 * **40 mA**: ``GPIO_DRIVE_CAP_3`` (strongest)
 
 The drive strength is applied at boot, regardless of the selected pin mode.
-Thus it also applies to pins that are later configured as output by a plugin, as long as nothing resets the pin (e.g. ``gpio_reset_pin()``) afterwards.
+Thus it also applies to pins that are later used as output by a plugin or a peripheral driver. Only an explicit change (e.g. the ``GPIODrive`` command) or a chip reset changes it.
 A changed drive strength is applied after a reboot. To change it at runtime (not stored), use the ``GPIODrive`` command.
 
 .. warning::
   The mA values are *nominal* values as listed by Espressif. The actual current a pin can source or sink is lower and depends on the supply voltage and the load.
   For example, when sinking current, the maximum is around 28 mA, even with the strongest setting.
   Never rely on a GPIO pin to directly drive loads beyond the absolute maximum ratings in the datasheet of your ESP32 chip.
-
-.. note::
-  Pins used by the Ethernet interface (including the RMII clock pin) are managed by the Ethernet driver and can not be configured here.
 
 .. note::
   The drive strength is stored together with the boot state of a pin. When downgrading to a build without this feature, pins with a non-default drive strength will be treated as having the *Default* boot state, and the pin mode selector may show no selection. Re-saving the Hardware page with the older build will fix this.
