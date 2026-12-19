@@ -38,6 +38,12 @@
 
 // FIXME TD-er: Move this PinBootState to DataTypes folder
 
+// PinBootState is stored in the lower 4 bits of the per-pin settings byte.
+// Bits 4..6 are used for the drive strength on ESP32 (0 = default, 1..4 = GPIO_DRIVE_CAP_0..3)
+#define PIN_BOOT_STATE_MASK       0x0F
+#define PIN_DRIVE_STRENGTH_SHIFT  4
+#define PIN_DRIVE_STRENGTH_MASK   0x07
+
 // State is stored, so don't change order
 enum class PinBootState {
   Default_state  = 0,
@@ -376,11 +382,23 @@ private:
     , int8_t& index_high
     #endif
     ) const;
-  
+
+  // Pointer to the stored byte for this pin, or nullptr when not stored.
+  // Byte layout: bits 0..3: PinBootState, bits 4..6: drive strength (ESP32 only), bit 7: unused (keep 0)
+  const int8_t * getPinBootStateStorage(int8_t gpio_pin) const;
+  int8_t *       getPinBootStateStorage(int8_t gpio_pin);
+
 public:
 
   PinBootState getPinBootState(int8_t gpio_pin) const;
   void setPinBootState(int8_t gpio_pin, PinBootState state);
+
+#ifdef ESP32
+  // Drive strength for output-capable pins
+  // 0 = leave at default, 1..4 = GPIO_DRIVE_CAP_0 ... GPIO_DRIVE_CAP_3
+  uint8_t getPinDriveStrength(int8_t gpio_pin) const;
+  void setPinDriveStrength(int8_t gpio_pin, uint8_t level);
+#endif // ifdef ESP32
 
 #if FEATURE_SPI
   bool getSPI_pinsForTask(taskIndex_t TaskIndex,

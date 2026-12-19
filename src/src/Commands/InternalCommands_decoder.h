@@ -60,6 +60,9 @@ enum class ESPEasy_cmd_e : uint8_t {
 
   gateway,
   gpio,
+#ifdef ESP32
+  gpiodrive,
+#endif // ifdef ESP32
   gpiotoggle,
 #if FEATURE_WIFI
   hiddenssid,

@@ -37,6 +37,26 @@ bool isSerialConsolePin(int gpio);
 
 #ifdef ESP32
 
+// Drive strength levels as stored in settings:
+// 0 = default (leave as is), 1..4 = GPIO_DRIVE_CAP_0 ... GPIO_DRIVE_CAP_3
+// Nominal: 1 = ~5 mA, 2 = ~10 mA, 3 = ~20 mA (chip default), 4 = ~40 mA
+#define GPIO_DRIVE_STRENGTH_NR_OPTIONS  5
+
+// Return true when the drive strength of this pin may be changed.
+// Not for input-only pins, nor for pins connected to flash or PSRAM.
+bool isGpioDriveStrengthSupported(int gpio);
+
+// Return the display name for a drive strength level (0..4)
+const __FlashStringHelper* getGpioDriveStrengthName(uint8_t level);
+
+// Apply drive strength level (1..4) to an output-capable pin.
+// Level 0 does nothing (keeps current setting)
+// Return false when the pin does not support output or setting failed.
+bool applyGpioDriveStrength(int gpio, uint8_t level);
+
+// Get the current drive strength level (1..4) of a pin, 0 on error.
+uint8_t getGpioDriveStrength(int gpio);
+
 // Get ADC related info for a given GPIO pin
 // @param gpio_pin   GPIO pin number
 // @param adc        Number of ADC unit (0 == Hall effect)

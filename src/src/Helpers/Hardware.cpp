@@ -146,6 +146,12 @@ void hardwareInit()
             pinMode(gpio, INPUT);
             break;
         }
+        #ifdef ESP32
+
+        // Must be applied after gpio_reset_pin() / pinMode() as a reset restores the default drive strength.
+        // Applied regardless of boot state, so pins later set as output by a plugin also use it.
+        applyGpioDriveStrength(gpio, Settings.getPinDriveStrength(gpio));
+        #endif // ifdef ESP32
       }
     }
   }

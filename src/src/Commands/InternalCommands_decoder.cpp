@@ -85,6 +85,9 @@ const char Internal_commands_fghij[] PROGMEM =
   "factoryreset|"
   "gateway|"
   "gpio|"
+#ifdef ESP32
+  "gpiodrive|"
+#endif // ifdef ESP32
   "gpiotoggle|"
 #if FEATURE_WIFI
   "hiddenssid|"

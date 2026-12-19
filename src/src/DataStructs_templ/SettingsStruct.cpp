@@ -934,59 +934,81 @@ bool SettingsStruct_tmpl<N_TASKS>::getPinBootStateIndex(
 }
 
 template<uint32_t N_TASKS>
-PinBootState SettingsStruct_tmpl<N_TASKS>::getPinBootState(int8_t gpio_pin) const {
-  if (gpio_pin < 0) return PinBootState::Default_state;
-# ifdef ESP8266
+const int8_t * SettingsStruct_tmpl<N_TASKS>::getPinBootStateStorage(int8_t gpio_pin) const {
+  if (gpio_pin < 0) { return nullptr; }
   int8_t index_low{};
-
-  if (getPinBootStateIndex(gpio_pin, index_low)) {
-    return static_cast<PinBootState>(PinBootStates[index_low]);
-  }
-
-# endif // ifdef ESP8266
 # ifdef ESP32
-  int8_t index_low{};
   int8_t index_high{};
 
   if (getPinBootStateIndex(gpio_pin, index_low, index_high)) {
     if (index_low >= 0) {
-      return static_cast<PinBootState>(PinBootStates[index_low]);
+      return &PinBootStates[index_low];
     }
 
     if (index_high >= 0) {
-      return static_cast<PinBootState>(PinBootStates_ESP32[index_high]);
+      return &PinBootStates_ESP32[index_high];
     }
   }
+# else // ifdef ESP32
+
+  if (getPinBootStateIndex(gpio_pin, index_low) && (index_low >= 0)) {
+    return &PinBootStates[index_low];
+  }
 # endif // ifdef ESP32
-  return PinBootState::Default_state;
+  return nullptr;
+}
+
+template<uint32_t N_TASKS>
+int8_t * SettingsStruct_tmpl<N_TASKS>::getPinBootStateStorage(int8_t gpio_pin) {
+  return const_cast<int8_t *>(
+    static_cast<const SettingsStruct_tmpl<N_TASKS> *>(this)->getPinBootStateStorage(gpio_pin));
+}
+
+template<uint32_t N_TASKS>
+PinBootState SettingsStruct_tmpl<N_TASKS>::getPinBootState(int8_t gpio_pin) const {
+  const int8_t *storage = getPinBootStateStorage(gpio_pin);
+
+  if (storage == nullptr) { return PinBootState::Default_state; }
+
+  // Upper bits may hold other per-pin settings (e.g. drive strength on ESP32)
+  return static_cast<PinBootState>(*storage & PIN_BOOT_STATE_MASK);
 }
 
 template<uint32_t N_TASKS>
 void SettingsStruct_tmpl<N_TASKS>::setPinBootState(int8_t gpio_pin, PinBootState state) {
-  if (gpio_pin < 0) return;
-# ifdef ESP8266
-  int8_t index_low{};
+  int8_t *storage = getPinBootStateStorage(gpio_pin);
 
-  if (getPinBootStateIndex(gpio_pin, index_low)) {
-    PinBootStates[index_low] = static_cast<int8_t>(state);
-  }
-# endif // ifdef ESP8266
+  if (storage == nullptr) { return; }
+  *storage = static_cast<int8_t>((*storage & ~PIN_BOOT_STATE_MASK) |
+                                 (static_cast<int8_t>(state) & PIN_BOOT_STATE_MASK));
+}
 
 # ifdef ESP32
-  int8_t index_low{};
-  int8_t index_high{};
+template<uint32_t N_TASKS>
+uint8_t SettingsStruct_tmpl<N_TASKS>::getPinDriveStrength(int8_t gpio_pin) const {
+  const int8_t *storage = getPinBootStateStorage(gpio_pin);
 
-  if (getPinBootStateIndex(gpio_pin, index_low, index_high)) {
-    if (index_low >= 0) {
-      PinBootStates[index_low] = static_cast<int8_t>(state);
-    }
+  if (storage == nullptr) { return 0; }
+  const uint8_t level = (static_cast<uint8_t>(*storage) >> PIN_DRIVE_STRENGTH_SHIFT) & PIN_DRIVE_STRENGTH_MASK;
 
-    if (index_high >= 0) {
-      PinBootStates_ESP32[index_high] = static_cast<int8_t>(state);
-    }
-  }
-# endif // ifdef ESP32
+  return (level > 4) ? 0 : level;
 }
+
+template<uint32_t N_TASKS>
+void SettingsStruct_tmpl<N_TASKS>::setPinDriveStrength(int8_t gpio_pin, uint8_t level) {
+  int8_t *storage = getPinBootStateStorage(gpio_pin);
+
+  if (storage == nullptr) { return; }
+
+  if (level > 4) { level = 0; }
+  uint8_t value = static_cast<uint8_t>(*storage);
+
+  value &= ~(PIN_DRIVE_STRENGTH_MASK << PIN_DRIVE_STRENGTH_SHIFT);
+  value |= (level & PIN_DRIVE_STRENGTH_MASK) << PIN_DRIVE_STRENGTH_SHIFT;
+  *storage = static_cast<int8_t>(value);
+}
+
+# endif // ifdef ESP32
 
 #if FEATURE_SPI
 template<uint32_t N_TASKS>
