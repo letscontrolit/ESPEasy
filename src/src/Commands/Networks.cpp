@@ -115,13 +115,12 @@ String Command_ETH_DNS (command_case_data& data)
   return Command_GetORSetIP(data, F("ETH_DNS:"),  Settings.ETH_DNS,ETH.dnsIP(),1);
 }
 
-String Command_ETH_Wifi_Mode (struct EventStruct *event, const char* Line)
+String Command_ETH_Wifi_Mode (command_case_data& data)
 {
   const ESPEasy::net::NetworkMedium_t orig_medium = Settings.NetworkMedium;
-  const String result = Command_GetORSetETH(event, 
+  const String result = Command_GetORSetETH(data, 
                              F("NetworkMedium:"), 
                              toString(active_network_medium),
-                             Line, 
                              reinterpret_cast<uint8_t*>(&Settings.NetworkMedium), 
                              1);
   if (orig_medium != Settings.NetworkMedium) {

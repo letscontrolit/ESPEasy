@@ -27,7 +27,7 @@ String Command_ETH_IP (command_case_data& data);
 String Command_ETH_Gateway (command_case_data& data);
 String Command_ETH_Subnet (command_case_data& data);
 String Command_ETH_DNS (command_case_data& data);
-String Command_ETH_Wifi_Mode (struct EventStruct *event, const char* Line);
+String Command_ETH_Wifi_Mode (command_case_data& data);
 String Command_ETH_Disconnect (struct EventStruct *event, const char* Line);
 #endif
 #if FEATURE_STORE_NETWORK_INTERFACE_SETTINGS

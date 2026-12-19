@@ -14,8 +14,7 @@ String                     Command_Wifi_SSID(command_case_data& data);
 String                     Command_Wifi_Key(command_case_data& data);
 String                     Command_Wifi_SSID2(command_case_data& data);
 String                     Command_Wifi_Key2(command_case_data& data);
-String                     Command_Wifi_HiddenSSID(struct EventStruct *event,
-                                                   const char         *Line);
+String                     Command_Wifi_HiddenSSID(command_case_data& data);
 const __FlashStringHelper* Command_Wifi_Scan(struct EventStruct *event,
                                              const char         *Line);
 const __FlashStringHelper* Command_Wifi_Connect(struct EventStruct *event,

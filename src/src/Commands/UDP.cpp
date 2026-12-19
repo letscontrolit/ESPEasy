@@ -1,7 +1,5 @@
 #include "../Commands/UPD.h"
 
-
-#include "../Commands/Common.h"
 #include "../../ESPEasy/net/ESPEasyNetwork.h"
 #include "../Globals/Settings.h"
 #include "../Helpers/Misc.h"
@@ -9,10 +7,9 @@
 #include "../Helpers/StringConverter.h"
 #include "../Helpers/StringParser.h"
 
-String Command_UDP_Port(struct EventStruct *event, const char *Line)
+String Command_UDP_Port(command_case_data& data)
 {
-  return Command_GetORSetUInt32_t(event, F("UDPPort:"),
-                                  Line,
+  return Command_GetORSetUInt32_t(data, F("UDPPort:"),
                                   &Settings.UDPPort,
                                   1);
 }

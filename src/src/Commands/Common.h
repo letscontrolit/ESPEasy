@@ -74,37 +74,29 @@ String Command_GetORSetString(command_case_data& data,
                               int                 arg);
 
 
-String Command_GetORSetBool(struct EventStruct *event,
+String Command_GetORSetBool(command_case_data& data,
                             const __FlashStringHelper * targetDescription,
-                            const char         *Line,
                             bool               *value,
-                            int                 arg,
-                            bool                sensitiveInfo = false);
+                            int                 arg);
 
 #if FEATURE_ETHERNET
-String Command_GetORSetETH(struct EventStruct *event,
+String Command_GetORSetETH(command_case_data& data,
                             const __FlashStringHelper * targetDescription,
                             const __FlashStringHelper * valueToString,
-                            const char         *Line,
                             uint8_t            *value,
-                            int                 arg,
-                            bool                sensitiveInfo = false);
+                            int                 arg);
 #endif
 
-String Command_GetORSetUInt32_t(struct EventStruct *event,
+String Command_GetORSetUInt32_t(command_case_data& data,
                                 const __FlashStringHelper * targetDescription,
-                                const char         *Line,
                                 uint32_t           *value,
-                                int                 arg,
-                                bool                sensitiveInfo = false);
+                                int                 arg);
 
-String Command_GetORSetFloatMinMax(struct EventStruct *event,
+String Command_GetORSetFloatMinMax(command_case_data& data,
                                    const __FlashStringHelper * targetDescription,
-                                   const char         *Line,
                                    float              *value,
                                    int                 arg,
                                    float               _min,
-                                   float               _max,
-                                   bool                sensitiveInfo = false);
+                                   float               _max);
 
 #endif // COMMAND_COMMON_H

@@ -66,7 +66,7 @@ bool EventValueSource::isExternalSource(EventValueSource::Enum eventSource)
     case EventValueSource::Enum::VALUE_SOURCE_SYSTEM:
     case EventValueSource::Enum::VALUE_SOURCE_RULES:
     case EventValueSource::Enum::VALUE_SOURCE_RULES_RESTRICTED:
-    break;
+      break;
 
     case EventValueSource::Enum::VALUE_SOURCE_SERIAL:
     case EventValueSource::Enum::VALUE_SOURCE_UDP:
@@ -74,6 +74,6 @@ bool EventValueSource::isExternalSource(EventValueSource::Enum eventSource)
     case EventValueSource::Enum::VALUE_SOURCE_HTTP:
     case EventValueSource::Enum::VALUE_SOURCE_MQTT:
       return true;
-}
-      return false;
+  }
+  return false;
 }

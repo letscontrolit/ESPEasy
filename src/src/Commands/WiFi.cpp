@@ -57,13 +57,13 @@ String Command_Wifi_Key2(command_case_data& data)
                                 1);
 }
 
-String Command_Wifi_HiddenSSID(struct EventStruct *event, const char *Line)
+String Command_Wifi_HiddenSSID(command_case_data& data)
 {
   bool   includeHiddenSSID = Settings.IncludeHiddenSSID();
-  String result            = Command_GetORSetBool(event, F("Include Hidden SSID:"),
-                                                  Line,
-                                                  (bool *)&includeHiddenSSID,
-                                                  1);
+  String result            = Command_GetORSetBool(
+    data, F("Include Hidden SSID:"),
+    (bool *)&includeHiddenSSID,
+    1);
 
   if (Settings.IncludeHiddenSSID() != includeHiddenSSID) { // Update if changed
     Settings.IncludeHiddenSSID(includeHiddenSSID);

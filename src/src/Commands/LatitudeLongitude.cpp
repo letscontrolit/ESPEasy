@@ -2,12 +2,10 @@
 #include "../Commands/LatitudeLongitude.h"
 #include "../Globals/Settings.h"
 
-String Command_Latitude(struct EventStruct *event,
-                        const char         *Line) {
-  return Command_GetORSetFloatMinMax(event, F("Latitude:"), Line, &Settings.Latitude, 1, -90.0001f, 90.0001f, true);
+String Command_Latitude(command_case_data& data) {
+  return Command_GetORSetFloatMinMax(data, F("Latitude:"), &Settings.Latitude, 1, -90.0001f, 90.0001f);
 }
 
-String Command_Longitude(struct EventStruct *event,
-                         const char         *Line) {
-  return Command_GetORSetFloatMinMax(event, F("Longitude:"), Line, &Settings.Longitude, 1, -180.0001f, 180.0001f, true);
+String Command_Longitude(command_case_data& data) {
+  return Command_GetORSetFloatMinMax(data, F("Longitude:"), &Settings.Longitude, 1, -180.0001f, 180.0001f);
 }

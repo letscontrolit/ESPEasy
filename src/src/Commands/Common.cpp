@@ -28,6 +28,7 @@ bool allowedRestricted(EventValueSource::Enum eventSource)
   switch (eventSource)
   {
     case EventValueSource::Enum::VALUE_SOURCE_SERIAL:
+      break;
     case EventValueSource::Enum::VALUE_SOURCE_MQTT:
     case EventValueSource::Enum::VALUE_SOURCE_RULES_RESTRICTED:
     case EventValueSource::Enum::VALUE_SOURCE_UDP:
@@ -219,7 +220,7 @@ String Command_GetORSetString(command_case_data& data,
 }
 
 
-String Command_GetORSetBool(struct EventStruct *event,
+static String Command_GetORSetBool(struct EventStruct *event,
                             const __FlashStringHelper * targetDescription,
                             const char         *Line,
                             bool               *value,
@@ -253,8 +254,23 @@ String Command_GetORSetBool(struct EventStruct *event,
   return return_result(event, concat(targetDescription, boolToString(*value)));
 }
 
+String Command_GetORSetBool(command_case_data& data,
+                            const __FlashStringHelper * targetDescription,
+                            bool               *value,
+                            int                 arg)
+{
+  return Command_GetORSetBool(
+    data.event,
+    targetDescription,
+    data.line.c_str(),
+    value,
+    arg,
+    getEventValueSourceGroup(data.cmd_e) == EventValueSourceGroup::Enum::RESTRICTED);
+}
+
+
 #if FEATURE_ETHERNET
-String Command_GetORSetETH(struct EventStruct *event,
+static String Command_GetORSetETH(struct EventStruct *event,
                             const __FlashStringHelper * targetDescription,
                             const __FlashStringHelper * valueToString,
                             const char         *Line,
@@ -303,9 +319,26 @@ String Command_GetORSetETH(struct EventStruct *event,
   }
   return return_result(event, result);
 }
+
+String Command_GetORSetETH(command_case_data& data,
+                            const __FlashStringHelper * targetDescription,
+                            const __FlashStringHelper * valueToString,
+                            uint8_t            *value,
+                            int                 arg)
+{
+  return Command_GetORSetETH(
+    data.event,
+    targetDescription,
+    valueToString,
+    data.line.c_str(),
+    value,
+    arg,
+    getEventValueSourceGroup(data.cmd_e) == EventValueSourceGroup::Enum::RESTRICTED);
+}
+
 #endif
 
-String Command_GetORSetUInt32_t(struct EventStruct *event,
+static String Command_GetORSetUInt32_t(struct EventStruct *event,
                             const __FlashStringHelper * targetDescription,
                             const char         *Line,
                             uint32_t           *value,
@@ -334,7 +367,22 @@ String Command_GetORSetUInt32_t(struct EventStruct *event,
   return return_result(event, result);
 }
 
-String Command_GetORSetFloatMinMax(struct EventStruct        *event,
+
+String Command_GetORSetUInt32_t(command_case_data& data,
+                                const __FlashStringHelper * targetDescription,
+                                uint32_t           *value,
+                                int                 arg)
+{
+  return Command_GetORSetUInt32_t(
+    data.event,
+    targetDescription,
+    data.line.c_str(),
+    value,
+    arg,
+    getEventValueSourceGroup(data.cmd_e) == EventValueSourceGroup::Enum::RESTRICTED);
+}
+
+static String Command_GetORSetFloatMinMax(struct EventStruct        *event,
                                    const __FlashStringHelper *targetDescription,
                                    const char                *Line,
                                    float                     *value,
@@ -363,4 +411,22 @@ String Command_GetORSetFloatMinMax(struct EventStruct        *event,
   }
 
   return return_result(event, concat(targetDescription, toString(*value)));
+}
+
+String Command_GetORSetFloatMinMax(command_case_data& data,
+                                   const __FlashStringHelper * targetDescription,
+                                   float              *value,
+                                   int                 arg,
+                                   float               _min,
+                                   float               _max)
+{
+  return Command_GetORSetFloatMinMax(
+    data.event,
+    targetDescription,
+    data.line.c_str(),
+    value,
+    arg,
+    _min,
+    _max,
+    getEventValueSourceGroup(data.cmd_e) == EventValueSourceGroup::Enum::RESTRICTED);
 }
