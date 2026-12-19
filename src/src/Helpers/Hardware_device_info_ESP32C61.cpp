@@ -13,47 +13,20 @@
 
 
 bool isFlashInterfacePin_ESPEasy(int gpio) {
-  // FIXME TD-er: Must know whether we have internal or external flash
-
-  // For chip variants with an in-package flash, this pin can not be used.
-
-  // FIXME TD-er: No idea where these pins come from. Disabled for now.
-  // See: https://github.com/letscontrolit/ESPEasy/issues/5220
-
-  /*
-     if ((gpio == 10) || (gpio == 11)) {
-     return true;
-     }
-   */
-
-  // For chip variants without an in-package flash, this pin can not be used.
-  //  if (gpio == 14)
-  //    return true;
-
-  // GPIO-27: Flash voltage selector
-  // GPIO-24 ... 30: Connected to internal flash (might be available when using external flash???)
-
-  switch (gpio) {
-#if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(5, 4, 0)
-    case SPI_IOMUX_PIN_NUM_CS:
-    case SPI_IOMUX_PIN_NUM_CLK:
-    case SPI_IOMUX_PIN_NUM_MOSI:
-    case SPI_IOMUX_PIN_NUM_MISO:
-    case SPI_IOMUX_PIN_NUM_WP:
-    case SPI_IOMUX_PIN_NUM_HD:
-#else
-    case MSPI_IOMUX_PIN_NUM_HD:
-    case MSPI_IOMUX_PIN_NUM_WP:
-    case MSPI_IOMUX_PIN_NUM_CS0:
-    case MSPI_IOMUX_PIN_NUM_CLK:
-    case MSPI_IOMUX_PIN_NUM_MOSI:
-    case MSPI_IOMUX_PIN_NUM_MISO:
-#endif
-      return true;
-  }
-  return false;
-
-  //  return (gpio) >= 24 && (gpio) <= 30 && gpio != 27;
+  // See:
+  // - https://documentation.espressif.com/esp32-c61_datasheet_en.pdf
+  //
+  // GPIO-14 ... 21: SPI0/1 flash and PSRAM interface (in-package or external)
+  //   GPIO-14: SPICS1   PSRAM chip select 1    (see isPSRAMInterfacePin)
+  //   GPIO-15: SPICS0   Flash chip select 0
+  //   GPIO-16: SPIQ     Flash/PSRAM data I/O 1 (MISO)
+  //   GPIO-17: SPIWP    Flash/PSRAM data I/O 2 (write protect)
+  //   GPIO-18: VDD_SPI  Flash/PSRAM power supply
+  //   GPIO-19: SPIHD    Flash/PSRAM data I/O 3 (hold)
+  //   GPIO-20: SPICLK   Flash/PSRAM serial clock
+  //   GPIO-21: SPID     Flash/PSRAM data I/O 0 (MOSI)
+  // On variants with in-package flash these pins are bonded to the flash die and not exposed.
+  return (gpio >= 15) && (gpio <= 21);
 }
 
 bool flashVddPinCanBeUsedAsGPIO()
@@ -63,19 +36,47 @@ bool flashVddPinCanBeUsedAsGPIO()
 
 int32_t getEmbeddedFlashSize()
 {
-  return 8; // TODO TD-er: Must implement
-  // See: framework-arduinoespressif32\tools\esp32-arduino-libs\esp32c61\include\soc\esp32c61\include\soc\efuse_reg.h
+  // See: esp32c61 soc/efuse_reg.h and esptool targets/esp32c61.py
+  // FLASH_CAP: EFUSE_RD_MAC_SYS2_REG[15:13]
+  //   0: No embedded flash
+  //   1: 4 MB (ESP32-C61F4)
+  //   2: 8 MB (ESP32-C61F8)
+  const uint32_t flash_cap = REG_GET_FIELD(EFUSE_RD_MAC_SYS2_REG, EFUSE_FLASH_CAP);
+
+  switch (flash_cap) {
+    case 0: return 0;
+    case 1: return 4;
+    case 2: return 8;
+  }
+
+  // Unknown value, thus mark as negative value
+  return -1 * static_cast<int32_t>(flash_cap);
 }
 
 int32_t getEmbeddedPSRAMSize()
 {
-  // Doesn't have PSRAM
-  return 0;
+  // See: esp32c61 soc/efuse_reg.h and esptool targets/esp32c61.py
+  // PSRAM_CAP: EFUSE_RD_MAC_SYS2_REG[21:19]
+  //   0: No embedded PSRAM
+  //   1: 2 MB (ESP32-C61..R2, e.g. ESP32-C61HR2)
+  //   2: 8 MB (ESP32-C61..R8)
+  const uint32_t psram_cap = REG_GET_FIELD(EFUSE_RD_MAC_SYS2_REG, EFUSE_PSRAM_CAP);
+
+  switch (psram_cap) {
+    case 0: return 0;
+    case 1: return 2;
+    case 2: return 8;
+  }
+
+  // Unknown value, thus mark as negative value
+  return -1 * static_cast<int32_t>(psram_cap);
 }
 
 # ifndef isPSRAMInterfacePin
 bool isPSRAMInterfacePin(int gpio) {
-  return false;
+  // GPIO-14: SPICS1, chip select for PSRAM (e.g. ESP32-C61HR2)
+  // The other PSRAM pins (GPIO-16 ... 21) are shared with the flash, see isFlashInterfacePin_ESPEasy
+  return (gpio == 14) && FoundPSRAM();
 }
 
 # endif // ifndef isPSRAMInterfacePin

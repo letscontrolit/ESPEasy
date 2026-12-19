@@ -87,7 +87,7 @@ static_assert(false, "Implement processor architecture");
 # elif CONFIG_IDF_TARGET_ESP32C6
 #  define SOC_RX0 17
 # elif CONFIG_IDF_TARGET_ESP32C61
-#  define SOC_RX0 17
+#  define SOC_RX0 10
 # elif CONFIG_IDF_TARGET_ESP32C5
 #  define SOC_RX0 12
 # elif CONFIG_IDF_TARGET_ESP32C3
@@ -107,7 +107,7 @@ static_assert(false, "Implement processor architecture");
 # elif CONFIG_IDF_TARGET_ESP32C6
 #  define SOC_TX0 16
 # elif CONFIG_IDF_TARGET_ESP32C61
-#  define SOC_TX0 16
+#  define SOC_TX0 11
 # elif CONFIG_IDF_TARGET_ESP32C5
 #  define SOC_TX0 11
 # elif CONFIG_IDF_TARGET_ESP32C3
@@ -131,7 +131,7 @@ static_assert(false, "Implement processor architecture");
 #define PIN_USB_D_MIN  12
 #endif
 #ifdef ESP32C61
-#define PIN_USB_D_MIN  12  // TODO TD-er: Check
+#define PIN_USB_D_MIN  12
 #endif
 #ifdef ESP32C5
 #define PIN_USB_D_MIN  13
@@ -153,7 +153,7 @@ static_assert(false, "Implement processor architecture");
 #define PIN_USB_D_PLUS 13
 #endif
 #ifdef ESP32C61
-#define PIN_USB_D_PLUS 13  // TODO TD-er: Check
+#define PIN_USB_D_PLUS 13
 #endif
 #ifdef ESP32C5
 #define PIN_USB_D_PLUS 14
