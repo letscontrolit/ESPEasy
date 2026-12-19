@@ -14,6 +14,15 @@
 #include "../WebServer/AccessControl.h"
 #include "../WebServer/ESPEasy_WebServer.h"
 
+command_case_data::command_case_data(const char *cmd, struct EventStruct *event, const char *line) :
+  cmd(cmd), event(event), line(line), retval(false)
+{
+  cmd_lc = cmd;
+  cmd_lc.toLowerCase();
+  cmd_e = match_ESPEasy_internal_command(cmd_lc);
+}
+
+
 bool allowedRestricted(EventValueSource::Enum eventSource)
 {
   switch (eventSource)
@@ -26,7 +35,7 @@ bool allowedRestricted(EventValueSource::Enum eventSource)
       return !SecuritySettings.hasAdminPassword();
     case EventValueSource::Enum::VALUE_SOURCE_HTTP:
     case EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND:
-      return isLoggedIn();
+      return isLoggedIn(false);
     case EventValueSource::Enum::VALUE_SOURCE_RULES:
     case EventValueSource::Enum::VALUE_SOURCE_NR_VALUES:
     case EventValueSource::Enum::VALUE_SOURCE_SYSTEM:
@@ -107,7 +116,7 @@ const __FlashStringHelper * return_see_serial(struct EventStruct *event)
 }
 
 
-String Command_GetORSetIP(struct EventStruct *event,
+static String Command_GetORSetIP(struct EventStruct *event,
                           const __FlashStringHelper * targetDescription,
                           const char         *Line,
                           uint8_t               *IP,
@@ -142,14 +151,30 @@ String Command_GetORSetIP(struct EventStruct *event,
   return return_result(event, result);
 }
 
-String Command_GetORSetString(struct EventStruct *event,
-                              const __FlashStringHelper * targetDescription,
-                              const char         *Line,
-                              char               *target,
-                              size_t              len,
-                              int                 arg,
-                              bool                sensitiveInfo
-                              )
+String Command_GetORSetIP(command_case_data& data,
+                          const __FlashStringHelper * targetDescription,
+                          uint8_t               *IP,
+                          const IPAddress&    dhcpIP,
+                          int                 arg)
+{
+  return Command_GetORSetIP(
+    data.event,
+    targetDescription,
+    data.line.c_str(),
+    IP,
+    dhcpIP,
+    arg,
+    getEventValueSourceGroup(data.cmd_e) == EventValueSourceGroup::Enum::RESTRICTED);
+}
+
+static String Command_GetORSetString(
+  struct EventStruct *event,
+  const __FlashStringHelper * targetDescription,
+  const char         *Line,
+  char               *target,
+  size_t              len,
+  int                 arg,
+  bool                sensitiveInfo)
 {
   {
     // Check if command is valid. Leave in separate scope to delete the TmpStr1
@@ -176,6 +201,23 @@ String Command_GetORSetString(struct EventStruct *event,
   result += target;
   return return_result(event, result);
 }
+
+String Command_GetORSetString(command_case_data& data,
+                              const __FlashStringHelper * targetDescription,
+                              char               *target,
+                              size_t              len,
+                              int                 arg)
+{
+  return Command_GetORSetString(
+    data.event,
+    targetDescription,
+    data.line.c_str(),
+    target,
+    len,
+    arg,
+    getEventValueSourceGroup(data.cmd_e) == EventValueSourceGroup::Enum::RESTRICTED);
+}
+
 
 String Command_GetORSetBool(struct EventStruct *event,
                             const __FlashStringHelper * targetDescription,

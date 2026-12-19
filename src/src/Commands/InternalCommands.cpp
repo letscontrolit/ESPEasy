@@ -143,13 +143,6 @@ static bool checkSourceFlags(EventValueSource::Enum source, EventValueSourceGrou
   return false;
 }
 
-command_case_data::command_case_data(const char *cmd, struct EventStruct *event, const char *line) :
-  cmd(cmd), event(event), line(line), retval(false)
-{
-  cmd_lc = cmd;
-  cmd_lc.toLowerCase();
-  cmd_e = match_ESPEasy_internal_command(cmd_lc);
-}
 
 InternalCommands::InternalCommands(const char *cmd, struct EventStruct *event, const char *line)
   : _data(cmd, event, line) {}
@@ -227,6 +220,41 @@ bool InternalCommands::do_command_case(command_function pFunc,
   }
   return false;
 }
+
+
+bool InternalCommands::do_command_case(command_function_data_fs pFunc,
+                                  int                 nrArguments)
+{
+  // The function itself may decide whether it is about sensitive info.
+  // So here we don't need to check event value source group
+  if (do_command_case_check(_data, nrArguments, EventValueSourceGroup::Enum::ALL)) {
+    // It has been handled, check if we need to execute it.
+    // FIXME TD-er: Must change command function signature to use const String&
+    START_TIMER;
+    _data.status = pFunc(_data);
+    STOP_TIMER(COMMAND_EXEC_INTERNAL);
+    return true;
+  }
+  return false;
+}
+
+bool InternalCommands::do_command_case(command_function_data pFunc,
+                                  int              nrArguments)
+{
+  // The function itself may decide whether it is about sensitive info.
+  // So here we don't need to check event value source group
+  if (do_command_case_check(_data, nrArguments, EventValueSourceGroup::Enum::ALL)) {
+    // It has been handled, check if we need to execute it.
+    // FIXME TD-er: Must change command function signature to use const String&
+    START_TIMER;
+    _data.status = pFunc(_data);
+    STOP_TIMER(COMMAND_EXEC_INTERNAL);
+    return true;
+  }
+  return false;
+}
+
+
 
 bool InternalCommands::executeInternalCommand()
 {
