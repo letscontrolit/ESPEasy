@@ -13,6 +13,7 @@
 #include "../DataStructs/DeviceStruct.h"
 
 #include "../Globals/Settings.h"
+#include "../DataTypes/PinBootState.h"
 
 #include "../Helpers/ESPEasy_Storage.h"
 #include "../Helpers/Hardware_GPIO.h"

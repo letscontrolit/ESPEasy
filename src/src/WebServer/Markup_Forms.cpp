@@ -6,6 +6,7 @@
 #include "../WebServer/HTML_wrappers.h"
 
 #include "../Globals/Settings.h"
+#include "../DataTypes/PinBootState.h"
 
 #include "../Helpers/Hardware_GPIO.h"
 #include "../Helpers/Hardware_device_info.h"
