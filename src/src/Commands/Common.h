@@ -31,9 +31,6 @@ struct command_case_data {
 };
 
 
-bool allowedRestricted(EventValueSource::Enum eventSource);
-bool allowedRestricted(struct EventStruct *event);
-
 // Simple function to return "Ok", to avoid flash string duplication in the firmware.
 const __FlashStringHelper * return_command_success_flashstr();
 const __FlashStringHelper * return_command_failed_flashstr();

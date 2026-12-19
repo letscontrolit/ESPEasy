@@ -1,7 +1,5 @@
 #include "../Commands/Settings.h"
 
-#include "../Commands/Common.h"
-
 #include "../CustomBuild/CompiletimeDefines.h"
 
 #include "../../ESPEasy/net/ESPEasyNetwork.h"
@@ -95,7 +93,7 @@ const __FlashStringHelper * Command_Settings_Print(struct EventStruct *event, co
 	serialPrint(F("  Build         : ")); serialPrintln(String(get_build_nr()) + '/' + getSystemBuildString());
 	serialPrint(F("  Name          : ")); serialPrintln(Settings.getName());
 	serialPrint(F("  Unit          : ")); serialPrintln(String(static_cast<int>(Settings.Unit)));
-	if (allowedRestricted(event)) {
+	if (EventValueSource::allowedRestricted(event)) {
 		serialPrint(F("  WifiSSID      : ")); serialPrintln(SecuritySettings.WifiSSID);
 		serialPrint(F("  WifiKey       : ")); serialPrintln(SecuritySettings.WifiKey);
 		serialPrint(F("  WifiSSID2     : ")); serialPrintln(SecuritySettings.WifiSSID2);

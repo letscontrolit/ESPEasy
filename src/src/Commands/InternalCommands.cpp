@@ -12,10 +12,10 @@
 #include "../Commands/Controller.h"
 #include "../Commands/Diagnostic.h"
 #if FEATURE_EEPROM_EXTERNAL
-#include "../Commands/EEPROMExternal.h"
+# include "../Commands/EEPROMExternal.h"
 #endif // if FEATURE_EEPROM_EXTERNAL
 #if FEATURE_RTC_SRAM_STORAGE
-#include "../Commands/RTCSRAMStorage.h"
+# include "../Commands/RTCSRAMStorage.h"
 #endif // if FEATURE_RTC_SRAM_STORAGE
 #include "../Commands/GPIO.h"
 #include "../Commands/HTTP.h"
@@ -23,7 +23,7 @@
 #include "../Commands/i2c.h"
 
 #if FEATURE_LAT_LONG_VAR_CMD
-#include "../Commands/LatitudeLongitude.h"
+# include "../Commands/LatitudeLongitude.h"
 #endif // if FEATURE_LAT_LONG_VAR_CMD
 
 #if FEATURE_MQTT
@@ -35,7 +35,7 @@
 # include "../Commands/Notifications.h"
 #endif // if FEATURE_NOTIFIER
 #if FEATURE_DALLAS_HELPER && FEATURE_COMMAND_OWSCAN
-#include "../Commands/OneWire.h"
+# include "../Commands/OneWire.h"
 #endif // if FEATURE_DALLAS_HELPER && FEATURE_COMMAND_OWSCAN
 #include "../Commands/Provisioning.h"
 #include "../Commands/RTC.h"
@@ -52,7 +52,7 @@
 #include "../Commands/UPD.h"
 #include "../Commands/wd.h"
 #if FEATURE_WIFI
-#include "../Commands/WiFi.h"
+# include "../Commands/WiFi.h"
 #endif
 
 #include "../DataStructs/TimingStats.h"
@@ -60,7 +60,6 @@
 #include "../ESPEasyCore/ESPEasy_Log.h"
 
 #include "../Helpers/StringConverter.h"
-
 
 static bool checkNrArguments(const char *cmd, const String& Line, int nrArguments) {
   if (nrArguments < 0) { return true; }
@@ -131,11 +130,12 @@ static bool checkNrArguments(const char *cmd, const String& Line, int nrArgument
 
 static bool checkSourceFlags(EventValueSource::Enum source, EventValueSourceGroup::Enum group) {
   if (group != EventValueSourceGroup::Enum::ALL) {
-    if (!allowedRestricted(source)) {
+    if (!EventValueSource::allowedRestricted(source)) {
       addLog(LOG_LEVEL_ERROR, return_command_failed_access_denied_flashstr());
       return false;
     }
   }
+
   if (EventValueSource::partOfGroup(source, group)) {
     return true;
   }
@@ -143,10 +143,8 @@ static bool checkSourceFlags(EventValueSource::Enum source, EventValueSourceGrou
   return false;
 }
 
-
 InternalCommands::InternalCommands(const char *cmd, struct EventStruct *event, const char *line)
   : _data(cmd, event, line) {}
-
 
 static bool do_command_case_check(command_case_data         & data,
                                   int                         nrArguments,
@@ -163,14 +161,15 @@ static bool do_command_case_check(command_case_data         & data,
   }
 
 #if FEATURE_COLORIZE_CONSOLE_LOGS
+
   if (EventValueSource::isExternalSource(data.event->Source)) {
-    addLog(LOG_LEVEL_NONE, 
-      strformat(
-        F("Cmd (%s) : %s"), 
-        FsP(EventValueSource::toString(data.event->Source)),
-        data.line.c_str()));
-  }  
-#endif
+    addLog(LOG_LEVEL_NONE,
+           strformat(
+             F("Cmd (%s) : %s"),
+             FsP(EventValueSource::toString(data.event->Source)),
+             data.line.c_str()));
+  }
+#endif // if FEATURE_COLORIZE_CONSOLE_LOGS
 
   // FIXME TD-er: Do not check nr arguments from MQTT source.
   // See https://github.com/letscontrolit/ESPEasy/issues/3344
@@ -191,14 +190,10 @@ static bool do_command_case_check(command_case_data         & data,
   return true;        // Command is handled
 }
 
-
 // Wrapper to reduce generated code by macro
-bool InternalCommands::do_command_case(command_function_fs pFunc,
-                                       int                 nrArguments)
+bool InternalCommands::do_command_case(command_function_fs pFunc, int nrArguments)
 {
   if (do_command_case_check(_data, nrArguments, getEventValueSourceGroup(_data.cmd_e))) {
-    // It has been handled, check if we need to execute it.
-    // FIXME TD-er: Must change command function signature to use const String&
     START_TIMER;
     _data.status = pFunc(_data.event, _data.line.c_str());
     STOP_TIMER(COMMAND_EXEC_INTERNAL);
@@ -207,12 +202,9 @@ bool InternalCommands::do_command_case(command_function_fs pFunc,
   return false;
 }
 
-bool InternalCommands::do_command_case(command_function pFunc,
-                                       int              nrArguments)
+bool InternalCommands::do_command_case(command_function pFunc, int nrArguments)
 {
   if (do_command_case_check(_data, nrArguments, getEventValueSourceGroup(_data.cmd_e))) {
-    // It has been handled, check if we need to execute it.
-    // FIXME TD-er: Must change command function signature to use const String&
     START_TIMER;
     _data.status = pFunc(_data.event, _data.line.c_str());
     STOP_TIMER(COMMAND_EXEC_INTERNAL);
@@ -221,15 +213,13 @@ bool InternalCommands::do_command_case(command_function pFunc,
   return false;
 }
 
-
-bool InternalCommands::do_command_case(command_function_data_fs pFunc,
-                                  int                 nrArguments)
+bool InternalCommands::do_command_case(command_function_data_fs pFunc, int nrArguments)
 {
-  // The function itself may decide whether it is about sensitive info.
-  // So here we don't need to check event value source group
-  if (do_command_case_check(_data, nrArguments, EventValueSourceGroup::Enum::ALL)) {
-    // It has been handled, check if we need to execute it.
-    // FIXME TD-er: Must change command function signature to use const String&
+
+  // Always check the source group before executing: the GetORSet helpers
+  // write the new value before their own access check, which only guards reading.
+  if (do_command_case_check(_data, nrArguments, getEventValueSourceGroup(_data.cmd_e))) { // It has been handled, check if we need to
+                                                                                          // execute it.
     START_TIMER;
     _data.status = pFunc(_data);
     STOP_TIMER(COMMAND_EXEC_INTERNAL);
@@ -238,14 +228,12 @@ bool InternalCommands::do_command_case(command_function_data_fs pFunc,
   return false;
 }
 
-bool InternalCommands::do_command_case(command_function_data pFunc,
-                                  int              nrArguments)
+bool InternalCommands::do_command_case(command_function_data pFunc, int nrArguments)
 {
-  // The function itself may decide whether it is about sensitive info.
-  // So here we don't need to check event value source group
-  if (do_command_case_check(_data, nrArguments, EventValueSourceGroup::Enum::ALL)) {
-    // It has been handled, check if we need to execute it.
-    // FIXME TD-er: Must change command function signature to use const String&
+  // Always check the source group before executing: the GetORSet helpers
+  // write the new value before their own access check, which only guards reading.
+  if (do_command_case_check(_data, nrArguments, getEventValueSourceGroup(_data.cmd_e))) { // It has been handled, check if we need to
+                                                                                          // execute it.
     START_TIMER;
     _data.status = pFunc(_data);
     STOP_TIMER(COMMAND_EXEC_INTERNAL);
@@ -253,8 +241,6 @@ bool InternalCommands::do_command_case(command_function_data pFunc,
   }
   return false;
 }
-
-
 
 bool InternalCommands::executeInternalCommand()
 {
@@ -262,7 +248,7 @@ bool InternalCommands::executeInternalCommand()
 
   // EventValueSourceGroup::Enum::ALL
   #define COMMAND_CASE(C, NARGS) \
-  do_command_case(&C, NARGS); break;
+          do_command_case(&C, NARGS); break;
 
   if (_data.cmd_e == ESPEasy_cmd_e::NotMatched) {
     return false;
@@ -273,7 +259,8 @@ bool InternalCommands::executeInternalCommand()
   // FIXME TD-er: Should we execute command when number of arguments is wrong?
 
   // FIXME TD-er: must determine nr arguments where NARGS is set to -1
-  switch (_data.cmd_e) {
+  switch (_data.cmd_e)
+  {
     case ESPEasy_cmd_e::accessinfo:                 COMMAND_CASE(Command_AccessInfo_Ls,       0); // Network Command
     case ESPEasy_cmd_e::asyncevent:                 COMMAND_CASE(Command_Rules_Async_Events, -1); // Rule.h
 #ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
@@ -285,8 +272,8 @@ bool InternalCommands::executeInternalCommand()
 #ifdef USES_C015
     case ESPEasy_cmd_e::blynkset:                   COMMAND_CASE(Command_Blynk_Set, -1);
 #endif // ifdef USES_C015
-    case ESPEasy_cmd_e::build:                      COMMAND_CASE(Command_Settings_Build, 1);      // Settings.h
-    case ESPEasy_cmd_e::clearaccessblock:           COMMAND_CASE(Command_AccessInfo_Clear,   0);  // Network Command
+    case ESPEasy_cmd_e::build:                      COMMAND_CASE(Command_Settings_Build, 1);               // Settings.h
+    case ESPEasy_cmd_e::clearaccessblock:           COMMAND_CASE(Command_AccessInfo_Clear,   0);           // Network Command
     case ESPEasy_cmd_e::clearpassword:              COMMAND_CASE(Command_Settings_Password_Clear, 1);      // Settings.h
     case ESPEasy_cmd_e::clearrtcram:                COMMAND_CASE(Command_RTC_Clear,          0);           // RTC.h
 #ifdef ESP8266
@@ -334,7 +321,7 @@ bool InternalCommands::executeInternalCommand()
     case ESPEasy_cmd_e::inc:                        COMMAND_CASE(Command_Rules_Inc,   -1);                 // Rules.h
     case ESPEasy_cmd_e::ip:                         COMMAND_CASE(Command_IP,           1);                 // Network Command
 #if FEATURE_USE_IPV6
-    case ESPEasy_cmd_e::ip6:                        COMMAND_CASE(Command_show_all_IP6,           0);                 // Network Command
+    case ESPEasy_cmd_e::ip6:                        COMMAND_CASE(Command_show_all_IP6,           0);       // Network Command
 #endif
 #ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
     case ESPEasy_cmd_e::jsonportstatus:             COMMAND_CASE(Command_JSONPortStatus, -1);              // Diagnostic.h
@@ -385,144 +372,144 @@ bool InternalCommands::executeInternalCommand()
 #if FEATURE_STORE_NETWORK_INTERFACE_SETTINGS
     case ESPEasy_cmd_e::networkexportconfig:        COMMAND_CASE(Command_Network_ExportConfig,  1);        // Networks.h
     case ESPEasy_cmd_e::networkimportconfig:        COMMAND_CASE(Command_Network_ImportConfig,  2);        // Networks.h
-#endif
+#endif // if FEATURE_STORE_NETWORK_INTERFACE_SETTINGS
 
 
-    case ESPEasy_cmd_e::nosleep:                    COMMAND_CASE(Command_System_NoSleep,       1);         // System.h
+    case ESPEasy_cmd_e::nosleep:                    COMMAND_CASE(Command_System_NoSleep,       1);  // System.h
 #if FEATURE_NOTIFIER
-    case ESPEasy_cmd_e::notify:                     COMMAND_CASE(Command_Notifications_Notify, -1);        // Notifications.h
+    case ESPEasy_cmd_e::notify:                     COMMAND_CASE(Command_Notifications_Notify, -1); // Notifications.h
 #endif // if FEATURE_NOTIFIER
-    case ESPEasy_cmd_e::ntphost:                    COMMAND_CASE(Command_NTPHost,              1);         // Time.h
+    case ESPEasy_cmd_e::ntphost:                    COMMAND_CASE(Command_NTPHost,              1);  // Time.h
 #if FEATURE_DALLAS_HELPER && FEATURE_COMMAND_OWSCAN
-    case ESPEasy_cmd_e::owscan:                     COMMAND_CASE(Command_OneWire_Owscan,       -1);         // OneWire.h
+    case ESPEasy_cmd_e::owscan:                     COMMAND_CASE(Command_OneWire_Owscan,       -1); // OneWire.h
 #endif // if FEATURE_DALLAS_HELPER && FEATURE_COMMAND_OWSCAN
 #ifdef USES_P019
-    case ESPEasy_cmd_e::pcfgpio:                    COMMAND_CASE(Command_GPIO,                 2);         // Gpio.h
-    case ESPEasy_cmd_e::pcfgpiorange:               COMMAND_CASE(Command_GPIO_PcfGPIORange,   -1);         // Gpio.h
-    case ESPEasy_cmd_e::pcfgpiopattern:             COMMAND_CASE(Command_GPIO_PcfGPIOPattern, -1);         // Gpio.h
-    case ESPEasy_cmd_e::pcfgpiotoggle:              COMMAND_CASE(Command_GPIO_Toggle,          1);         // Gpio.h
-    case ESPEasy_cmd_e::pcflongpulse:               COMMAND_CASE(Command_GPIO_LongPulse,       3);         // GPIO.h
-    case ESPEasy_cmd_e::pcflongpulse_ms:            COMMAND_CASE(Command_GPIO_LongPulse_Ms,    3);         // GPIO.h
-    case ESPEasy_cmd_e::pcfmode:                    COMMAND_CASE(Command_GPIO_Mode,            2);         // Gpio.h
-    case ESPEasy_cmd_e::pcfmoderange:               COMMAND_CASE(Command_GPIO_ModeRange,       3);         // Gpio.h   ************
-    case ESPEasy_cmd_e::pcfpulse:                   COMMAND_CASE(Command_GPIO_Pulse,           3);         // GPIO.h
+    case ESPEasy_cmd_e::pcfgpio:                    COMMAND_CASE(Command_GPIO,                 2);  // Gpio.h
+    case ESPEasy_cmd_e::pcfgpiorange:               COMMAND_CASE(Command_GPIO_PcfGPIORange,   -1);  // Gpio.h
+    case ESPEasy_cmd_e::pcfgpiopattern:             COMMAND_CASE(Command_GPIO_PcfGPIOPattern, -1);  // Gpio.h
+    case ESPEasy_cmd_e::pcfgpiotoggle:              COMMAND_CASE(Command_GPIO_Toggle,          1);  // Gpio.h
+    case ESPEasy_cmd_e::pcflongpulse:               COMMAND_CASE(Command_GPIO_LongPulse,       3);  // GPIO.h
+    case ESPEasy_cmd_e::pcflongpulse_ms:            COMMAND_CASE(Command_GPIO_LongPulse_Ms,    3);  // GPIO.h
+    case ESPEasy_cmd_e::pcfmode:                    COMMAND_CASE(Command_GPIO_Mode,            2);  // Gpio.h
+    case ESPEasy_cmd_e::pcfmoderange:               COMMAND_CASE(Command_GPIO_ModeRange,       3);  // Gpio.h   ************
+    case ESPEasy_cmd_e::pcfpulse:                   COMMAND_CASE(Command_GPIO_Pulse,           3);  // GPIO.h
 #endif // ifdef USES_P019
-    case ESPEasy_cmd_e::password:                   COMMAND_CASE(Command_Settings_Password, 1);            // Settings.h
+    case ESPEasy_cmd_e::password:                   COMMAND_CASE(Command_Settings_Password, 1);     // Settings.h
 #if FEATURE_POST_TO_HTTP
-    case ESPEasy_cmd_e::posttohttp:                 COMMAND_CASE(Command_HTTP_PostToHTTP,  -1);            // HTTP.h
-#if FEATURE_HTTP_TLS
-    case ESPEasy_cmd_e::posttohttps:                COMMAND_CASE(Command_HTTP_PostToHTTPS, -1);            // HTTP.h
-#endif // if FEATURE_HTTP_TLS
+    case ESPEasy_cmd_e::posttohttp:                 COMMAND_CASE(Command_HTTP_PostToHTTP,  -1);     // HTTP.h
+# if FEATURE_HTTP_TLS
+    case ESPEasy_cmd_e::posttohttps:                COMMAND_CASE(Command_HTTP_PostToHTTPS, -1);     // HTTP.h
+# endif // if FEATURE_HTTP_TLS
 #endif // if FEATURE_POST_TO_HTTP
 #if FEATURE_CUSTOM_PROVISIONING
-    case ESPEasy_cmd_e::provision:                  COMMAND_CASE(Command_Provisioning_Dispatcher, -1);     // Provisioning.h
+    case ESPEasy_cmd_e::provision:                  COMMAND_CASE(Command_Provisioning_Dispatcher, -1);   // Provisioning.h
 #endif // if FEATURE_CUSTOM_PROVISIONING
-    case ESPEasy_cmd_e::pulse:                      COMMAND_CASE(Command_GPIO_Pulse,        3);                 // GPIO.h
+    case ESPEasy_cmd_e::pulse:                      COMMAND_CASE(Command_GPIO_Pulse,        3);          // GPIO.h
 #if FEATURE_MQTT
-    case ESPEasy_cmd_e::publish:                    COMMAND_CASE(Command_MQTT_Publish,     -1);                 // MQTT.h
-    case ESPEasy_cmd_e::publishr:                   COMMAND_CASE(Command_MQTT_PublishR,    -1);                 // MQTT.h
+    case ESPEasy_cmd_e::publish:                    COMMAND_CASE(Command_MQTT_Publish,     -1);          // MQTT.h
+    case ESPEasy_cmd_e::publishr:                   COMMAND_CASE(Command_MQTT_PublishR,    -1);          // MQTT.h
 #endif // if FEATURE_MQTT
 #if FEATURE_PUT_TO_HTTP
-    case ESPEasy_cmd_e::puttohttp:                  COMMAND_CASE(Command_HTTP_PutToHTTP,  -1);                  // HTTP.h
-#if FEATURE_HTTP_TLS
-    case ESPEasy_cmd_e::puttohttps:                 COMMAND_CASE(Command_HTTP_PutToHTTPS, -1);                  // HTTP.h
-#endif // if FEATURE_HTTP_TLS
+    case ESPEasy_cmd_e::puttohttp:                  COMMAND_CASE(Command_HTTP_PutToHTTP,  -1);           // HTTP.h
+# if FEATURE_HTTP_TLS
+    case ESPEasy_cmd_e::puttohttps:                 COMMAND_CASE(Command_HTTP_PutToHTTPS, -1);           // HTTP.h
+# endif // if FEATURE_HTTP_TLS
 #endif // if FEATURE_PUT_TO_HTTP
-    case ESPEasy_cmd_e::pwm:                        COMMAND_CASE(Command_GPIO_PWM,          4);                 // GPIO.h
-    case ESPEasy_cmd_e::reboot:                     COMMAND_CASE(Command_System_Reboot,              0);        // System.h
-    case ESPEasy_cmd_e::resetflashwritecounter:     COMMAND_CASE(Command_RTC_resetFlashWriteCounter, 0);        // RTC.h
-    case ESPEasy_cmd_e::restart:                    COMMAND_CASE(Command_System_Reboot,              0);        // System.h
-    case ESPEasy_cmd_e::rtttl:                      COMMAND_CASE(Command_GPIO_RTTTL,                -1);        // GPIO.h
-    case ESPEasy_cmd_e::rules:                      COMMAND_CASE(Command_Rules_UseRules,             1);        // Rule.h
-    case ESPEasy_cmd_e::save:                       COMMAND_CASE(Command_Settings_Save, 0);                     // Settings.h
-    case ESPEasy_cmd_e::scheduletaskrun:            COMMAND_CASE(Command_ScheduleTask_Run, 2);                  // Tasks.h
+    case ESPEasy_cmd_e::pwm:                        COMMAND_CASE(Command_GPIO_PWM,          4);          // GPIO.h
+    case ESPEasy_cmd_e::reboot:                     COMMAND_CASE(Command_System_Reboot,              0); // System.h
+    case ESPEasy_cmd_e::resetflashwritecounter:     COMMAND_CASE(Command_RTC_resetFlashWriteCounter, 0); // RTC.h
+    case ESPEasy_cmd_e::restart:                    COMMAND_CASE(Command_System_Reboot,              0); // System.h
+    case ESPEasy_cmd_e::rtttl:                      COMMAND_CASE(Command_GPIO_RTTTL,                -1); // GPIO.h
+    case ESPEasy_cmd_e::rules:                      COMMAND_CASE(Command_Rules_UseRules,             1); // Rule.h
+    case ESPEasy_cmd_e::save:                       COMMAND_CASE(Command_Settings_Save, 0);              // Settings.h
+    case ESPEasy_cmd_e::scheduletaskrun:            COMMAND_CASE(Command_ScheduleTask_Run, 2);           // Tasks.h
 
 #if FEATURE_SD
-    case ESPEasy_cmd_e::sdcard:                     COMMAND_CASE(Command_SD_LS,         0);                     // SDCARDS.h
-    case ESPEasy_cmd_e::sdremove:                   COMMAND_CASE(Command_SD_Remove,     1);                     // SDCARDS.h
+    case ESPEasy_cmd_e::sdcard:                     COMMAND_CASE(Command_SD_LS,         0);              // SDCARDS.h
+    case ESPEasy_cmd_e::sdremove:                   COMMAND_CASE(Command_SD_Remove,     1);              // SDCARDS.h
 #endif // if FEATURE_SD
 
 #if FEATURE_ESPEASY_P2P
 
     // FIXME TD-er: These send commands, can we determine the nr of arguments?
-    case ESPEasy_cmd_e::sendto:                     COMMAND_CASE(Command_UPD_SendTo,      2);      // UDP.h
+    case ESPEasy_cmd_e::sendto:                     COMMAND_CASE(Command_UPD_SendTo,      2);           // UDP.h
 #endif // if FEATURE_ESPEASY_P2P
 #if FEATURE_SEND_TO_HTTP
-    case ESPEasy_cmd_e::sendtohttp:                 COMMAND_CASE(Command_HTTP_SendToHTTP, 3);      // HTTP.h
-#if FEATURE_HTTP_TLS
-    case ESPEasy_cmd_e::sendtohttps:                COMMAND_CASE(Command_HTTP_SendToHTTPS, 3);     // HTTP.h
-#endif // if FEATURE_HTTP_TLS
+    case ESPEasy_cmd_e::sendtohttp:                 COMMAND_CASE(Command_HTTP_SendToHTTP, 3);           // HTTP.h
+# if FEATURE_HTTP_TLS
+    case ESPEasy_cmd_e::sendtohttps:                COMMAND_CASE(Command_HTTP_SendToHTTPS, 3);          // HTTP.h
+# endif // if FEATURE_HTTP_TLS
 #endif // FEATURE_SEND_TO_HTTP
-    case ESPEasy_cmd_e::sendtoudp:                  COMMAND_CASE(Command_UDP_SendToUPD,   3);      // UDP.h
-    case ESPEasy_cmd_e::sendtoudpmix:               COMMAND_CASE(Command_UDP_SendToUPDMix, 3);     // UDP.h
+    case ESPEasy_cmd_e::sendtoudp:                  COMMAND_CASE(Command_UDP_SendToUPD,   3);           // UDP.h
+    case ESPEasy_cmd_e::sendtoudpmix:               COMMAND_CASE(Command_UDP_SendToUPDMix, 3);          // UDP.h
 #ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
-    case ESPEasy_cmd_e::serialfloat:                COMMAND_CASE(Command_SerialFloat,    0);       // Diagnostic.h
+    case ESPEasy_cmd_e::serialfloat:                COMMAND_CASE(Command_SerialFloat,    0);            // Diagnostic.h
 #endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
-    case ESPEasy_cmd_e::settings:                   COMMAND_CASE(Command_Settings_Print, 0);       // Settings.h
+    case ESPEasy_cmd_e::settings:                   COMMAND_CASE(Command_Settings_Print, 0);            // Settings.h
 #if FEATURE_SERVO
-    case ESPEasy_cmd_e::servo:                      COMMAND_CASE(Command_Servo,          3);       // Servo.h
+    case ESPEasy_cmd_e::servo:                      COMMAND_CASE(Command_Servo,          3);            // Servo.h
 #endif // if FEATURE_SERVO
 
-    case ESPEasy_cmd_e::status:                     COMMAND_CASE(Command_GPIO_Status,          2); // GPIO.h
-    case ESPEasy_cmd_e::subnet:                     COMMAND_CASE(Command_Subnet, 1);               // Network Command
+    case ESPEasy_cmd_e::status:                     COMMAND_CASE(Command_GPIO_Status,          2);      // GPIO.h
+    case ESPEasy_cmd_e::subnet:                     COMMAND_CASE(Command_Subnet, 1);                    // Network Command
 #if FEATURE_MQTT
-    case ESPEasy_cmd_e::subscribe:                  COMMAND_CASE(Command_MQTT_Subscribe, 1);       // MQTT.h
+    case ESPEasy_cmd_e::subscribe:                  COMMAND_CASE(Command_MQTT_Subscribe, 1);            // MQTT.h
 #endif // if FEATURE_MQTT
 #ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
-    case ESPEasy_cmd_e::sysload:                    COMMAND_CASE(Command_SysLoad,        0);       // Diagnostic.h
+    case ESPEasy_cmd_e::sysload:                    COMMAND_CASE(Command_SysLoad,        0);            // Diagnostic.h
 #endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
-    case ESPEasy_cmd_e::taskclear:                  COMMAND_CASE(Command_Task_Clear,    1);        // Tasks.h
-    case ESPEasy_cmd_e::taskclearall:               COMMAND_CASE(Command_Task_ClearAll, 0);        // Tasks.h
-    case ESPEasy_cmd_e::taskdisable:                COMMAND_CASE(Command_Task_Disable,  1);        // Tasks.h
-    case ESPEasy_cmd_e::taskenable:                 COMMAND_CASE(Command_Task_Enable,   1);        // Tasks.h
-    case ESPEasy_cmd_e::taskrun:                    COMMAND_CASE(Command_Task_Run,            1);  // Tasks.h
-    case ESPEasy_cmd_e::taskrunat:                  COMMAND_CASE(Command_Task_Run,            2);  // Tasks.h
-    case ESPEasy_cmd_e::taskvalueset:               COMMAND_CASE(Command_Task_ValueSet,       3);  // Tasks.h
+    case ESPEasy_cmd_e::taskclear:                  COMMAND_CASE(Command_Task_Clear,    1);             // Tasks.h
+    case ESPEasy_cmd_e::taskclearall:               COMMAND_CASE(Command_Task_ClearAll, 0);             // Tasks.h
+    case ESPEasy_cmd_e::taskdisable:                COMMAND_CASE(Command_Task_Disable,  1);             // Tasks.h
+    case ESPEasy_cmd_e::taskenable:                 COMMAND_CASE(Command_Task_Enable,   1);             // Tasks.h
+    case ESPEasy_cmd_e::taskrun:                    COMMAND_CASE(Command_Task_Run,            1);       // Tasks.h
+    case ESPEasy_cmd_e::taskrunat:                  COMMAND_CASE(Command_Task_Run,            2);       // Tasks.h
+    case ESPEasy_cmd_e::taskvalueset:               COMMAND_CASE(Command_Task_ValueSet,       3);       // Tasks.h
     #if FEATURE_STRING_VARIABLES
     case ESPEasy_cmd_e::taskvaluesetderived:        COMMAND_CASE(Command_Task_ValueSetDerived,      5); // Tasks.h
     case ESPEasy_cmd_e::taskvaluesetpresentation:   COMMAND_CASE(Command_Task_ValueSetPresentation, 3); // Tasks.h
     #endif // if FEATURE_STRING_VARIABLES
-    case ESPEasy_cmd_e::taskvaluetoggle:            COMMAND_CASE(Command_Task_ValueToggle,    2);  // Tasks.h
-    case ESPEasy_cmd_e::taskvaluesetandrun:         COMMAND_CASE(Command_Task_ValueSetAndRun, 3);  // Tasks.h
-    case ESPEasy_cmd_e::timerpause:                 COMMAND_CASE(Command_Timer_Pause,  1);         // Timers.h
-    case ESPEasy_cmd_e::timerresume:                COMMAND_CASE(Command_Timer_Resume, 1);         // Timers.h
-    case ESPEasy_cmd_e::timerset:                   COMMAND_CASE(Command_Timer_Set,    2);         // Timers.h
-    case ESPEasy_cmd_e::timerset_ms:                COMMAND_CASE(Command_Timer_Set_ms, 2);         // Timers.h
-    case ESPEasy_cmd_e::timezone:                   COMMAND_CASE(Command_TimeZone, 1);             // Time.h
-    case ESPEasy_cmd_e::tone:                       COMMAND_CASE(Command_GPIO_Tone, 3);            // GPIO.h
-    case ESPEasy_cmd_e::udpport:                    COMMAND_CASE(Command_UDP_Port,      1);        // UDP.h
+    case ESPEasy_cmd_e::taskvaluetoggle:            COMMAND_CASE(Command_Task_ValueToggle,    2);       // Tasks.h
+    case ESPEasy_cmd_e::taskvaluesetandrun:         COMMAND_CASE(Command_Task_ValueSetAndRun, 3);       // Tasks.h
+    case ESPEasy_cmd_e::timerpause:                 COMMAND_CASE(Command_Timer_Pause,  1);              // Timers.h
+    case ESPEasy_cmd_e::timerresume:                COMMAND_CASE(Command_Timer_Resume, 1);              // Timers.h
+    case ESPEasy_cmd_e::timerset:                   COMMAND_CASE(Command_Timer_Set,    2);              // Timers.h
+    case ESPEasy_cmd_e::timerset_ms:                COMMAND_CASE(Command_Timer_Set_ms, 2);              // Timers.h
+    case ESPEasy_cmd_e::timezone:                   COMMAND_CASE(Command_TimeZone, 1);                  // Time.h
+    case ESPEasy_cmd_e::tone:                       COMMAND_CASE(Command_GPIO_Tone, 3);                 // GPIO.h
+    case ESPEasy_cmd_e::udpport:                    COMMAND_CASE(Command_UDP_Port,      1);             // UDP.h
 #if FEATURE_ESPEASY_P2P
-    case ESPEasy_cmd_e::udptest:                    COMMAND_CASE(Command_UDP_Test,      2);        // UDP.h
+    case ESPEasy_cmd_e::udptest:                    COMMAND_CASE(Command_UDP_Test,      2);             // UDP.h
 #endif // if FEATURE_ESPEASY_P2P
-    case ESPEasy_cmd_e::unit:                       COMMAND_CASE(Command_Settings_Unit, 1);        // Settings.h
-    case ESPEasy_cmd_e::unmonitor:                  COMMAND_CASE(Command_GPIO_UnMonitor, 2);       // GPIO.h
-    case ESPEasy_cmd_e::unmonitorrange:             COMMAND_CASE(Command_GPIO_UnMonitorRange, 3);  // GPIO.h
-    case ESPEasy_cmd_e::usentp:                     COMMAND_CASE(Command_useNTP, 1);               // Time.h
+    case ESPEasy_cmd_e::unit:                       COMMAND_CASE(Command_Settings_Unit, 1);             // Settings.h
+    case ESPEasy_cmd_e::unmonitor:                  COMMAND_CASE(Command_GPIO_UnMonitor, 2);            // GPIO.h
+    case ESPEasy_cmd_e::unmonitorrange:             COMMAND_CASE(Command_GPIO_UnMonitorRange, 3);       // GPIO.h
+    case ESPEasy_cmd_e::usentp:                     COMMAND_CASE(Command_useNTP, 1);                    // Time.h
 #ifndef LIMIT_BUILD_SIZE
-    case ESPEasy_cmd_e::wdconfig:                   COMMAND_CASE(Command_WD_Config, 3);            // WD.h
-    case ESPEasy_cmd_e::wdread:                     COMMAND_CASE(Command_WD_Read,   2);            // WD.h
+    case ESPEasy_cmd_e::wdconfig:                   COMMAND_CASE(Command_WD_Config, 3);                 // WD.h
+    case ESPEasy_cmd_e::wdread:                     COMMAND_CASE(Command_WD_Read,   2);                 // WD.h
 #endif // ifndef LIMIT_BUILD_SIZE
 #if FEATURE_WIFI
-    case ESPEasy_cmd_e::wifiallowap:                COMMAND_CASE(Command_Wifi_AllowAP,    0);      // WiFi.h
-    case ESPEasy_cmd_e::wifiapmode:                 COMMAND_CASE(Command_Wifi_APMode,     -1);      // WiFi.h
-    case ESPEasy_cmd_e::wificonnect:                COMMAND_CASE(Command_Wifi_Connect,    0);      // WiFi.h
-    case ESPEasy_cmd_e::wifidisconnect:             COMMAND_CASE(Command_Wifi_Disconnect, 0);      // WiFi.h
-    case ESPEasy_cmd_e::wifikey:                    COMMAND_CASE(Command_Wifi_Key,        1);      // WiFi.h
-    case ESPEasy_cmd_e::wifikey2:                   COMMAND_CASE(Command_Wifi_Key2,       1);      // WiFi.h
-    case ESPEasy_cmd_e::wifimode:                   COMMAND_CASE(Command_Wifi_Mode,       1);      // WiFi.h
-#if FEATURE_OTA_FW_UPDATE_ESP_HOSTED_MCU
-    case ESPEasy_cmd_e::wifiotahostedmcu:           COMMAND_CASE(Command_Wifi_OTA_hosted_mcu,0);      // WiFi.h
-#endif
-    case ESPEasy_cmd_e::wifiscan:                   COMMAND_CASE(Command_Wifi_Scan,       0);      // WiFi.h
-    case ESPEasy_cmd_e::wifissid:                   COMMAND_CASE(Command_Wifi_SSID,       1);      // WiFi.h
-    case ESPEasy_cmd_e::wifissid2:                  COMMAND_CASE(Command_Wifi_SSID2,      1);      // WiFi.h
-    case ESPEasy_cmd_e::wifistamode:                COMMAND_CASE(Command_Wifi_STAMode,    0);      // WiFi.h
+    case ESPEasy_cmd_e::wifiallowap:                COMMAND_CASE(Command_Wifi_AllowAP,    0);           // WiFi.h
+    case ESPEasy_cmd_e::wifiapmode:                 COMMAND_CASE(Command_Wifi_APMode,     -1);          // WiFi.h
+    case ESPEasy_cmd_e::wificonnect:                COMMAND_CASE(Command_Wifi_Connect,    0);           // WiFi.h
+    case ESPEasy_cmd_e::wifidisconnect:             COMMAND_CASE(Command_Wifi_Disconnect, 0);           // WiFi.h
+    case ESPEasy_cmd_e::wifikey:                    COMMAND_CASE(Command_Wifi_Key,        1);           // WiFi.h
+    case ESPEasy_cmd_e::wifikey2:                   COMMAND_CASE(Command_Wifi_Key2,       1);           // WiFi.h
+    case ESPEasy_cmd_e::wifimode:                   COMMAND_CASE(Command_Wifi_Mode,       1);           // WiFi.h
+# if FEATURE_OTA_FW_UPDATE_ESP_HOSTED_MCU
+    case ESPEasy_cmd_e::wifiotahostedmcu:           COMMAND_CASE(Command_Wifi_OTA_hosted_mcu, 0);       // WiFi.h
+# endif
+    case ESPEasy_cmd_e::wifiscan:                   COMMAND_CASE(Command_Wifi_Scan,       0);           // WiFi.h
+    case ESPEasy_cmd_e::wifissid:                   COMMAND_CASE(Command_Wifi_SSID,       1);           // WiFi.h
+    case ESPEasy_cmd_e::wifissid2:                  COMMAND_CASE(Command_Wifi_SSID2,      1);           // WiFi.h
+    case ESPEasy_cmd_e::wifistamode:                COMMAND_CASE(Command_Wifi_STAMode,    0);           // WiFi.h
 #endif // if FEATURE_WIFI
 #if FEATURE_EEPROM_EXTERNAL
-    case ESPEasy_cmd_e::writeee:                    COMMAND_CASE(Command_writeEE,         2);      // EEPROMExternal.h
+    case ESPEasy_cmd_e::writeee:                    COMMAND_CASE(Command_writeEE,         2);           // EEPROMExternal.h
 #endif // if FEATURE_EEPROM_EXTERNAL
 #if FEATURE_RTC_SRAM_STORAGE
-    case ESPEasy_cmd_e::writertc:                   COMMAND_CASE(Command_writeRTC,        2);      // RTCSRAMStorage.h
+    case ESPEasy_cmd_e::writertc:                   COMMAND_CASE(Command_writeRTC,        2);           // RTCSRAMStorage.h
 #endif // if FEATURE_RTC_SRAM_STORAGE
 
 

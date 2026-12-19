@@ -154,33 +154,34 @@ bool NWPlugin_001(NWPlugin::Function function, EventStruct *event, String& strin
 # endif // ifdef ESP32
 
 
-        if (allowedRestricted(event))
-        if (event->kvWriter->summaryValueOnly()) {
-          event->kvWriter->write({
-                EMPTY_STRING,
-                strformat(F("%s (ch: %d)"),
-                          STA_SSID_STR.c_str(),
-                          WiFi.channel()) });
-        } else {
-          event->kvWriter->write({
-                F("SSID"),
-                STA_SSID_STR,
-                KeyValueStruct::Format::PreFormatted });
-          event->kvWriter->write({
-                F("Channel"),
-                WiFi.channel() });
+        if (EventValueSource::allowedRestricted(event)) {
+          if (event->kvWriter->summaryValueOnly()) {
+            event->kvWriter->write({
+                  EMPTY_STRING,
+                  strformat(F("%s (ch: %d)"),
+                            STA_SSID_STR.c_str(),
+                            WiFi.channel()) });
+          } else {
+            event->kvWriter->write({
+                  F("SSID"),
+                  STA_SSID_STR,
+                  KeyValueStruct::Format::PreFormatted });
+            event->kvWriter->write({
+                  F("Channel"),
+                  WiFi.channel() });
 # if CONFIG_SOC_WIFI_SUPPORT_5G
-          {
-            KeyValueStruct kv(
-              F("Band"),
-              (WiFi.channel() < 36) ? F("2.4") : F("5"));
+            {
+              KeyValueStruct kv(
+                F("Band"),
+                (WiFi.channel() < 36) ? F("2.4") : F("5"));
 #  if FEATURE_TASKVALUE_UNIT_OF_MEASURE
-            kv.setUnit(UOM_GHz);
+              kv.setUnit(UOM_GHz);
 #  endif
-            event->kvWriter->write(kv);
-          }
+              event->kvWriter->write(kv);
+            }
 # endif // if CONFIG_SOC_WIFI_SUPPORT_5G
 
+          }
         }
         {
           KeyValueStruct kv(
@@ -234,11 +235,13 @@ bool NWPlugin_001(NWPlugin::Function function, EventStruct *event, String& strin
 # endif // ifdef ESP32
         }
 # ifndef LIMIT_BUILD_SIZE
-        if (allowedRestricted(event))
-        event->kvWriter->write({
-              F("BSSID"),
-              STA_BSSID_STR,
-              KeyValueStruct::Format::PreFormatted });
+
+        if (EventValueSource::allowedRestricted(event)) {
+          event->kvWriter->write({
+                F("BSSID"),
+                STA_BSSID_STR,
+                KeyValueStruct::Format::PreFormatted });
+        }
 
         event->kvWriter->write({
               F("Protocol"),
@@ -303,8 +306,10 @@ bool NWPlugin_001(NWPlugin::Function function, EventStruct *event, String& strin
         IPAddress client_ip;
         client_ip.fromString(string);
         success = true;
+
         if (SecuritySettings.IPblockLevel != ALL_ALLOWED) {
           IPAddress low, high;
+
           if (SecuritySettings.IPblockLevel == LOCAL_SUBNET_ALLOWED) {
             low  = NetworkID();
             high = NetworkBroadcast();
@@ -312,8 +317,9 @@ bool NWPlugin_001(NWPlugin::Function function, EventStruct *event, String& strin
             low  = IPAddress(SecuritySettings.AllowedIPrangeLow);
             high = IPAddress(SecuritySettings.AllowedIPrangeHigh);
           }
+
           if (IPAddressSet(low) || IPAddressSet(high)) {
-            success = NWPlugin::ipInRange(client_ip, low, high);
+            success        = NWPlugin::ipInRange(client_ip, low, high);
             event->String1 = formatIP(low);
             event->String2 = formatIP(high);
           }

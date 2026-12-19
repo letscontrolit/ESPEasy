@@ -10,7 +10,6 @@
 # define NWPLUGIN_ID_003         3
 # define NWPLUGIN_NAME_003       "Ethernet (RMII)"
 
-# include "../../src/Commands/Common.h"
 # include "../../src/DataStructs/ESPEasy_EventStruct.h"
 # include "../../src/Globals/Settings.h"
 # include "../net/Helpers/_NWPlugin_init.h"
@@ -100,7 +99,7 @@ bool NWPlugin_003(NWPlugin::Function function, EventStruct *event, String& strin
     {
       auto iface = ESPEasy::net::eth::ETH_NWPluginData_static_runtime::getInterface(event->NetworkIndex);
 
-      if (iface && allowedRestricted(event)) {
+      if (iface && EventValueSource::allowedRestricted(event)) {
         success = write_Eth_Show_Connected(*iface, event->kvWriter);
       }
       break;

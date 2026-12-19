@@ -1,6 +1,38 @@
 #include "../DataTypes/EventValueSource.h"
 
-#include "../Commands/Common.h"
+#include "../DataStructs/ESPEasy_EventStruct.h"
+#include "../Globals/SecuritySettings.h"
+#include "../WebServer/AccessControl.h"
+
+bool EventValueSource::allowedRestricted(EventValueSource::Enum eventSource)
+{
+  switch (eventSource)
+  {
+    case EventValueSource::Enum::VALUE_SOURCE_SERIAL:
+    case EventValueSource::Enum::VALUE_SOURCE_RULES:
+    case EventValueSource::Enum::VALUE_SOURCE_SYSTEM:
+      return true;
+    case EventValueSource::Enum::VALUE_SOURCE_MQTT:
+    case EventValueSource::Enum::VALUE_SOURCE_UDP:
+    case EventValueSource::Enum::VALUE_SOURCE_NOT_SET:
+      return false;
+    case EventValueSource::Enum::VALUE_SOURCE_RULES_RESTRICTED:
+      return !SecuritySettings.hasAdminPassword();
+    case EventValueSource::Enum::VALUE_SOURCE_HTTP:
+    case EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND:
+      return isLoggedIn(false);
+    case EventValueSource::Enum::VALUE_SOURCE_NR_VALUES:
+      break;
+  }
+  return false;
+}
+
+
+bool EventValueSource::allowedRestricted(struct EventStruct *event)
+{
+  return EventValueSource::allowedRestricted(event->Source);
+}
+
 
 const __FlashStringHelper * EventValueSource::toString(Enum source)
 {
@@ -38,7 +70,7 @@ bool EventValueSource::partOfGroup(EventValueSource::Enum source, EventValueSour
     case EventValueSource::Enum::VALUE_SOURCE_HTTP:
     case EventValueSource::Enum::VALUE_SOURCE_MQTT:
     case EventValueSource::Enum::VALUE_SOURCE_RULES_RESTRICTED:
-      return group == EventValueSourceGroup::Enum::ALL || allowedRestricted(source);
+      return group == EventValueSourceGroup::Enum::ALL || EventValueSource::allowedRestricted(source);
   }
   return false;
 }

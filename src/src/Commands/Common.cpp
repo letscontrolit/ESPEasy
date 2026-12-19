@@ -23,33 +23,6 @@ command_case_data::command_case_data(const char *cmd, struct EventStruct *event,
 }
 
 
-bool allowedRestricted(EventValueSource::Enum eventSource)
-{
-  switch (eventSource)
-  {
-    case EventValueSource::Enum::VALUE_SOURCE_SERIAL:
-      break;
-    case EventValueSource::Enum::VALUE_SOURCE_MQTT:
-    case EventValueSource::Enum::VALUE_SOURCE_RULES_RESTRICTED:
-    case EventValueSource::Enum::VALUE_SOURCE_UDP:
-    case EventValueSource::Enum::VALUE_SOURCE_NOT_SET:
-      return !SecuritySettings.hasAdminPassword();
-    case EventValueSource::Enum::VALUE_SOURCE_HTTP:
-    case EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND:
-      return isLoggedIn(false);
-    case EventValueSource::Enum::VALUE_SOURCE_RULES:
-    case EventValueSource::Enum::VALUE_SOURCE_NR_VALUES:
-    case EventValueSource::Enum::VALUE_SOURCE_SYSTEM:
-      break;      
-  }
-  return true;
-}
-
-
-bool allowedRestricted(struct EventStruct *event)
-{
-  return allowedRestricted(event->Source);
-}
 
 // Simple function to return "Ok", to avoid flash string duplication in the firmware.
 const __FlashStringHelper * return_command_success_flashstr() { return F("OK"); }
@@ -137,7 +110,7 @@ static String Command_GetORSetIP(struct EventStruct *event,
     }
   }
 
-  if (sensitiveInfo && !allowedRestricted(event)) {
+  if (sensitiveInfo && !EventValueSource::allowedRestricted(event)) {
     return return_command_failed_access_denied();
   }
 
@@ -193,7 +166,7 @@ String Command_GetORSetString(command_case_data& data,
   }
 
   if (accessGroup == EventValueSourceGroup::Enum::CREDENTIALS ||
-     (accessGroup == EventValueSourceGroup::Enum::RESTRICTED && !allowedRestricted(data.event))) {
+     (accessGroup == EventValueSourceGroup::Enum::RESTRICTED && !EventValueSource::allowedRestricted(data.event))) {
     return return_command_failed_access_denied();
   }
 
@@ -230,7 +203,7 @@ static String Command_GetORSetBool(struct EventStruct *event,
     }
   }
 
-  if (sensitiveInfo && !allowedRestricted(event)) {
+  if (sensitiveInfo && !EventValueSource::allowedRestricted(event)) {
     return return_command_failed_access_denied();
   }
 
@@ -294,7 +267,7 @@ static String Command_GetORSetETH(struct EventStruct *event,
   if (hasArgument) {
     result += *value;
   } else {
-    if (sensitiveInfo && !allowedRestricted(event)) {
+    if (sensitiveInfo && !EventValueSource::allowedRestricted(event)) {
       return return_command_failed_access_denied();
     }
 
@@ -341,7 +314,7 @@ static String Command_GetORSetUInt32_t(struct EventStruct *event,
     }
   }
 
-  if (sensitiveInfo && !allowedRestricted(event)) {
+  if (sensitiveInfo && !EventValueSource::allowedRestricted(event)) {
     return return_command_failed_access_denied();
   }
 
@@ -389,7 +362,7 @@ static String Command_GetORSetFloatMinMax(struct EventStruct        *event,
     } else {
       return return_command_failed();
     }
-  } else if (sensitiveInfo && !allowedRestricted(event)) {
+  } else if (sensitiveInfo && !EventValueSource::allowedRestricted(event)) {
     return return_command_failed_access_denied();
   }
 
