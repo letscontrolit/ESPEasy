@@ -501,7 +501,7 @@ const __FlashStringHelper * Command_GPIO_Drive(struct EventStruct *event, const 
   if (loglevelActiveFor(LOG_LEVEL_INFO)) {
     addLog(LOG_LEVEL_INFO, strformat(F("GPIO : Drive strength GPIO-%d: %d (%s)"),
                                      gpio, level - 1,
-                                     String(getGpioDriveStrengthName(level)).c_str()));
+                                     FsP(getGpioDriveStrengthName(level))));
   }
   return return_command_success_flashstr();
 }
