@@ -578,11 +578,14 @@ CalculateReturnCode RulesCalculate_t::doCalculate(const char *input, ESPEASY_RUL
     if ((TokenPos - &token[0]) >= (TOKEN_LENGTH - 1)) { return CalculateReturnCode::ERROR_TOKEN_LENGTH_EXCEEDED; }
 
     // read one token from the input stream
-    oc = c;
-    c  = *strpos;
-
-    if (c != ' ')
+    // Spaces are skipped, so oc must hold the last non-space character.
+    // Otherwise a negative number after an operator and a space
+    // (e.g. "10 * -2") is not recognized as a negative number.
+    if (*strpos != ' ')
     {
+      oc = c;
+      c  = *strpos;
+
       // Get peek-ahead char
       pcpos = strpos + 1;
       pc    = *pcpos;
