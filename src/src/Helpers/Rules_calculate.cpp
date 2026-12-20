@@ -193,11 +193,16 @@ ESPEASY_RULES_FLOAT_TYPE RulesCalculate_t::apply_operator(char op, ESPEASY_RULES
     case '/':
       return first / second;
     case '%':
+    {
+      // Use fmod on the rounded operands instead of integer modulo:
+      // Integer modulo by 0 causes a crash on some ESP32 variants, fmod returns NaN.
     #if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
-      return static_cast<int>(round(first)) % static_cast<int>(round(second));
+      const ESPEASY_RULES_FLOAT_TYPE res = fmod(round(first), round(second));
     #else
-      return static_cast<int>(roundf(first)) % static_cast<int>(roundf(second));
+      const ESPEASY_RULES_FLOAT_TYPE res = fmodf(roundf(first), roundf(second));
     #endif // if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
+      return (res == 0) ? 0 : res; // Avoid returning -0
+    }
     case '^':
     #if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
       return pow(first, second);
@@ -578,11 +583,14 @@ CalculateReturnCode RulesCalculate_t::doCalculate(const char *input, ESPEASY_RUL
     if ((TokenPos - &token[0]) >= (TOKEN_LENGTH - 1)) { return CalculateReturnCode::ERROR_TOKEN_LENGTH_EXCEEDED; }
 
     // read one token from the input stream
-    oc = c;
-    c  = *strpos;
-
-    if (c != ' ')
+    // Spaces are skipped, so oc must hold the last non-space character.
+    // Otherwise a negative number after an operator and a space
+    // (e.g. "10 * -2") is not recognized as a negative number.
+    if (*strpos != ' ')
     {
+      oc = c;
+      c  = *strpos;
+
       // Get peek-ahead char
       pcpos = strpos + 1;
       pc    = *pcpos;
@@ -651,6 +659,7 @@ CalculateReturnCode RulesCalculate_t::doCalculate(const char *input, ESPEASY_RUL
         }
 
         // push op1 onto the stack.
+        if (sl >= OPERATOR_STACK_SIZE) { return CalculateReturnCode::ERROR_STACK_OVERFLOW; }
         stack[sl] = c;
         ++sl;
       }
