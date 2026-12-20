@@ -8,21 +8,23 @@ bool EventValueSource::allowedRestricted(EventValueSource::Enum eventSource)
 {
   switch (eventSource)
   {
+    case EventValueSource::Enum::VALUE_SOURCE_NOT_SET:
+    case EventValueSource::Enum::VALUE_SOURCE_NR_VALUES:
+      return false;
+
     case EventValueSource::Enum::VALUE_SOURCE_SERIAL:
     case EventValueSource::Enum::VALUE_SOURCE_RULES:
     case EventValueSource::Enum::VALUE_SOURCE_SYSTEM:
       return true;
     case EventValueSource::Enum::VALUE_SOURCE_MQTT:
     case EventValueSource::Enum::VALUE_SOURCE_UDP:
-    case EventValueSource::Enum::VALUE_SOURCE_NOT_SET:
       return false;
     case EventValueSource::Enum::VALUE_SOURCE_RULES_RESTRICTED:
+      // FIXME TD-er: This is incorrect, as this means you can't run restricted calls if a password has been set.
       return !SecuritySettings.hasAdminPassword();
     case EventValueSource::Enum::VALUE_SOURCE_HTTP:
     case EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND:
       return isLoggedIn(false);
-    case EventValueSource::Enum::VALUE_SOURCE_NR_VALUES:
-      break;
   }
   return false;
 }
@@ -96,7 +98,7 @@ bool EventValueSource::isExternalSource(EventValueSource::Enum eventSource)
   switch (eventSource)
   {
     case EventValueSource::Enum::VALUE_SOURCE_NOT_SET:
-    case EventValueSource::Enum::VALUE_SOURCE_NR_VALUES:
+    // FIXME TD-er: What to do with VALUE_SOURCE_NOT_SET ?
     case EventValueSource::Enum::VALUE_SOURCE_SYSTEM:
     case EventValueSource::Enum::VALUE_SOURCE_RULES:
     case EventValueSource::Enum::VALUE_SOURCE_RULES_RESTRICTED:
@@ -107,6 +109,7 @@ bool EventValueSource::isExternalSource(EventValueSource::Enum eventSource)
     case EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND:
     case EventValueSource::Enum::VALUE_SOURCE_HTTP:
     case EventValueSource::Enum::VALUE_SOURCE_MQTT:
+    case EventValueSource::Enum::VALUE_SOURCE_NR_VALUES:
       return true;
   }
   return false;

@@ -447,7 +447,6 @@ EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd)
 #if FEATURE_WIFI
     case ESPEasy_cmd_e::erasesdkwifi:
 #endif
-    case ESPEasy_cmd_e::factoryreset:
     case ESPEasy_cmd_e::gateway:
 #if FEATURE_WIFI
     case ESPEasy_cmd_e::hiddenssid:
@@ -543,6 +542,9 @@ EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd)
 #endif // if FEATURE_RTC_SRAM_STORAGE
       return EventValueSourceGroup::Enum::RESTRICTED;
 
+    case ESPEasy_cmd_e::factoryreset:
+      return EventValueSourceGroup::Enum::RESTRICTED_LOCAL_ONLY;
+
 
     case ESPEasy_cmd_e::password:
 #if FEATURE_WIFI
@@ -551,11 +553,13 @@ EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd)
 #endif
       return EventValueSourceGroup::Enum::CREDENTIALS;
 
+    case  ESPEasy_cmd_e::NotMatched:
+      return EventValueSourceGroup::Enum::ALL;  // FIXME TD-er: Do we need a "NONE" access group?
+
 #ifdef BUILD_NO_DEBUG
     default:
       break;
 #else // ifdef BUILD_NO_DEBUG
-    case  ESPEasy_cmd_e::NotMatched:  break;
 
 
     case  ESPEasy_cmd_e::accessinfo:

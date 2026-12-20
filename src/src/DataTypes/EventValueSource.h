@@ -7,6 +7,7 @@ struct EventValueSourceGroup {
   enum class Enum : uint8_t {
     CREDENTIALS,
     RESTRICTED,
+    RESTRICTED_LOCAL_ONLY,  // Accept only from local or serial
     ALL
 
   };

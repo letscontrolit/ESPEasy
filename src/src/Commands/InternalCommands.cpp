@@ -128,35 +128,19 @@ static bool checkNrArguments(const char *cmd, const String& Line, int nrArgument
   return true;
 }
 
-static bool checkSourceFlags(EventValueSource::Enum source, EventValueSourceGroup::Enum group) {
-  if (group != EventValueSourceGroup::Enum::ALL) {
-    if (!EventValueSource::allowedRestricted(source)) {
-      addLog(LOG_LEVEL_ERROR, return_command_failed_access_denied_flashstr());
-      return false;
-    }
-  }
-
-  if (EventValueSource::partOfGroup(source, group)) {
-    return true;
-  }
-  addLog(LOG_LEVEL_ERROR, return_incorrect_source());
-  return false;
-}
-
 InternalCommands::InternalCommands(const char *cmd, struct EventStruct *event, const char *line)
   : _data(cmd, event, line) {}
 
 static bool do_command_case_check(command_case_data         & data,
-                                  int                         nrArguments,
-                                  EventValueSourceGroup::Enum group)
+                                  int                         nrArguments)
 {
   // The data struct is re-used on each attempt to process an internal command.
   // Re-initialize the only two members that may have been altered by a previous call.
   data.retval = false;
   free_string(data.status);
 
-  if (!checkSourceFlags(data.event->Source, group)) {
-    data.status = return_incorrect_source();
+  if (!data.allowExecute()) {
+    addLog(LOG_LEVEL_ERROR, data.status);
     return false;
   }
 
@@ -193,7 +177,7 @@ static bool do_command_case_check(command_case_data         & data,
 // Wrapper to reduce generated code by macro
 bool InternalCommands::do_command_case(command_function_fs pFunc, int nrArguments)
 {
-  if (do_command_case_check(_data, nrArguments, getEventValueSourceGroup(_data.cmd_e))) {
+  if (do_command_case_check(_data, nrArguments)) {
     START_TIMER;
     _data.status = pFunc(_data.event, _data.line.c_str());
     STOP_TIMER(COMMAND_EXEC_INTERNAL);
@@ -204,7 +188,7 @@ bool InternalCommands::do_command_case(command_function_fs pFunc, int nrArgument
 
 bool InternalCommands::do_command_case(command_function pFunc, int nrArguments)
 {
-  if (do_command_case_check(_data, nrArguments, getEventValueSourceGroup(_data.cmd_e))) {
+  if (do_command_case_check(_data, nrArguments)) {
     START_TIMER;
     _data.status = pFunc(_data.event, _data.line.c_str());
     STOP_TIMER(COMMAND_EXEC_INTERNAL);
@@ -218,7 +202,7 @@ bool InternalCommands::do_command_case(command_function_data_fs pFunc, int nrArg
 
   // Always check the source group before executing: the GetORSet helpers
   // write the new value before their own access check, which only guards reading.
-  if (do_command_case_check(_data, nrArguments, getEventValueSourceGroup(_data.cmd_e))) { // It has been handled, check if we need to
+  if (do_command_case_check(_data, nrArguments)) { // It has been handled, check if we need to
                                                                                           // execute it.
     START_TIMER;
     _data.status = pFunc(_data);
@@ -232,7 +216,7 @@ bool InternalCommands::do_command_case(command_function_data pFunc, int nrArgume
 {
   // Always check the source group before executing: the GetORSet helpers
   // write the new value before their own access check, which only guards reading.
-  if (do_command_case_check(_data, nrArguments, getEventValueSourceGroup(_data.cmd_e))) { // It has been handled, check if we need to
+  if (do_command_case_check(_data, nrArguments)) { // It has been handled, check if we need to
                                                                                           // execute it.
     START_TIMER;
     _data.status = pFunc(_data);

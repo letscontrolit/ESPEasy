@@ -20,6 +20,10 @@ struct command_case_data {
                     struct EventStruct *event,
                     const char         *line);
 
+  bool allowRead();
+  bool allowWrite();
+  bool allowExecute();
+
 
   String              cmd_lc;
   const char         *cmd;
@@ -27,6 +31,7 @@ struct command_case_data {
   const String        line;
   String              status;
   ESPEasy_cmd_e       cmd_e = ESPEasy_cmd_e::NotMatched;
+  EventValueSourceGroup::Enum accessGroup;
   bool                retval = false;
 };
 
