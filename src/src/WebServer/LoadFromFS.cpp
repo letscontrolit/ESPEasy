@@ -313,21 +313,21 @@ loadFromFS_result_e loadFromFS(String path) {
   if (serve_304) {
     web_server.send(304, String(contentType), EMPTY_STRING);
   } else {
-    if (fileExists(path)) {
-      fs::File f = tryOpenFile(path.c_str(), "r");
+    // Serve from file system, or else the embedded version, but never both
+    fs::File f;
 
-      if (!f) {
-        return loadFromFS_result_e::NotHandled;
-      }
+    if (fileExists(path)) {
+      f = tryOpenFile(path.c_str(), "r");
+    }
+
+    if (f) {
       web_server.streamFile(f, String(contentType));
       f.close();
-      web_server.client().PR_9453_FLUSH_TO_CLEAR();
-    }
-
-    if (!fileEmbedded) {
+    } else if (fileEmbedded) {
+      serveEmbedded(path, contentType, false);
+    } else {
       return loadFromFS_result_e::NotHandled;
     }
-    serveEmbedded(path, contentType, false);
     web_server.client().PR_9453_FLUSH_TO_CLEAR();
   }
 
