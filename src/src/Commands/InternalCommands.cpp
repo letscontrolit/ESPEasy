@@ -199,11 +199,7 @@ bool InternalCommands::do_command_case(command_function pFunc, int nrArguments)
 
 bool InternalCommands::do_command_case(command_function_data_fs pFunc, int nrArguments)
 {
-
-  // Always check the source group before executing: the GetORSet helpers
-  // write the new value before their own access check, which only guards reading.
-  if (do_command_case_check(_data, nrArguments)) { // It has been handled, check if we need to
-                                                                                          // execute it.
+  if (do_command_case_check(_data, nrArguments)) {
     START_TIMER;
     _data.status = pFunc(_data);
     STOP_TIMER(COMMAND_EXEC_INTERNAL);
@@ -214,10 +210,7 @@ bool InternalCommands::do_command_case(command_function_data_fs pFunc, int nrArg
 
 bool InternalCommands::do_command_case(command_function_data pFunc, int nrArguments)
 {
-  // Always check the source group before executing: the GetORSet helpers
-  // write the new value before their own access check, which only guards reading.
-  if (do_command_case_check(_data, nrArguments)) { // It has been handled, check if we need to
-                                                                                          // execute it.
+  if (do_command_case_check(_data, nrArguments)) {
     START_TIMER;
     _data.status = pFunc(_data);
     STOP_TIMER(COMMAND_EXEC_INTERNAL);

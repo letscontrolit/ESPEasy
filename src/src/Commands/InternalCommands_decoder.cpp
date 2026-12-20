@@ -499,9 +499,6 @@ EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd)
     case ESPEasy_cmd_e::sdcard:
     case ESPEasy_cmd_e::sdremove:
 #endif // if FEATURE_SD
-#if FEATURE_ESPEASY_P2P
-    case ESPEasy_cmd_e::sendto:
-#endif // if FEATURE_ESPEASY_P2P
 #ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
     case ESPEasy_cmd_e::serialfloat:
 #endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
@@ -635,6 +632,9 @@ EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd)
     case  ESPEasy_cmd_e::rtttl:
     case  ESPEasy_cmd_e::rules:
     case  ESPEasy_cmd_e::scheduletaskrun:
+#if FEATURE_ESPEASY_P2P
+    case ESPEasy_cmd_e::sendto:
+#endif // if FEATURE_ESPEASY_P2P
 # if FEATURE_SEND_TO_HTTP
     case  ESPEasy_cmd_e::sendtohttp:
 #  if FEATURE_HTTP_TLS

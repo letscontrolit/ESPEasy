@@ -12,22 +12,14 @@
 # include "../WebServer/Markup_Forms.h"
 
 # include "../Commands/ExecuteCommand.h"
-//# include "../../ESPEasy/net/ESPEasyNetwork.h"
 # include "../Globals/MainLoopCommand.h"
 # include "../Globals/Nodes.h"
 # include "../Globals/Settings.h"
-//# include "../Globals/Statistics.h"
-//# include "../Helpers/Memory.h"
 # include "../Helpers/StringGenerator_System.h"
 # include "../Helpers/WebServer_commandHelper.h"
 
 
 # include "../../ESPEasy-Globals.h"
-
-# if FEATURE_MQTT
-//#  include "../Globals/MQTT.h"
-//#  include "../ESPEasyCore/Controller.h" // For finding enabled MQTT controller
-# endif // if FEATURE_MQTT
 
 
 # ifndef MAIN_PAGE_SHOW_BASIC_INFO_NOT_LOGGED_IN

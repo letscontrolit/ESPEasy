@@ -17,8 +17,8 @@ bool EventValueSource::allowedRestricted(EventValueSource::Enum eventSource)
     case EventValueSource::Enum::VALUE_SOURCE_SYSTEM:
       return true;
     case EventValueSource::Enum::VALUE_SOURCE_MQTT:
-    case EventValueSource::Enum::VALUE_SOURCE_UDP:
       return false;
+    case EventValueSource::Enum::VALUE_SOURCE_UDP:
     case EventValueSource::Enum::VALUE_SOURCE_RULES_RESTRICTED:
       // FIXME TD-er: This is incorrect, as this means you can't run restricted calls if a password has been set.
       return !SecuritySettings.hasAdminPassword();
