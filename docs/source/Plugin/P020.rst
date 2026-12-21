@@ -138,8 +138,6 @@ Led
 
 * **Led inverted**: Iverts the on/off state for the Led.
 
-.. include:: DataAcquisition.repl
-
 
 Commands
 ~~~~~~~~
