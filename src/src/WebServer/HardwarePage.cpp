@@ -13,6 +13,7 @@
 #include "../DataStructs/DeviceStruct.h"
 
 #include "../Globals/Settings.h"
+#include "../DataTypes/PinBootState.h"
 
 #include "../Helpers/ESPEasy_Storage.h"
 #include "../Helpers/Hardware_GPIO.h"
@@ -97,6 +98,17 @@ void handle_hardware() {
           String int_pinlabel('p');
           int_pinlabel       += gpio;
           Settings.setPinBootState(gpio, static_cast<PinBootState>(getFormItemInt(int_pinlabel)));
+          #ifdef ESP32
+          if (isGpioDriveStrengthSupported(gpio)) {
+            // Field is only present for enabled output-capable pins, keep the current value otherwise
+            String drive_label('d');
+            drive_label += gpio;
+            Settings.setPinDriveStrength(gpio, getFormItemInt(drive_label, Settings.getPinDriveStrength(gpio)));
+          } else {
+            // Flash/PSRAM or input-only pin: always use the default
+            Settings.setPinDriveStrength(gpio, 0);
+          }
+          #endif // ifdef ESP32
         }
       }
       ++gpio;

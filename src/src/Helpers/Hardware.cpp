@@ -2,6 +2,7 @@
 
 #include "../Commands/GPIO.h"
 #include "../CustomBuild/ESPEasyLimits.h"
+#include "../DataTypes/PinBootState.h"
 #include "../ESPEasyCore/ESPEasyGPIO.h"
 #include "../ESPEasyCore/ESPEasy_Log.h"
 
@@ -146,6 +147,11 @@ void hardwareInit()
             pinMode(gpio, INPUT);
             break;
         }
+        #ifdef ESP32
+
+        // Applied regardless of boot state, as reconfiguring a pin later does not change its drive strength.
+        applyGpioDriveStrength(gpio, Settings.getPinDriveStrength(gpio));
+        #endif // ifdef ESP32
       }
     }
   }

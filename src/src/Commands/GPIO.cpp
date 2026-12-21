@@ -17,6 +17,7 @@
 #if FEATURE_I2C_MULTIPLE
 #include "../Globals/Settings.h"
 #include "../Helpers/Hardware_device_info.h"
+#include "../Helpers/Hardware_GPIO.h"
 #endif // if FEATURE_I2C_MULTIPLE
 
 #if FEATURE_GPIO_USE_ESP8266_WAVEFORM
@@ -469,6 +470,43 @@ const __FlashStringHelper * Command_GPIO_Pulse(struct EventStruct *event, const 
     return return_command_failed_flashstr();
   }
 }
+
+#ifdef ESP32
+const __FlashStringHelper * Command_GPIO_Drive(struct EventStruct *event, const char *Line)
+{
+  const int gpio = event->Par1;
+
+  if (parseString(Line, 2).isEmpty()) {
+    return return_command_failed_flashstr();
+  }
+
+  // Not allowed on input-only pins, nor on flash/PSRAM pins
+  if (!isGpioDriveStrengthSupported(gpio)) {
+    return return_command_failed_flashstr();
+  }
+
+  if (!parseString(Line, 3).isEmpty()) {
+    // Settings store 1..4 for CAP_0 ... CAP_3, command uses 0..3
+    if ((event->Par2 < 0) || (event->Par2 > 3) ||
+        !applyGpioDriveStrength(gpio, event->Par2 + 1)) {
+      return return_command_failed_flashstr();
+    }
+  }
+  const uint8_t level = getGpioDriveStrength(gpio);
+
+  if (level == 0) {
+    return return_command_failed_flashstr();
+  }
+
+  if (loglevelActiveFor(LOG_LEVEL_INFO)) {
+    addLog(LOG_LEVEL_INFO, strformat(F("GPIO : Drive strength GPIO-%d: %d (%s)"),
+                                     gpio, level - 1,
+                                     FsP(getGpioDriveStrengthName(level))));
+  }
+  return return_command_success_flashstr();
+}
+
+#endif // ifdef ESP32
 
 const __FlashStringHelper * Command_GPIO_Toggle(struct EventStruct *event, const char *Line)
 {

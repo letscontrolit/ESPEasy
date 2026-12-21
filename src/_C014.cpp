@@ -3,6 +3,7 @@
 
 # include "src/Commands/ExecuteCommand.h"
 # include "src/DataTypes/NodeTypeID.h"
+# include "src/DataTypes/PinBootState.h"
 # include "src/Globals/Device.h"
 # include "src/Globals/MQTT.h"
 # include "src/Globals/Plugins.h"

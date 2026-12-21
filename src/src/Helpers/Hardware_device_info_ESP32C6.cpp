@@ -12,47 +12,28 @@
 
 
 bool isFlashInterfacePin_ESPEasy(int gpio) {
-  // FIXME TD-er: Must know whether we have internal or external flash
+  // See:
+  // - https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/peripherals/gpio.html
+  // - ESP32-C6 datasheet
+  //
+  // GPIO-24 ... 30: SPI0/1 flash interface (in-package or external flash)
+  //   GPIO-24: SPICS0   Flash chip select 0
+  //   GPIO-25: SPIQ     Flash data I/O 1 (MISO)
+  //   GPIO-26: SPIWP    Flash data I/O 2 (write protect)
+  //   GPIO-27: VDD_SPI  Flash power supply
+  //   GPIO-28: SPIHD    Flash data I/O 3 (hold)
+  //   GPIO-29: SPICLK   Flash serial clock
+  //   GPIO-30: SPID     Flash data I/O 0 (MOSI)
+  // On variants with in-package flash these pins are bonded to the flash die and not exposed.
+  if ((gpio >= 24) && (gpio <= 30)) {
+    return true;
+  }
 
-  // For chip variants with an in-package flash, this pin can not be used.
-
-  // FIXME TD-er: No idea where these pins come from. Disabled for now.
-  // See: https://github.com/letscontrolit/ESPEasy/issues/5220
-
-  /*
-     if ((gpio == 10) || (gpio == 11)) {
-     return true;
-     }
-   */
-
-  // For chip variants without an in-package flash, this pin can not be used.
-  //  if (gpio == 14)
-  //    return true;
-
-  // GPIO-27: Flash voltage selector
-  // GPIO-24 ... 30: Connected to internal flash (might be available when using external flash???)
-
-  switch (gpio) {
-#if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(5, 4, 0)
-    case SPI_IOMUX_PIN_NUM_CS:
-    case SPI_IOMUX_PIN_NUM_CLK:
-    case SPI_IOMUX_PIN_NUM_MOSI:
-    case SPI_IOMUX_PIN_NUM_MISO:
-    case SPI_IOMUX_PIN_NUM_WP:
-    case SPI_IOMUX_PIN_NUM_HD:
-#else
-    case MSPI_IOMUX_PIN_NUM_HD:
-    case MSPI_IOMUX_PIN_NUM_WP:
-    case MSPI_IOMUX_PIN_NUM_CS0:
-    case MSPI_IOMUX_PIN_NUM_CLK:
-    case MSPI_IOMUX_PIN_NUM_MOSI:
-    case MSPI_IOMUX_PIN_NUM_MISO:
-#endif
-      return true;
+  // GPIO-10, 11: Not bonded on the QFN32 variants with in-package flash (ESP32-C6FH4 / ESP32-C6FH8)
+  if ((gpio == 10) || (gpio == 11)) {
+    return getChipFeatures().embeddedFlash;
   }
   return false;
-
-  //  return (gpio) >= 24 && (gpio) <= 30 && gpio != 27;
 }
 
 bool flashVddPinCanBeUsedAsGPIO()

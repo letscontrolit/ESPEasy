@@ -6,6 +6,7 @@
 #include "../WebServer/HTML_wrappers.h"
 
 #include "../Globals/Settings.h"
+#include "../DataTypes/PinBootState.h"
 
 #include "../Helpers/Hardware_GPIO.h"
 #include "../Helpers/Hardware_device_info.h"
@@ -660,6 +661,23 @@ void addFormPinStateSelect(int gpio, int choice)
       id,
       choice);
     #ifdef ESP32
+    if (output && enabled && isGpioDriveStrengthSupported(gpio)) {
+      // Drive strength selector on the same row, to keep the page compact
+      const __FlashStringHelper * drive_options[GPIO_DRIVE_STRENGTH_NR_OPTIONS];
+      int drive_values[GPIO_DRIVE_STRENGTH_NR_OPTIONS];
+
+      for (uint8_t i = 0; i < GPIO_DRIVE_STRENGTH_NR_OPTIONS; ++i) {
+        drive_options[i] = getGpioDriveStrengthName(i);
+        drive_values[i]  = i;
+      }
+      FormSelectorOptions drive_selector(GPIO_DRIVE_STRENGTH_NR_OPTIONS, drive_options, drive_values);
+      drive_selector.clearClassName();
+      # if FEATURE_TOOLTIPS
+      drive_selector.tooltip = F("Drive strength (nominal)");
+      # endif // if FEATURE_TOOLTIPS
+      addHtml(F(" Drive: "));
+      drive_selector.addSelector(String('d') + gpio, Settings.getPinDriveStrength(gpio));
+    }
     if (isPSRAMInterfacePin(gpio)) {
       addUnit(getConflictingUse(gpio, PinSelectPurpose::Generic, true));
     } else {

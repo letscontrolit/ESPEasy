@@ -12,6 +12,7 @@
 #include "../ESPEasy/net/DataTypes/NetworkIndex.h"
 #include "../DataTypes/NPluginID.h"
 #include "../DataTypes/PluginID.h"
+#include "../DataTypes/PinBootState.h"
 //#include "../DataTypes/TaskEnabledState.h"
 #include "../DataTypes/TimeSource.h"
 #include "../Globals/Plugins.h"
@@ -35,35 +36,6 @@
 #if FEATURE_SPI
 #include "../DataTypes/SPI_options.h"
 #endif
-
-// FIXME TD-er: Move this PinBootState to DataTypes folder
-
-// State is stored, so don't change order
-enum class PinBootState {
-  Default_state  = 0,
-  Output_low     = 1,
-  Output_high    = 2,
-  Input_pullup   = 3,
-  Input_pulldown = 4,  // Only on ESP32 and GPIO16 on ESP82xx
-  Input          = 5,
-
-  // Options for later:
-  // ANALOG (only on ESP32)
-  // WAKEUP_PULLUP (only on ESP8266)
-  // WAKEUP_PULLDOWN (only on ESP8266)
-  // SPECIAL
-  // FUNCTION_0 (only on ESP8266)
-  // FUNCTION_1
-  // FUNCTION_2
-  // FUNCTION_3
-  // FUNCTION_4
-  // FUNCTION_5 (only on ESP32)
-  // FUNCTION_6 (only on ESP32)
-
-};
-
-
-
 
 /*********************************************************************************************\
  * SettingsStruct
@@ -376,11 +348,23 @@ private:
     , int8_t& index_high
     #endif
     ) const;
-  
+
+  // Pointer to the stored byte for this pin, or nullptr when not stored.
+  // Byte layout: see DataTypes/PinBootState.h
+  const uint8_t * getPinBootStateStorage(int8_t gpio_pin) const;
+  uint8_t *       getPinBootStateStorage(int8_t gpio_pin);
+
 public:
 
   PinBootState getPinBootState(int8_t gpio_pin) const;
   void setPinBootState(int8_t gpio_pin, PinBootState state);
+
+#ifdef ESP32
+  // Drive strength for output-capable pins
+  // 0 = leave at default, 1..4 = GPIO_DRIVE_CAP_0 ... GPIO_DRIVE_CAP_3
+  uint8_t getPinDriveStrength(int8_t gpio_pin) const;
+  void setPinDriveStrength(int8_t gpio_pin, uint8_t level);
+#endif // ifdef ESP32
 
 #if FEATURE_SPI
   bool getSPI_pinsForTask(taskIndex_t TaskIndex,
@@ -560,7 +544,7 @@ public:
   int8_t        Pin_i2c_scl = DEFAULT_PIN_I2C_SCL;
   int8_t        Pin_status_led = DEFAULT_PIN_STATUS_LED;
   int8_t        Pin_sd_cs = -1;
-  int8_t        PinBootStates[17] = {0};  // Only use getPinBootState and setPinBootState as multiple pins are packed for ESP32
+  uint8_t       PinBootStates[17] = {0};  // Only use getPinBootState and setPinBootState as multiple pins are packed for ESP32
   uint8_t       Syslog_IP[4] = {0};
   uint32_t  UDPPort = 8266;
   uint8_t       SyslogLevel = 0;
@@ -774,7 +758,7 @@ public:
   int8_t          I2C_Multiplexer_ResetPin = -1;
 
   #ifdef ESP32
-  int8_t        PinBootStates_ESP32[24] = {0}; // pins 17 ... 39
+  uint8_t       PinBootStates_ESP32[24] = {0}; // pins 17 ... 39
   #endif
   uint8_t       WiFi_TX_power = 70; // 70 = 17.5dBm. unit: 0.25 dBm
   int8_t        WiFi_sensitivity_margin = 5;  // Margin in dBm on top of sensitivity.

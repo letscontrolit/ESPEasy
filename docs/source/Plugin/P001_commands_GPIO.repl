@@ -36,6 +36,23 @@ Supported hardware: |P000_usedby_GPIO|
   When executed, it changes the pin mode to output, for output-capable GPIO pins.
   "
   "
+  ``GPIODrive,<GPIO>``
+
+  ``GPIODrive,<GPIO>,<level>``
+
+  GPIO: All GPIO pins with output capabilities
+
+  Level: 0 ... 3 (``GPIO_DRIVE_CAP_0`` ... ``GPIO_DRIVE_CAP_3``, nominal 5 / 10 / 20 / 40 mA)
+
+  ","
+  **Set or show the drive strength (ESP32 only).**.
+  Sets the output drive strength of the given GPIO pin, or only logs the current level when no level is given.
+  This is a runtime setting and is not stored. To set it at boot, use the *Drive* selector on the Hardware page.
+  The nominal mA values are not the actual current a pin can deliver, see the Hardware page documentation.
+
+  Added: 2026/12/18
+  "
+  "
   ``LongPulse,<GPIO>,<state>,<duration>``
 
   ``LongPulse,<GPIO>,<state>,<duration high>,<duration low>``

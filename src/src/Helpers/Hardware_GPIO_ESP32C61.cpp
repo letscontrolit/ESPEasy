@@ -18,16 +18,8 @@ bool getGpioInfo(int gpio, int& pinnr, bool& input, bool& output, bool& warning)
 
   if (!(GPIO_IS_VALID_GPIO(gpio))) { return false; }
 
-  if (gpio == 27) {
-    // By default VDD_SPI is the power supply pin for embedded flash or external flash. It can only be used as GPIO
-    // only when the chip is connected to an external flash, and this flash is powered by an external power supply
-    input   = false;
-    output  = false;
-    warning = true;
-  }
-
   if (isFlashInterfacePin_ESPEasy(gpio)) {
-    // Connected to the integrated SPI flash.
+    // Connected to the SPI flash (and PSRAM), including VDD_SPI on GPIO-18.
     input   = false;
     output  = false;
     warning = true;

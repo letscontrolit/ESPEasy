@@ -324,6 +324,9 @@ bool InternalCommands::executeInternalCommand()
     case ESPEasy_cmd_e::factoryreset:               COMMAND_CASE_R(Command_Settings_FactoryReset, 0);        // Settings.h
     case ESPEasy_cmd_e::gateway:                    COMMAND_CASE_R(Command_Gateway,     1);                  // Network Command
     case ESPEasy_cmd_e::gpio:                       COMMAND_CASE_A(Command_GPIO,        2);                  // Gpio.h
+#ifdef ESP32
+    case ESPEasy_cmd_e::gpiodrive:                  COMMAND_CASE_A(Command_GPIO_Drive,  -1);                 // Gpio.h
+#endif // ifdef ESP32
     case ESPEasy_cmd_e::gpiotoggle:                 COMMAND_CASE_A(Command_GPIO_Toggle, 1);                  // Gpio.h
 #if FEATURE_WIFI
     case ESPEasy_cmd_e::hiddenssid:                 COMMAND_CASE_R(Command_Wifi_HiddenSSID, 1);              // wifi.h

@@ -11,6 +11,10 @@ void createAndSetPortStatus_Mode_State(uint32_t key, uint8_t newMode, int8_t new
 
 const __FlashStringHelper * Command_GPIO(struct EventStruct *event, const char* Line);
 const __FlashStringHelper * Command_GPIO_Toggle(struct EventStruct *event, const char* Line);
+#ifdef ESP32
+// GPIODrive,<gpio>[,<0..3>] Get or set (runtime only) drive strength GPIO_DRIVE_CAP_0 ... GPIO_DRIVE_CAP_3
+const __FlashStringHelper * Command_GPIO_Drive(struct EventStruct *event, const char* Line);
+#endif // ifdef ESP32
 const __FlashStringHelper * Command_GPIO_PWM(struct EventStruct *event, const char* Line);
 const __FlashStringHelper * Command_GPIO_Tone(struct EventStruct *event, const char* Line);
 const __FlashStringHelper * Command_GPIO_RTTTL(struct EventStruct *event, const char* Line);
