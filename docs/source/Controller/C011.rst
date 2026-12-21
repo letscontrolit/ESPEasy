@@ -50,7 +50,7 @@ You can use this placeholders in http header and in the http body:
 
 * ``%systime%`` will be replaced with the local system time
 * ``%vcc%`` will be replaced with the power supply voltage (if enable in this build)
-* ``%ip%`` will be replaced with the local ip adress
+* ``%ip%`` will be replaced with the local ip address
 * ``%sysload%`` will be replaced with the system load
 * ``%uptime%`` will be replaced with the system uptime
 * ``%CR%`` will be replaced with "\r"
