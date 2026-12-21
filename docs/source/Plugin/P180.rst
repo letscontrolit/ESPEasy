@@ -146,7 +146,7 @@ For ``dataformat`` there are a limited set of options available:
 * ``32le``: int32_t (4 bytes, signed, little endian)
 * ``b[.<length>]``: <length> uint8_t (bytes), <length> is needed for reading only
 * ``w[.<length>]``: <length> uint16_t (words), <length> is needed for reading only
-* ``str[.<length>]``: <length> String, <length> is needed for reading only (not avaiable on ESP8266 builds by default for code-size reasons)
+* ``str[.<length>]``: <length> String, <length> is needed for reading only (not available on ESP8266 builds by default for code-size reasons)
 
 The commands available can either be used with the full command, or the 1 character shortcut to save some space in the limited available storage:
 
@@ -256,7 +256,7 @@ M5Stack AIN4-20mA Unit / Module
 
 As documented here: `M5Stack AIN4-20mA Unit <https://docs.m5stack.com/en/unit/AIN4-20mA%20Unit>`_ and here: `M5Stack AIN4-20mA Module 13.2 <https://docs.m5stack.com/en/module/AIN4-20mA%20Module%2013.2>`_
 
-This device can measure DC current in the 4..20 mA range, and has a rather straightforward protocol for reading, as shown in the Protocol overview near the end of that link. The unit has a single input, and the module is equiped with 4 inputs.
+This device can measure DC current in the 4..20 mA range, and has a rather straightforward protocol for reading, as shown in the Protocol overview near the end of that link. The unit has a single input, and the module is equipped with 4 inputs.
 
 The plugin should be configured with these settings:
 

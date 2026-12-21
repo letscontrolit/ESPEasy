@@ -31,7 +31,7 @@ Used libraries: |P026_usedlibraries|
 Introduction
 ------------
 
-To monitor some internal values of an ESPEasy equiped device, the SysInfo plugin is available. This device can show up to 4 values showing user-selected system data.
+To monitor some internal values of an ESPEasy equipped device, the SysInfo plugin is available. This device can show up to 4 values showing user-selected system data.
 
 Configuration
 -------------

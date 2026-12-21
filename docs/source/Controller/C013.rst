@@ -78,7 +78,7 @@ This is a rather non-intuitive process to setup.
 Prerequisites
 ^^^^^^^^^^^^^
 
-* Same UDP port must be setup on both nodes. (preferrably UDP port 8266) This can be done in Tools -> Advanced -> UDP port
+* Same UDP port must be setup on both nodes. (preferably UDP port 8266) This can be done in Tools -> Advanced -> UDP port
 * Nodes must be rebooted after UDP port has changed. (Builds before 2020-07-19)
 * Each node must have an unique unit number. This must not be 0 and not 255, but anything inbetween is fine.
 

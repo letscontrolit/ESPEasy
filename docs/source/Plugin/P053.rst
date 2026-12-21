@@ -244,7 +244,7 @@ Oversampling
 """"""""""""
 
 By default, only the last sample is output by the task.
-But since the counted values may change quite a lot between samples, it is adviced to enable oversampling.
+But since the counted values may change quite a lot between samples, it is advised to enable oversampling.
 With oversampling enabled, the reported values are averaged over the period between calls of ``PLUGIN_READ``.
 This may give a more stable output value to process.
 
