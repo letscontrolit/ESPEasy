@@ -96,7 +96,7 @@ The auto-discover information is sent through a big number of messages (usual mo
 - Disable already configured devices (devices without the enabled box ticked will be ignored)
 - Check with a MQTT client if all messages are sent. The last message sent is ``$nodes`` attribute listing minimum the ``SYSTEM`` node if no other devices are enabled.
 - Check your WIFI connection. Perhaps bring your device nearer to your access point. (only necessary during the setup process because the messages should be stored by the broker)
-- Check via syslog or serial console if the messages are sent successful (you normaly can't see the log output in the web log)
+- Check via syslog or serial console if the messages are sent successful (you normally can't see the log output in the web log)
 - Use the `mqqt-forget <https://www.npmjs.com/package/mqtt-forget>`_ tool to delete unused retained messages from your broker via wildcards
 
 Features
@@ -108,7 +108,7 @@ The controller currently supports these features
 - Receive commands through the ``homie/%unitName%/SYSTEM/cmd/set`` topic.
 - Switch GPIOs through ``homie/%unitName%/SYSTEM/gpio#/set`` topic. The GPIO port must be set to **default low** or **default high** in the hardware tab to be included during auto-discover.
 - Send updates of GPIO ports to ``homie/%unitName%/SYSTEM/gpio#`` regardless from where the change is triggered (to be fully tested).
-- In conjunction with :ref:`P086_page` actuators can be used according to the Homie convetion using rules.
+- In conjunction with :ref:`P086_page` actuators can be used according to the Homie convention using rules.
 - Receive values for dummy devices via ``homie/%unitName%/%dummyDeviceName%/%valueName%/set``. From there the values can be processed further by using rules.
 - Include Unit of Measure ``$unit`` in AutoDiscovery, if the Unit of Measure feature is available.
 - Handle ``$state`` attribute (for complete list see attribute table below)
@@ -127,7 +127,7 @@ Future / planned features
 
 - A special Homie Plugin is available to pass ``/set`` messages to rules for further handling. Here ``$datatype`` and ``$format`` attributes for ``$settable`` values can be specified there. This will enable ESPEasy to handle direct inputs to plug-ins like dimmers (%,0:100), colors (RGB & HSV, 255,255,255), enum devices like remote controls (Play, Pause, Vol+, Vol-, ...). See :ref:`P086_page` in :yellow:`Collection A` builds
 - Further in field testing with different MQTT brokers and home automation systems.
-- Handling ``$datatype`` attribute. Currenly all values (except cmd and gpio) are defined as ``float``. See :ref:`P086_page` in :yellow:`Collection A` builds
+- Handling ``$datatype`` attribute. Currently all values (except cmd and gpio) are defined as ``float``. See :ref:`P086_page` in :yellow:`Collection A` builds
 - Prepare some "working examples".
 
 Under the hood

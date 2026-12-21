@@ -21,6 +21,7 @@
 
 #include "../Globals/EventQueue.h"
 #include "../../ESPEasy/net/Globals/NetworkState.h"
+#include "../../ESPEasy/net/Globals/NWPlugins.h"
 #include "../Globals/Nodes.h"
 #include "../Globals/ResetFactoryDefaultPref.h"
 #include "../Globals/Settings.h"
@@ -93,33 +94,9 @@ void etharp_gratuitous_r(struct netif *netif)     { tcpip_callback_with_block((t
 #if FEATURE_ESPEASY_P2P
 
 /*********************************************************************************************\
-   Send event using UDP message
-\*********************************************************************************************/
-void SendUDPCommand(uint8_t destUnit, const char *data, uint8_t dataLength)
-{
-  if (!NetworkConnected(10)) {
-    return;
-  }
-
-  if (destUnit != 0)
-  {
-    sendUDP(destUnit, (const uint8_t *)data, dataLength);
-    delay(10);
-  } else {
-    for (auto it = Nodes.begin(); it != Nodes.end(); ++it) {
-      if (it->first != Settings.Unit) {
-        sendUDP(it->first, (const uint8_t *)data, dataLength);
-        delay(10);
-      }
-    }
-  }
-  delay(50);
-}
-
-/*********************************************************************************************\
    Send UDP message to specific unit (unit 255=broadcast)
 \*********************************************************************************************/
-void sendUDP(uint8_t unit, const uint8_t *data, uint8_t size)
+static void sendUDP(uint8_t unit, const uint8_t *data, uint8_t size)
 {
   if (!NetworkConnected(10)) {
     return;
@@ -150,6 +127,32 @@ void sendUDP(uint8_t unit, const uint8_t *data, uint8_t size)
   FeedSW_watchdog();
   delay(0);
 }
+
+
+/*********************************************************************************************\
+   Send event using UDP message
+\*********************************************************************************************/
+void SendUDPCommand(uint8_t destUnit, const char *data, uint8_t dataLength)
+{
+  if (!NetworkConnected(10)) {
+    return;
+  }
+
+  if (destUnit != 0)
+  {
+    sendUDP(destUnit, (const uint8_t *)data, dataLength);
+    delay(10);
+  } else {
+    for (auto it = Nodes.begin(); it != Nodes.end(); ++it) {
+      if (it->first != Settings.Unit) {
+        sendUDP(it->first, (const uint8_t *)data, dataLength);
+        delay(10);
+      }
+    }
+  }
+  delay(50);
+}
+
 
 /*********************************************************************************************\
    Update UDP port (ESPEasy propiertary protocol)
@@ -469,8 +472,8 @@ String getTypeStringForUnit(uint8_t unit) {
 \*********************************************************************************************/
 void refreshNodeList()
 {
-  unsigned long max_age;
-  const unsigned long max_age_allowed = 10 * 60 * 1000; // 10 minutes
+  uint32_t max_age;
+  const uint32_t max_age_allowed = 10 * 60 * 1000; // 10 minutes
 
   Nodes.refreshNodeList(max_age_allowed, max_age);
 
@@ -552,26 +555,26 @@ void sendSysInfoUDP(uint8_t repeats)
 
 #endif // FEATURE_ESPEASY_P2P
 
-#if defined(ESP8266)
-
 # if FEATURE_SSDP
 
 /********************************************************************************************\
    Respond to HTTP XML requests for SSDP information
  \*********************************************************************************************/
+static String getSSDP_UUID()
+{
+  const uint32_t  chipId = ESP.getChipId();
+  return strformat(F("38323636-4558-4dda-9188-cda0e6%02x%02x%02x"),
+            (uint16_t)((chipId >> 16) & 0xff),
+            (uint16_t)((chipId >>  8) & 0xff),
+            (uint16_t)chipId        & 0xff);
+}
+
 void SSDP_schema() {
   if (!NetworkConnected(10)) {
     return;
   }
 
   const IPAddress ip     = ESPEasy::net::NetworkLocalIP();
-  const uint32_t  chipId = ESP.getChipId();
-  char uuid[64];
-
-  sprintf_P(uuid, PSTR("38323636-4558-4dda-9188-cda0e6%02x%02x%02x"),
-            (uint16_t)((chipId >> 16) & 0xff),
-            (uint16_t)((chipId >>  8) & 0xff),
-            (uint16_t)chipId        & 0xff);
 
   web_server.client().print(F(
                               "HTTP/1.1 200 OK\r\n"
@@ -590,7 +593,8 @@ void SSDP_schema() {
   web_server.client().print(formatIP(ip));
   web_server.client().print(F(":80/</URLBase>"
                               "<device>"
-                              "<deviceType>urn:schemas-upnp-org:device:BinaryLight:1</deviceType>"
+                              "<pnpx:X_deviceCategory xmlns:pnpx=\"http://schemas.microsoft.com/windows/pnpx/2005/11\">NetworkInfrastructure.Gateway</pnpx:X_deviceCategory>"
+                              "<deviceType>urn:schemas-upnp-org:device:Basic:1</deviceType>"
                               "<friendlyName>"));
   web_server.client().print(Settings.getName());
   web_server.client().print(F("</friendlyName>"
@@ -606,7 +610,7 @@ void SSDP_schema() {
                               "<manufacturer>http://www.letscontrolit.com</manufacturer>"
                               "<manufacturerURL>http://www.letscontrolit.com</manufacturerURL>"
                               "<UDN>uuid:"));
-  web_server.client().print(String(uuid));
+  web_server.client().print(getSSDP_UUID());
   web_server.client().print(F("</UDN></device>"
                               "</root>\r\n"
                               "\r\n"));
@@ -616,22 +620,22 @@ void SSDP_schema() {
    Global SSDP stuff
  \*********************************************************************************************/
 
-UdpContext *_server;
+UdpContext *_server=nullptr;
 
-IPAddress _respondToAddr;
-uint16_t  _respondToPort;
+IPAddress _respondToAddr{};
+uint16_t  _respondToPort{};
 
-bool _pending;
-unsigned short _delay;
-unsigned long  _process_time;
-unsigned long  _notify_time;
+bool _pending{};
+unsigned short _delay{};
+uint32_t  _process_time{};
+uint32_t  _notify_time{};
 
 #  define SSDP_INTERVAL     1200
 #  define SSDP_PORT         1900
 #  define SSDP_METHOD_SIZE  10
 #  define SSDP_URI_SIZE     2
 #  define SSDP_BUFFER_SIZE  64
-#  define SSDP_MULTICAST_TTL 2
+#  define SSDP_MULTICAST_TTL 3
 
 static const IPAddress SSDP_MULTICAST_ADDR(239, 255, 255, 250);
 
@@ -643,6 +647,8 @@ bool SSDP_begin() {
 
   if (_server != nullptr) {
     _server->unref();
+
+    delete _server;
 
     // FIXME TD-er: Shouldn't this also call delete _server ?
 
@@ -709,59 +715,40 @@ bool SSDP_begin() {
 /********************************************************************************************\
    Send SSDP messages (notify & responses)
  \*********************************************************************************************/
-void SSDP_send(uint8_t method) {
-  uint32_t ip = ESPEasy::net::NetworkLocalIP();
-
-  // FIXME TD-er: Why create String objects of these flashstrings?
-  String _ssdp_response_template = F(
-    "HTTP/1.1 200 OK\r\n"
-    "EXT:\r\n"
-    "ST: upnp:rootdevice\r\n");
-
-  String _ssdp_notify_template = F(
-    "NOTIFY * HTTP/1.1\r\n"
-    "HOST: 239.255.255.250:1900\r\n"
-    "NT: upnp:rootdevice\r\n"
-    "NTS: ssdp:alive\r\n");
-
-  String _ssdp_packet_template = F(
-    "%s"                                           // _ssdp_response_template / _ssdp_notify_template
-    "CACHE-CONTROL: max-age=%u\r\n"                // SSDP_INTERVAL
-    "SERVER: Arduino/1.0 UPNP/1.1 ESPEasy/%u\r\n"  // _modelNumber
-    "USN: uuid:%s\r\n"                             // _uuid
-    "LOCATION: http://%u.%u.%u.%u:80/ssdp.xml\r\n" // NetworkLocalIP(),
-    "\r\n");
+static void SSDP_send(uint8_t method) {
+  if (_server == nullptr) return;
   {
-    char uuid[64]   = { 0 };
-    uint32_t chipId = ESP.getChipId();
-    sprintf_P(uuid, PSTR("38323636-4558-4dda-9188-cda0e6%02x%02x%02x"),
-              (uint16_t)((chipId >> 16) & 0xff),
-              (uint16_t)((chipId >>  8) & 0xff),
-              (uint16_t)chipId        & 0xff);
+    const __FlashStringHelper *_ssdp_response_template = F(
+      "HTTP/1.1 200 OK\r\n"
+      "EXT:\r\n"
+      "ST: upnp:rootdevice\r\n");
 
-    char *buffer = nullptr;
-    # ifdef USE_SECOND_HEAP
-    {
-      HeapSelectIram ephemeral;
-      buffer = new (std::nothrow) char[1460]();
-    }
-    # endif // ifdef USE_SECOND_HEAP
-    if (buffer == nullptr) {
-      buffer = new (std::nothrow) char[1460]();
-    }
+    const __FlashStringHelper *_ssdp_notify_template = F(
+      "NOTIFY * HTTP/1.1\r\n"
+      "HOST: 239.255.255.250:1900\r\n"
+      "NT: upnp:rootdevice\r\n"
+      "NTS: ssdp:alive\r\n");
 
-    if (buffer == nullptr) { return; }
-    int len = snprintf(buffer, 1460,
-                       _ssdp_packet_template.c_str(),
-                       (method == 0) ? _ssdp_response_template.c_str() : _ssdp_notify_template.c_str(),
-                       SSDP_INTERVAL,
-                       Settings.Build,
-                       uuid,
-                       IPADDR2STR(&ip)
-                       );
+    const __FlashStringHelper *_ssdp_packet_template = F(
+      "CACHE-CONTROL: max-age=%u\r\n"                // SSDP_INTERVAL
+      "SERVER: Arduino/1.0 UPNP/1.1 ESPEasy/%u\r\n"  // _modelNumber
+      "USN: uuid:%s\r\n"                             // _uuid
+      "LOCATION: http://%u.%u.%u.%u:%u/description.xml\r\n" // NetworkLocalIP(), port
+      "\r\n");
 
-    _server->append(buffer, len);
-    delete[] buffer;
+    uint32_t ip      = ESPEasy::net::NetworkLocalIP();
+    const String res = concat(
+      (method == 0) ? _ssdp_response_template : _ssdp_notify_template,
+      strformat(
+        _ssdp_packet_template,
+        SSDP_INTERVAL,
+        Settings.Build,
+        getSSDP_UUID().c_str(),
+        IPADDR2STR(&ip),
+        Settings.WebserverPort
+        ));
+
+    _server->append(res.c_str(), res.length());
   }
 
   ip_addr_t remoteAddr;
@@ -782,6 +769,7 @@ void SSDP_send(uint8_t method) {
    SSDP message processing
  \*********************************************************************************************/
 void SSDP_update() {
+  if (_server == nullptr) return;
   if (!_pending && _server->next()) {
     ssdp_method_t method = NONE;
 
@@ -937,17 +925,18 @@ void SSDP_update() {
 }
 
 # endif // if FEATURE_SSDP
-#endif  // if defined(ESP8266)
 
 // ********************************************************************************
 // Return subnet range of active network interface.
 // ********************************************************************************
+/*
 bool getSubnetRange(IPAddress& low, IPAddress& high)
 {
   low = ESPEasy::net::NetworkID();
   high = ESPEasy::net::NetworkBroadcast();
   return true;
 }
+  */
 
 // ********************************************************************************
 // Functions to test and handle network/client connectivity.
@@ -956,7 +945,7 @@ bool getSubnetRange(IPAddress& low, IPAddress& high)
 #ifdef CORE_POST_2_5_0
 # include <AddrList.h>
 #endif // ifdef CORE_POST_2_5_0
-
+/*
 bool hasIPaddr() {
   if (useStaticIP()) { return true; }
 
@@ -965,12 +954,12 @@ bool hasIPaddr() {
 
   for (auto addr : addrList) {
     if ((configured = (!addr.isLocal() && (addr.ifnumber() == STATION_IF)))) {
-      /*
-         ESPEASY_SERIAL_CONSOLE_PORT.printf("STA: IF='%s' hostname='%s' addr= %s\n",
-                    addr.ifname().c_str(),
-                    addr.ifhostname(),
-                    addr.toString().c_str());
-       */
+      
+      //   ESPEASY_SERIAL_CONSOLE_PORT.printf("STA: IF='%s' hostname='%s' addr= %s\n",
+      //              addr.ifname().c_str(),
+      //              addr.ifhostname(),
+      //              addr.toString().c_str());
+      
       break;
     }
   }
@@ -979,7 +968,7 @@ bool hasIPaddr() {
   return WiFi.isConnected();
 #endif // ifdef CORE_POST_2_5_0
 }
-
+*/
 bool useStaticIP() {
   #if FEATURE_ETHERNET
 
@@ -1120,19 +1109,22 @@ bool connectClient(WiFiClient& client, IPAddress ip, uint16_t port, uint32_t tim
 
 #endif // FEATURE_HTTP_CLIENT
 
-void scrubDNS() {
-  /*
-  #if FEATURE_ETHERNET
+static void scrubDNS() {
+  # ifdef ESP32
 
-  if (active_network_medium == ESPEasy::net::NetworkMedium_t::Ethernet) {
-    if (EthEventData.EthServicesInitialized()) {
-      setDNS(0, EthEventData.dns0_cache);
-      setDNS(1, EthEventData.dns1_cache);
+  // lwIP uses a single, global DNS server table, shared by all interfaces.
+  // When multiple network interfaces are active, another interface may have
+  // (re)set those DNS servers, so restore the DNS servers as cached
+  // for the interface with the highest route priority.
+  // setDNS() only writes when the entry is valid and differs from the current one.
+  const auto data = ESPEasy::net::getDefaultRoute_NWPluginData_static_runtime();
+
+  if ((data != nullptr) && data->operational()) {
+    for (size_t i = 0; i < NR_ELEMENTS(data->_dns_cache); ++i) {
+      setDNS(i, data->_dns_cache[i]);
     }
-    return;
   }
-  #endif // if FEATURE_ETHERNET
-  */
+  # endif // ifdef ESP32
 }
 
 #ifdef ESP32
@@ -1211,7 +1203,7 @@ bool setDNS(int index, const IPAddress& dns) {
 bool resolveHostByName(const char *aHostname, IPAddress& aResult, uint32_t timeout_ms) {
   START_TIMER;
 
-  if (!ESPEasy::net::NetworkConnected(true)) {
+  if (!ESPEasy::net::NetworkConnected()) {
     return false;
   }
 
@@ -1220,16 +1212,32 @@ bool resolveHostByName(const char *aHostname, IPAddress& aResult, uint32_t timeo
   // FIXME TD-er: Must try to restore DNS server entries.
   scrubDNS();
 
-#if defined(ARDUINO_ESP8266_RELEASE_2_3_0) || defined(ESP32)
-  bool resolvedIP = WiFi.hostByName(aHostname, aResult) == 1;
-#else // if defined(ARDUINO_ESP8266_RELEASE_2_3_0) || defined(ESP32)
-  bool resolvedIP = WiFi.hostByName(aHostname, aResult, timeout_ms) == 1;
-#endif // if defined(ARDUINO_ESP8266_RELEASE_2_3_0) || defined(ESP32)
-  delay(0);
-  FeedSW_watchdog();
+  bool resolvedIP{};
+  String host(aHostname);
+  host.trim();
 
-  if (!resolvedIP) {
-    Scheduler.sendGratuitousARP_now();
+  uint32_t start = millis();
+
+  for (int attempt = 0; 
+       attempt < 2 && !resolvedIP && timePassedSince(start) < static_cast<int32_t>(timeout_ms);
+       ++attempt) {
+
+#if defined(ARDUINO_ESP8266_RELEASE_2_3_0)
+    resolvedIP = WiFi.hostByName(host.c_str(), aResult) == 1;
+#elif defined(ESP32)
+    resolvedIP = Network.hostByName(host.c_str(), aResult) == 1;
+#else // if defined(ARDUINO_ESP8266_RELEASE_2_3_0) || defined(ESP32)
+    resolvedIP = WiFi.hostByName(host.c_str(), aResult, timeout_ms) == 1;
+#endif // if defined(ARDUINO_ESP8266_RELEASE_2_3_0) || defined(ESP32)
+    delay(0);
+    FeedSW_watchdog();
+
+    if (!resolvedIP && attempt == 0) {
+      #ifdef ESP32
+      dns_clear_cache();
+      #endif
+      Scheduler.sendGratuitousARP_now();
+    }
   }
   STOP_TIMER(HOST_BY_NAME_STATS);
   return resolvedIP;
@@ -1251,6 +1259,15 @@ bool hostReachable(const String& hostname) {
 // Create a random port for the UDP connection.
 // Return true when successful.
 bool beginWiFiUDP_randomPort(WiFiUDP& udp) {
+  return beginWiFiUDP_randomPort(udp, IPAddress());
+}
+
+// Create a random port for the UDP connection,
+// using a socket of the same address family (IPv4/IPv6) as remoteIP.
+// N.B. udp.begin(port) always creates an IPv4 socket and beginPacket() will reuse it,
+// so sending to an IPv6 address would then fail in endPacket().
+// Return true when successful.
+bool beginWiFiUDP_randomPort(WiFiUDP& udp, const IPAddress& remoteIP) {
   if (!ESPEasy::net::NetworkConnected(true)) {
     return false;
   }
@@ -1258,7 +1275,16 @@ bool beginWiFiUDP_randomPort(WiFiUDP& udp) {
 
   while (attempts > 0) {
     --attempts;
-    long port = HwRandom(1025, 65535);
+    const long port = HwRandom(1025, 65535);
+#if FEATURE_USE_IPV6
+
+    if (remoteIP.type() == IPv6) {
+      if (udp.begin(IN6ADDR_ANY, port) != 0) {
+        return true;
+      }
+      continue;
+    }
+#endif // if FEATURE_USE_IPV6
 
     if (udp.begin(port) != 0) {
       return true;
@@ -1293,7 +1319,7 @@ void sendGratuitousARP() {
 #endif // ifdef SUPPORT_ARP
 }
 
-bool splitHostPortString(const String& hostPortString, String& host, uint16_t& port) {
+static bool splitHostPortString(const String& hostPortString, String& host, uint16_t& port) {
   port = 80; // Some default
   int index_colon = hostPortString.indexOf(':');
 
@@ -1367,7 +1393,10 @@ String splitURL(const String& fullURL, String& user, String& pass, String& host,
   return fullURL.substring(endhost);
 }
 
-String joinURL(const String& user, const String& pass, const String& host, uint16_t& port, const String& uri, const String& protocol)
+# if defined(CORE_POST_2_6_0) || defined(ESP32)
+#  if FEATURE_TLS
+
+static String joinURL(const String& user, const String& pass, const String& host, uint16_t& port, const String& uri, const String& protocol)
 {
   String fullURL;
   if (protocol.isEmpty()) {
@@ -1394,8 +1423,10 @@ String joinURL(const String& user, const String& pass, const String& host, uint1
 
   return fullURL;
 }
+#endif
+#endif
 
-String get_user_agent_string() {
+static String get_user_agent_string() {
   static unsigned int agent_size = 20;
   String userAgent;
 
@@ -1410,7 +1441,7 @@ String get_user_agent_string() {
   return userAgent;
 }
 
-bool splitHeaders(int& strpos, const String& multiHeaders, String& name, String& value) {
+static bool splitHeaders(int& strpos, const String& multiHeaders, String& name, String& value) {
   if (strpos < 0) {
     return false;
   }
@@ -1434,7 +1465,7 @@ bool splitHeaders(int& strpos, const String& multiHeaders, String& name, String&
   return true;
 }
 
-String extractParam(const String& authReq, const String& param, const char delimit) {
+static String extractParam(const String& authReq, const String& param, const char delimit) {
   int _begin = authReq.indexOf(param);
 
   if (_begin == -1) { return EMPTY_STRING; }
@@ -1443,7 +1474,7 @@ String extractParam(const String& authReq, const String& param, const char delim
 
 #if FEATURE_HTTP_CLIENT
 
-String getCNonce(const int len) {
+static String getCNonce(const int len) {
   static const char alphanum[] = "0123456789"
                                  "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
                                  "abcdefghijklmnopqrstuvwxyz";
@@ -1457,12 +1488,12 @@ String getCNonce(const int len) {
   return s;
 }
 
-String getDigestAuth(const String& authReq,
-                     const String& username,
-                     const String& password,
-                     const String& method,
-                     const String& uri,
-                     unsigned int  counter) {
+static String getDigestAuth(const String& authReq,
+                            const String& username,
+                            const String& password,
+                            const String& method,
+                            const String& uri,
+                            unsigned int  counter) {
   // extracting required parameters for RFC 2069 simpler Digest
   const String realm  = extractParam(authReq, F("realm=\""), '"');
   const String nonce  = extractParam(authReq, F("nonce=\""), '"');
@@ -1508,7 +1539,7 @@ String getDigestAuth(const String& authReq,
 
 # if !defined(BUILD_NO_DEBUG) || defined(ESP32)
 
-void log_http_result(const ESPEasy_HTTPClient& http,
+static void log_http_result(const ESPEasy_HTTPClient& http,
                      const String    & logIdentifier,
                      const String    & host,
                      const String    & HttpMethod,
@@ -1548,8 +1579,10 @@ void log_http_result(const ESPEasy_HTTPClient& http,
 }
 
 # endif // ifndef BUILD_NO_DEBUG
-
-int http_authenticate(const String& logIdentifier,
+// Initiate the HTTP connection.
+// Also try to authenticate using either Basic auth or Digest.
+// @retval HTTP return code.
+static int http_authenticate(const String& logIdentifier,
                       WiFiClient  & client,
                       ESPEasy_HTTPClient  & http,
                       uint16_t      timeout,
@@ -1712,7 +1745,7 @@ int http_authenticate(const String& logIdentifier,
       http.end();
 # if defined(CORE_POST_2_6_0) || defined(ESP32)
 #  if FEATURE_TLS
-      const String fullURL = joinURL(user, pass, host, port, uri);
+      const String fullURL = joinURL(user, pass, host, port, uri, EMPTY_STRING);
       if (fullURL.startsWith(F("https")))
         http.begin(fullURL, nullptr); // HTTPS
       else 
@@ -1900,7 +1933,7 @@ bool downloadFile(const String& url, String file_save) {
 
 // User and Pass may be updated if they occur in the hostname part.
 // Thus have to be copied instead of const reference.
-bool start_downloadFile(WiFiClient  & client,
+static bool start_downloadFile(WiFiClient  & client,
                         ESPEasy_HTTPClient  & http,
                         const String& url,
                         String      & file_save,
@@ -1984,10 +2017,15 @@ bool downloadFile(const String& url, String file_save, const String& user, const
     const size_t downloadBuffSize = 256;
     uint8_t buff[downloadBuffSize];
     size_t  bytesWritten  = 0;
-    unsigned long timeout = millis() + DOWNLOAD_FILE_TIMEOUT;
+    uint32_t timeout = millis() + DOWNLOAD_FILE_TIMEOUT;
 
     // get tcp stream
-    WiFiClient *stream = &client;
+    WiFiClient *stream = http.getStreamPtr();
+
+    if (stream == nullptr) {
+      stream = &client;
+    }
+
 
     // read all data from server
     while (http.connected() && (len > 0 || len == -1)) {
@@ -2007,6 +2045,8 @@ bool downloadFile(const String& url, String file_save, const String& user, const
           addLog(LOG_LEVEL_ERROR, error);
           http.end();
           client.stop();
+          f.close();
+          tryDeleteFile(file_save);
           return false;
         }
         bytesWritten += c;
@@ -2020,6 +2060,8 @@ bool downloadFile(const String& url, String file_save, const String& user, const
         delay(0);
         http.end();
         client.stop();
+        f.close();
+        tryDeleteFile(file_save);
         return false;
       }
       delay(0);
@@ -2083,10 +2125,14 @@ bool downloadFirmware(const String& url, String& file_save, String& user, String
     const size_t downloadBuffSize = 256;
     uint8_t buff[downloadBuffSize];
     size_t  bytesWritten  = 0;
-    unsigned long timeout = millis() + DOWNLOAD_FILE_TIMEOUT;
+    uint32_t timeout = millis() + DOWNLOAD_FILE_TIMEOUT;
 
     // get tcp stream
-    WiFiClient *stream = &client;
+    WiFiClient *stream = http.getStreamPtr();
+
+    if (stream == nullptr) {
+      stream = &client;
+    }
 
     while (error.isEmpty() && http.connected() && (len > 0 || len == -1)) {
       // read up to downloadBuffSize at a time.

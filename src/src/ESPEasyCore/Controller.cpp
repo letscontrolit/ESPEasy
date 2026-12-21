@@ -33,6 +33,7 @@
 #include "../Helpers/NetworkStatusLED.h"
 #include "../Helpers/PeriodicalActions.h"
 #include "../Helpers/PortStatus.h"
+#include "../Helpers/StringGenerator_System.h"
 
 # if FEATURE_MQTT_TLS
   #  include <WiFiClientSecureLightBearSSL.h>
@@ -492,6 +493,14 @@ bool MQTTConnect_clientConnect(controllerIndex_t controller_idx) {
                        willRetain,
                        ControllerSettings->mqtt_sendLWT() ? LWTMessageDisconnect.c_str() : nullptr,
                        cleanSession);
+
+  if (!MQTTresult && loglevelActiveFor(LOG_LEVEL_ERROR)) {
+    addLogMove(LOG_LEVEL_ERROR, strformat(
+                 F("MQTT : Broker connect failed, state %d (%s)"),
+                 MQTTclient.state(),
+                 FsP(getMQTT_state())));
+  }
+
   delay(0);
 
   count_connection_results(
@@ -1267,11 +1276,11 @@ bool GetTLS_Certificate(String& cert, bool caRoot)
 /*********************************************************************************************\
 * send specific sensor task data, effectively calling PluginCall(PLUGIN_READ...)
 \*********************************************************************************************/
-void SensorSendTask(struct EventStruct *event, unsigned long timestampUnixTime) {
+void SensorSendTask(struct EventStruct *event, uint32_t timestampUnixTime) {
   SensorSendTask(event, timestampUnixTime, millis());
 }
 
-void SensorSendTask(struct EventStruct *event, unsigned long timestampUnixTime, unsigned long lasttimer)
+void SensorSendTask(struct EventStruct *event, uint32_t timestampUnixTime, uint32_t lasttimer)
 {
   if (!validTaskIndex(event->TaskIndex)) {
     return;

@@ -92,29 +92,15 @@ bool NWPluginData_static_runtime::hasIPv6() const
 void NWPluginData_static_runtime::mark_start()
 {
   //  if (!_startStopStats.setOn()) { return; }
-  _startStopStats.setOn();
 
   if (!_netif) { return; }
-
-  // AP IP and DHCP server are configured via softAPConfig().
-  // Calling config(0,0,0) on the AP netif enables DHCP client and breaks AP DHCP.
-  if (!_isAP) {
-    if (_useStaticIP) {
-      _netif->config(
-        _ip,
-        _gateway,
-        _sn,
-        _dns);
-    } else {
-      _netif->config((uint32_t)0, (uint32_t)0, (uint32_t)0);
-    }
-  }
+  _startStopStats.setOn();
 
   // FIXME TD-er: Should we always create a hostname with "-WiFi" or "-eth" etc.? Or add a setting for this?
   if (Settings.getAppendNetworkAdapterNameToHostname(_networkIndex)) {
     const String hostname = strformat(
       F("%s-%s"),
-      NetworkCreateRFCCompliantHostname().c_str(), 
+      NetworkCreateRFCCompliantHostname().c_str(),
       _eventInterfaceName.c_str());
 
     _netif->setHostname(hostname.c_str());
@@ -237,6 +223,35 @@ void NWPluginData_static_runtime::mark_begin_establish_connection()
   _establishConnectStats.forceSet(true);
   _connectedStats.setOff();
   _operationalStats.setOff();
+
+  // Configure the STA immediately before connecting, rather than relying on
+  // the STA_START event to apply the IP settings.
+  if (!_isAP && _netif) {
+    if (_useStaticIP) {
+      # ifndef BUILD_NO_DEBUG
+      const bool configOk =
+      # endif // ifndef BUILD_NO_DEBUG
+      _netif->config(
+        _ip,
+        _gateway,
+        _sn,
+        _dns);
+      # ifndef BUILD_NO_DEBUG
+
+      if (loglevelActiveFor(LOG_LEVEL_DEBUG)) {
+        addLog(LOG_LEVEL_DEBUG, strformat(
+                 F("%s : Static IP config %s, status=0x%08x, local IP=%s, requested=%s"),
+                 _eventInterfaceName.c_str(),
+                 FsP(configOk ? F("ok") : F("failed")),
+                 static_cast<uint32_t>(_netif->getStatusBits()),
+                 _netif->localIP().toString().c_str(),
+                 _ip.toString().c_str()));
+      }
+      # endif // ifndef BUILD_NO_DEBUG
+    } else {
+      _netif->config((uint32_t)0, (uint32_t)0, (uint32_t)0);
+    }
+  }
 # if FEATURE_USE_IPV6
 
   if (_netif) {
@@ -300,11 +315,7 @@ void NWPluginData_static_runtime::log_disconnected()
   }
 }
 
-
-void NWPluginData_static_runtime::mark_connect_failed()
-{
-  networkConnectionFailed = true;
-}
+void NWPluginData_static_runtime::mark_connect_failed() { networkConnectionFailed = true; }
 
 
 } // namespace net

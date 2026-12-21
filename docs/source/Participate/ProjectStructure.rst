@@ -17,9 +17,9 @@ Below a list of the most important directories and files used in this project.
 * ``boards/`` Used board definitions.
 * ``boards/partitions/`` Used partition layout in ESP32 builds.
 * ``build_output/`` The output directory where all built files are collected. (Ignored by Git)
-* ``dist/`` Files also includd in the nightly builds (e.g. blank flash files and Espressif flash download tool)
+* ``dist/`` Files also included in the nightly builds (e.g. blank flash files and Espressif flash download tool)
 * ``docs/`` Documentation tree using Sphinx to build the documents.
-* ``hooks/`` Used for the continous integration process, used by Travis CI.
+* ``hooks/`` Used for the continuous integration process, used by Travis CI.
 * ``include/`` PlatformIO's suggested folder for .h files (not yet used)
 * ``lib/`` Libraries used in this project. Some have patches which make them different from the maintainers version.
 * ``misc/`` Additional files needed for some use cases, like specialized a firmware for some boards or decoder files for the TTN project.
@@ -27,7 +27,7 @@ Below a list of the most important directories and files used in this project.
 * ``src/`` The source code of ESPeasy
 * ``src/ESPEasy/`` Parts of ESPeasy use C++ namespaces, and are placed in this directory, matching the namespace structure.
 * ``static/`` Static files we use in ESPEasy, like CSS/JS/ICO files.
-* ``test/`` Test scripts to be used in the continous integration process.
+* ``test/`` Test scripts to be used in the continuous integration process.
 * ``tools/`` Tools to help build ESPeasy.
 * ``tools/pio/pre_custom_esp*.py`` Python helper scripts for building custom ESP binaries.
 * ``platformio.ini``  Configuration file for pioarduino to define various build setups.

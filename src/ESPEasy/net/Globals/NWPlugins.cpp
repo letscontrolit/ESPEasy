@@ -85,7 +85,19 @@ bool NWPluginCall(NWPlugin::Function Function, EventStruct *event, String& str)
 
         if (Settings.getNWPluginID_for_network(x) && checkedEnabled) {
           if (Function == NWPlugin::Function::NWPLUGIN_INIT_ALL) {
+#ifdef ESP8266
+            const bool deferWiFiAPFallback =
+              (x == NETWORK_INDEX_WIFI_AP) &&
+              Settings.getNetworkInterface_isFallback(x) &&
+              Settings.getNetworkEnabled(NETWORK_INDEX_WIFI_STA);
+
+            if (!deferWiFiAPFallback) {
+              Scheduler.setNetworkInitTimer(Settings.getNetworkInterfaceStartupDelay(x), x);
+            }
+#endif // ifdef ESP8266
+#ifdef ESP32
             Scheduler.setNetworkInitTimer(Settings.getNetworkInterfaceStartupDelay(x), x);
+#endif // ifdef ESP32
           }
 
           if ((Function == NWPlugin::Function::NWPLUGIN_WEBSERVER_SHOULD_RUN) &&
@@ -439,7 +451,8 @@ bool NWPluginCall(NWPlugin::Function Function, EventStruct *event, String& str)
                     if (event->kvWriter->summaryValueOnly()) {
                       event->kvWriter->write({
                           EMPTY_STRING,
-                          concat(F("MAC: "), event->networkInterface->macAddress()) });
+                          concat(F("MAC: "), event->networkInterface->macAddress()),
+                          KeyValueStruct::Format::PreFormatted });
                     }
                     else {
                       event->kvWriter->write({
@@ -460,7 +473,7 @@ bool NWPluginCall(NWPlugin::Function Function, EventStruct *event, String& str)
                       static_cast<NWPlugin::IP_type>(event->Par1),
                       event->networkInterface,
                       prstr);
-                    event->kvWriter->write({ F("ip"), prstr.getMove() });
+                    event->kvWriter->write({ F("ip"), prstr.getMove(), KeyValueStruct::Format::PreFormatted });
                     success = true;
                   }
                   break;
@@ -534,7 +547,8 @@ bool NWPluginCall(NWPlugin::Function Function, EventStruct *event, String& str)
       }
       return success;
     }
-
+    case NWPlugin::Function::NWPLUGIN_MAX_FUNCTION:
+      break;
   }
   return false;
 }

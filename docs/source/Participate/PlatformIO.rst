@@ -33,7 +33,7 @@ For most operating systems, Python is already present, but for Windows you may n
 Starting October 2019, Python 3.x is supported in all build tools we use for ESPEasy.
 
 Please follow `these steps <https://docs.platformio.org/en/latest/faq.html#faq-install-python>`_ to 
-install Pyton in Windows for PlatformIO.
+install Python in Windows for PlatformIO.
 
 .. warning:: Do not forget to check "Add Python xxx to PATH".
 
@@ -123,7 +123,7 @@ After setting it as the default formatter, the hotkey Alt-Shift-F (Cmd-Shift-F o
 Load a project using PlatformIO/pioarduino
 ------------------------------------------
 
-.. note:: PlatformIO has been superceded by the Community-supported **pioarduino** initiative. For simplicity, in most places the abbreviation PIO is throughout this section of the documentation.
+.. note:: PlatformIO has been superseded by the Community-supported **pioarduino** initiative. For simplicity, in most places the abbreviation PIO is throughout this section of the documentation.
 
 If you have PIO installed and the source tree cloned to your hard drive, then you can open the main dir of the repository.
 The main directory of the repository is the level with the file platformio.ini in it.
@@ -292,7 +292,7 @@ VS-Code with WSL2
 
 Building ESPEasy on Windows has become more and more tedious due to various issues:
 
-* Maximum path lengh limits
+* Maximum path length limits
 * Maximum command line length limits
 * Extremely long build times
 
@@ -312,7 +312,7 @@ For installing WSL2 the following steps are needed. Assumption here is that the 
 Install WSL2 - The Windows part
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-* Open a Windows Command prompt, preferrably Powershell, with Administrator privileges (Press the Windows key and start typing ``powershell``, then select Run as administrator)
+* Open a Windows Command prompt, preferably Powershell, with Administrator privileges (Press the Windows key and start typing ``powershell``, then select Run as administrator)
 
 * Type the command ``wsl --install`` and press <Enter>, this will start the installation procedure, ask for permissions via User Account Control where needed (that must be confirmed), and download and install what's required.
 
@@ -627,7 +627,7 @@ Prerequisite:
 Procedure:
 
 - Create a new folder in the ``lib`` subfolder of this repository, and give that the name of the library.
-- Copy all files, preferrably excluding the ``.git`` folder that is created when cloning a git repository, into the new folder.
+- Copy all files, preferably excluding the ``.git`` folder that is created when cloning a git repository, into the new folder.
 - In your source, reference the library by using ``#include <main_h_file.h>``, where the ``<>`` should stay, and ``main_h_file.h`` should be replaced by the needed .h file for the library. Multiple .h files can of course be included, as needed for using the required features.
 - Include all files of the library in the (first) pull request for your changes, so the Github Actions build can also use it.
 
@@ -718,7 +718,7 @@ Now that the Publish Changes is done, the pull request can be created. We have t
 When opening the https://github.com/letscontrolit/ESPEasy page (or refreshing it if it was already open), a message is shown that you have committed something to your forked repository, that can be pull-requested into the ESPEasy repository:
 
 .. image:: Github_start_new_pull_request.png
-    :alt: Github start new pull rquest
+    :alt: Github start new pull request
 
 After clicking the 'Compare and pull request' button, a description for the PR can be given, the title can be updated, and the pull request created. Helpful information can be found in `Creating a pull request from a fork <https://docs.github.com/en/github/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request-from-a-fork>`_
 
