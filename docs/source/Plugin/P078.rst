@@ -143,7 +143,7 @@ A star topology is not allowed.
 
 
 Most MAX485 modules already have a 120 Ohm resistor over the A/B pins.
-It is adviced to add another 120 Ohm resistor over the A/B connector of the last module on the bus to act as a 'terminator', to reduce signal reflections.
+It is advised to add another 120 Ohm resistor over the A/B connector of the last module on the bus to act as a 'terminator', to reduce signal reflections.
 For short links, a second 120 Ohm resistor is almost never needed, especially given the rather low baud rate used by these modules.
 
 
@@ -220,7 +220,7 @@ Set Baudrate/ID
 The default baud rate of 2400 of most of these sensors may be too low for using Software Serial.
 On ESP8266, the module may rather frequently crash due to watch dog resets when running Software Serial at such low baud rates.
 
-It is adviced to set the module to 9600 baud.
+It is advised to set the module to 9600 baud.
 
 Using a higher baud rate will also take less resources of the ESPEasy node.
 For example, writing the 8 byte command to the module takes roughly 35 msec @2400 baud and only 13 msec @9600 baud.
@@ -229,8 +229,8 @@ When running at 9600 baud, ESPEasy can typically read upto 10 registers per seco
 
 On some modules, like the SDM120, the module settings can only be set via the Modbus interface.
 
-When an Eastron task is enabled in ESPEasy, it will continously read the set registers on all connected Eastron modules.
-This will affect the commands used to change settings and thus this continous reading must be paused.
+When an Eastron task is enabled in ESPEasy, it will continuously read the set registers on all connected Eastron modules.
+This will affect the commands used to change settings and thus this continuous reading must be paused.
 
 The commands in ESPEasy to change settings have a last optional parameter ``node_id``, which is the current set address of the module.
 If none is given, the factory default address ``1`` is assumed.
@@ -238,7 +238,7 @@ Valid node IDs are ``1 ... 247``.
 
 Steps to change settings:
 
-* Pause continously reading registers on the module by calling ``Eastron,Pause`` in ESPEasy.
+* Pause continuously reading registers on the module by calling ``Eastron,Pause`` in ESPEasy.
 * Enable ``-set-`` mode on the module by pressing the button on the module for 3 seconds.
 * To change the baud rate, call ``Eastron,SetBaud,<new_baudrate>[,<node_id>]`` in ESPEasy, where the new baud rate parameter can be given either as a value ``0`` ... ``5``, or the exact (supported) baud rate. (see description below).
 * To change the node ID (address), call ``Eastron,SetID,<new_id>[,<node_id>]``.

@@ -112,31 +112,39 @@ bool captivePortal() {
   addLog(LOG_LEVEL_DEBUG, concat(F("CaptivePortal: hostHeader: "), web_server.hostHeader()));
 #endif
 
-  if (!ESPEasy::net::NetworkConnected())
+  if (ESPEasy::net::NetworkConnected())
   {
+    // Node is connected to a network, no need to act as a captive portal
     return false;
   }
 
-  if (!isIP(web_server.hostHeader())
-#if FEATURE_MDNS
-      && !getValue(LabelType::M_DNS).equalsIgnoreCase(web_server.hostHeader())
-#endif
-      ) {
-    const IPAddress client_localIP = web_server.client().localIP();
-    String redirectURL             = concat(F("http://"), formatIP(client_localIP));
-    #ifdef WEBSERVER_SETUP
+  bool redirectToSetup = false;
+  #ifdef WEBSERVER_SETUP
+  redirectToSetup = ESPEasy::net::wifi::shouldRedirectTo_setup();
+  #endif // ifdef WEBSERVER_SETUP
 
-    if (ESPEasy::net::wifi::shouldRedirectTo_setup()) {
-      redirectURL += F("/setup");
-    }
-    #endif // ifdef WEBSERVER_SETUP
-    sendHeader(F("Location"), redirectURL, true);
-    web_server.send(302, F("text/plain"), EMPTY_STRING); // Empty content inhibits Content-length header so we have to close the socket
-                                                         // ourselves.
-    web_server.client().stop();                          // Stop is needed because we sent no content length
-    return true;
+  const bool hostIsLocal = isIP(web_server.hostHeader())
+#if FEATURE_MDNS
+                           || getValue(LabelType::M_DNS).equalsIgnoreCase(web_server.hostHeader())
+#endif
+  ;
+
+  // Host is not this node: redirect to our IP (or /setup)
+  // Host is this node (e.g. AP IP opened via DHCP captive portal URI, option 114): only redirect to /setup
+  if (hostIsLocal && !redirectToSetup) {
+    return false;
   }
-  return false;
+
+  String redirectURL = concat(F("http://"), formatIP(web_server.client().localIP()));
+
+  if (redirectToSetup) {
+    redirectURL += F("/setup");
+  }
+  sendHeader(F("Location"), redirectURL, true);
+  web_server.send(302, F("text/plain"), EMPTY_STRING); // Empty content inhibits Content-length header so we have to close the socket
+                                                       // ourselves.
+  web_server.client().stop();                          // Stop is needed because we sent no content length
+  return true;
 }
 
 /*
@@ -304,9 +312,9 @@ static void WebServerInit()
   web_server.on(F("/rules"),         handle_rules_new);
   web_server.on(F("/rules/"),        Goto_Rules_Root);
   # ifdef WEBSERVER_NEW_RULES
-  web_server.on(F("/rules/add"),    handle_rules_add);
-  web_server.on(F("/rules/backup"), handle_rules_backup);
-  web_server.on(F("/rules/delete"), handle_rules_delete);
+  web_server.on(F("/rules/add"),     handle_rules_add);
+  web_server.on(F("/rules/backup"),  handle_rules_backup);
+  web_server.on(F("/rules/delete"),  handle_rules_delete);
   # endif // WEBSERVER_NEW_RULES
   #endif  // WEBSERVER_RULES
 #if FEATURE_SD
@@ -387,30 +395,29 @@ static void WebServerInit()
   #endif    // if defined(ESP8266)
 
   #if defined(ESP8266)
-
   web_server.enableCORS(true);
+  #endif  // if defined(ESP8266)
 
-  # if FEATURE_SSDP
+  #if FEATURE_SSDP
 
   if (Settings.UseSSDP)
   {
-    web_server.on(F("/ssdp.xml"), HTTP_GET, []() {
-      #  ifdef MUSTFIX_CLIENT_TIMEOUT_IN_SECONDS
+    web_server.on(F("/description.xml"), HTTP_GET, []() {
+      # ifdef MUSTFIX_CLIENT_TIMEOUT_IN_SECONDS
 
       // See: https://github.com/espressif/arduino-esp32/pull/6676
       web_server.client().setTimeout((CONTROLLER_CLIENTTIMEOUT_DFLT + 500) / 1000); // in seconds!!!!
       Client& pClient = web_server.client();
       pClient.setTimeout(CONTROLLER_CLIENTTIMEOUT_DFLT);
-      #  else // ifdef MUSTFIX_CLIENT_TIMEOUT_IN_SECONDS
+      # else // ifdef MUSTFIX_CLIENT_TIMEOUT_IN_SECONDS
       web_server.client().setTimeout(CONTROLLER_CLIENTTIMEOUT_DFLT); // in msec as it should be!
-      #  endif // ifdef MUSTFIX_CLIENT_TIMEOUT_IN_SECONDS
+      # endif // ifdef MUSTFIX_CLIENT_TIMEOUT_IN_SECONDS
 
       SSDP_schema();
     });
     SSDP_begin();
   }
-  # endif // if FEATURE_SSDP
-  #endif  // if defined(ESP8266)
+  #endif // if FEATURE_SSDP
 }
 
 void setWebserverRunning(bool state) {

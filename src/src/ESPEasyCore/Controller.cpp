@@ -33,6 +33,7 @@
 #include "../Helpers/NetworkStatusLED.h"
 #include "../Helpers/PeriodicalActions.h"
 #include "../Helpers/PortStatus.h"
+#include "../Helpers/StringGenerator_System.h"
 
 # if FEATURE_MQTT_TLS
   #  include <WiFiClientSecureLightBearSSL.h>
@@ -492,6 +493,14 @@ bool MQTTConnect_clientConnect(controllerIndex_t controller_idx) {
                        willRetain,
                        ControllerSettings->mqtt_sendLWT() ? LWTMessageDisconnect.c_str() : nullptr,
                        cleanSession);
+
+  if (!MQTTresult && loglevelActiveFor(LOG_LEVEL_ERROR)) {
+    addLogMove(LOG_LEVEL_ERROR, strformat(
+                 F("MQTT : Broker connect failed, state %d (%s)"),
+                 MQTTclient.state(),
+                 FsP(getMQTT_state())));
+  }
+
   delay(0);
 
   count_connection_results(

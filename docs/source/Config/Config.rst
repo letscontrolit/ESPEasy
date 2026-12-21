@@ -84,7 +84,7 @@ Fallback SSID / WPA Key
 This is an alternate to the first configured SSID/key.
 
 There are various use cases to have multiple AP configurations stored on a node.
-For example to be able to move to anothe location where only another AP can be reached.
+For example to be able to move to another location where only another AP can be reached.
 Or as a backup, for example to let the node connect to a local hotspot on your phone.
 
 Can also be set via the commands: 
@@ -116,9 +116,9 @@ Can also be set via the command ``WiFiAPKey``.
 Don't force /setup in AP-Mode
 -----------------------------
 
-Allow optional usage of ESPEasy without WIFI avaiable.
+Allow optional usage of ESPEasy without WIFI available.
 
-When checked you can use ESPEasy in AP-Mode without beeing forced to ``/setup``.
+When checked you can use ESPEasy in AP-Mode without being forced to ``/setup``.
 
 
 Do Not Start AP
@@ -245,7 +245,7 @@ Temporary disable Deep Sleep via jumper setting
 
 If 30 seconds is too short for you, you can use this method.
 
-* Disconnect GPIO-16 from RST and connect it to GND. Restart your ESP if neccesary.
+* Disconnect GPIO-16 from RST and connect it to GND. Restart your ESP if necessary.
 * Now deep sleep will be disabled and your ESP will function normally, until you connect GPIO-16 to RST again.
 
 This requires ESPEasy v2.0.0-dev6 or newer.

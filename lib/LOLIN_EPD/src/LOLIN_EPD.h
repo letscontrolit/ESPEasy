@@ -83,7 +83,7 @@ protected:
 
   bool blackInverted,  ///< is black channel inverted
       redInverted;     ///< is red channel inverted
-  int bw_bufsize,      ///< size of the black and white buffer
+  uint32_t bw_bufsize,      ///< size of the black and white buffer
       red_bufsize;     ///< size of the red buffer
   bool singleByteTxns; ///< if true CS will go high after every data byte transferred
 

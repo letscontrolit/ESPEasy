@@ -190,10 +190,10 @@ String BusCmd_Command_struct::toString() {
 
   if (!variable.isEmpty()) {
     result += strformat(
-                      #  if FEATURE_BUSCMD_STRING
-                      BusCmd_DataFormat_e::string == format ? F(", string: %s") :
-                      #  endif // if FEATURE_BUSCMD_STRING
-                      F(", variable: %s"), variable.c_str());
+      #  if FEATURE_BUSCMD_STRING
+      BusCmd_DataFormat_e::string == format ? F(", string: %s") :
+      #  endif // if FEATURE_BUSCMD_STRING
+      F(", variable: %s"), variable.c_str());
   }
 
   if (!calculation.isEmpty()) {
@@ -203,6 +203,15 @@ String BusCmd_Command_struct::toString() {
 }
 
 # endif // ifndef LIMIT_BUILD_SIZE
+
+static void copy(BusCmd_Command_vector& to, const BusCmd_Command_vector& from)
+{
+  to.clear();
+  for (auto it = from.begin(); it != from.end(); ++it)
+  {
+    to.push_back(*it);
+  }
+}
 
 /**
  * Constructor BusCmd_Buffer
@@ -224,10 +233,9 @@ BusCmd_Helper_struct::BusCmd_Helper_struct(IBusCmd_Handler*busCmd_Handler,
 /**
  *  Destructor BusCmd_Helper_struct
  */
-BusCmd_Helper_struct::~BusCmd_Helper_struct() {
-  _commandCache.clear();
-  _commands.clear();
-  _buffer.clear();
+BusCmd_Helper_struct::~BusCmd_Helper_struct()
+{
+  
 }
 
 const __FlashStringHelper * BusCmd_Helper_struct::cacheSuffix(BusCmd_CommandSource_e source) {
@@ -248,24 +256,25 @@ void BusCmd_Helper_struct::setBuffer(uint8_t       index,
                                      const String& name,
                                      const String& line) {
   if (_buffer.size() < index + 1u) {
-    _buffer.resize(max(index + 1, VARS_PER_TASK), BusCmd_Buffer(EMPTY_STRING, EMPTY_STRING));
+    _buffer.resize(max(index + 1, VARS_PER_TASK));
   }
-  _buffer[index] = BusCmd_Buffer(name, line);
+  _buffer[index].cacheName  = name;
+  _buffer[index].commandSet = line;
 }
 
 /*********************************************************************************************
  * Handle I2C-command processing, optionally stored to command cache
  * Format: <cmd>.<dataformat>[.<len>][.<register>][.<data>];...
  ********************************************************************************************/
-std::vector<BusCmd_Command_struct>BusCmd_Helper_struct::parseBusCmdCommands(const String& name,
+BusCmd_Command_vector BusCmd_Helper_struct::parseBusCmdCommands(const String& name,
                                                                             const String& line) {
   return parseBusCmdCommands(name, line, false);
 }
 
-std::vector<BusCmd_Command_struct>BusCmd_Helper_struct::parseBusCmdCommands(const String& name,
+BusCmd_Command_vector BusCmd_Helper_struct::parseBusCmdCommands(const String& name,
                                                                             const String& line,
                                                                             const bool    update) {
-  std::vector<BusCmd_Command_struct> commands;
+  BusCmd_Command_vector  commands;
 
   if ((nullptr == _iBusCmd_Handler) || !_iBusCmd_Handler->init()) { // Handler is required and initialized
     return commands;
@@ -279,7 +288,7 @@ std::vector<BusCmd_Command_struct>BusCmd_Helper_struct::parseBusCmdCommands(cons
                               );
 
   if (!key.isEmpty() && (_commandCache.count(key) == 1) && !update) {
-    commands = _commandCache.find(key)->second;
+    copy(commands, _commandCache.find(key)->second);
 # ifndef BUILD_NO_DEBUG
 
     if (loglevelActiveFor(LOG_LEVEL_INFO) && _showLog && parseAndLogOK) {
@@ -536,7 +545,7 @@ std::vector<BusCmd_Command_struct>BusCmd_Helper_struct::parseBusCmdCommands(cons
         # endif // ifndef LIMIT_BUILD_SIZE
 
         if (!key.isEmpty()) {
-          _commandCache[key + keyPostfix] = commands;
+          copy(_commandCache[key + keyPostfix], commands);
 # ifndef BUILD_NO_DEBUG
 
           if (loglevelActiveFor(LOG_LEVEL_INFO) && _showLog) {
@@ -663,52 +672,41 @@ bool BusCmd_Helper_struct::executeBusCmdCommands() {
             break;
           case BusCmd_DataFormat_e::uint16_t_LE:
             du16             = _iBusCmd_Handler->read16u();
-            _it->d0_uint16_t = (du16 << 8) | (du16 >> 8);
+            _it->d0_uint16_t = swapLEbyteOrder16(du16);
             break;
           case BusCmd_DataFormat_e::uint24_t_LE:
             du32             = _iBusCmd_Handler->read24u();
-            _it->d0_uint32_t = ((du32 & 0xFF0000) >> 16) | (du32 & 0xFF00) | ((du32 & 0xFF) << 16);
+            _it->d0_uint32_t = swapLEbyteOrder(du32, 24);
             break;
           case BusCmd_DataFormat_e::uint32_t_LE:
             du32             = _iBusCmd_Handler->read32u();
-            _it->d0_uint32_t = ((du32 & 0xFF000000) >> 24) | ((du32 & 0xFF0000) >> 16) | ((du32 & 0xFF00) << 8) | ((du32 & 0xFF) << 24);
+            _it->d0_uint32_t = swapLEbyteOrder(du32, 32);
             break;
           case BusCmd_DataFormat_e::int16_t_LE:
           {
-            du16 = _iBusCmd_Handler->read16u();
-            const bool isNeg = bitRead(du16, 15);
-            du16            &= ((1 << 15) - 1);
-            du16             = ((du16 << 8) | (du16 >> 8)) | (isNeg ? (1 << 15) : 0);
-            _it->d0_uint16_t = du16;
+            du16            = _iBusCmd_Handler->read16u();
+            du16            = swapLEbyteOrder16(du16);
+            _it->d0_int16_t = fromTwosComplement(du16, 16);
             break;
           }
           case BusCmd_DataFormat_e::int24_t:
           {
-            du32 = _iBusCmd_Handler->read24u();
-            const bool isNeg = bitRead(du32, 23);
-            du32            &= ((1 << 23) - 1);
-            _it->d0_uint32_t = du32 | (isNeg ? (1 << 31) : 0);
+            du32            = _iBusCmd_Handler->read24u();
+            _it->d0_int32_t = fromTwosComplement(du32, 24);
             break;
           }
           case BusCmd_DataFormat_e::int24_t_LE:
           {
-            du32 = _iBusCmd_Handler->read24u();
-            const bool isNeg = bitRead(du32, 23);
-            du32            &= ((1 << 23) - 1);
-            _it->d0_uint32_t = (((du32 & 0xFF0000) >> 16) | (du32 & 0xFF00) | ((du32 & 0xFF) << 16))
-                               | (isNeg ? (1 << 31) : 0);
+            du32            = _iBusCmd_Handler->read24u();
+            du32            = swapLEbyteOrder(du32, 24);
+            _it->d0_int32_t = fromTwosComplement(du32, 24);
             break;
           }
           case BusCmd_DataFormat_e::int32_t_LE:
           {
-            du32 = _iBusCmd_Handler->read32u();
-            const bool isNeg = bitRead(du32, 31);
-            du32            &= ((uint32_t)(1 << 31u) - 1);
-            _it->d0_uint32_t = (((du32 & 0xFF000000) >> 24) |
-                                ((du32 & 0xFF0000) >> 16) |
-                                ((du32 & 0xFF00) << 8) |
-                                ((du32 & 0xFF) << 24))
-                               | (isNeg ? (1 << 31) : 0);
+            du32            = _iBusCmd_Handler->read32u();
+            du32            = swapLEbyteOrder(du32, 32);
+            _it->d0_int32_t = (int32_t)du32;
             break;
           }
           case BusCmd_DataFormat_e::bytes:
@@ -746,48 +744,37 @@ bool BusCmd_Helper_struct::executeBusCmdCommands() {
             result = _iBusCmd_Handler->write32u(_it->d0_uint32_t);
             break;
           case BusCmd_DataFormat_e::uint16_t_LE:
-            result = _iBusCmd_Handler->write16u((_it->d0_uint16_t << 8) | (_it->d0_uint16_t >> 8));
+            result = _iBusCmd_Handler->write16u(swapLEbyteOrder16(_it->d0_uint16_t));
             break;
           case BusCmd_DataFormat_e::uint24_t_LE:
-            du32   = ((_it->d0_uint32_t & 0xFF0000) >> 16) | (_it->d0_uint32_t & 0xFF00) | ((_it->d0_uint32_t & 0xFF) << 16);
+            du32   = swapLEbyteOrder(_it->d0_uint32_t, 24);
             result = _iBusCmd_Handler->write24u(du32);
             break;
           case BusCmd_DataFormat_e::uint32_t_LE:
-            du32 = ((_it->d0_uint32_t & 0xFF000000) >> 24) | ((_it->d0_uint32_t & 0xFF0000) >> 16) |
-                   (_it->d0_uint32_t & 0xFF00) | ((_it->d0_uint32_t & 0xFF) << 16);
+            du32   = swapLEbyteOrder(_it->d0_uint32_t, 32);
             result = _iBusCmd_Handler->write32u(du32);
             break;
           case BusCmd_DataFormat_e::int16_t_LE:
           {
-            du16 = _it->d0_uint16_t;
-            const bool isNeg = bitRead(du16, 15);
-            du16  &= ((1 << 15) - 1);
-            du16   = ((du16 << 8) | (du16 >> 8)) | (isNeg ? (1 << 15) : 0);
+            du16   = toTwosComplement(_it->d0_int16_t, 16);
+            du16   = swapLEbyteOrder16(du16);
             result = _iBusCmd_Handler->write16u(du16);
             break;
           }
           case BusCmd_DataFormat_e::int24_t:
-            result = _iBusCmd_Handler->write24u(_it->d0_uint32_t);
+            du32   = toTwosComplement(_it->d0_int32_t, 24);
+            result = _iBusCmd_Handler->write24u(du32);
             break;
           case BusCmd_DataFormat_e::int24_t_LE:
           {
-            du32 = _it->d0_uint32_t;
-            const bool isNeg = bitRead(du32, 31);
-            du32 &= ((1 << 23) - 1);
-            du32  = (((du32 & 0xFF0000) >> 16) | (du32 & 0xFF00) | ((du32 & 0xFF) << 16))
-                    | isNeg ? (1 << 23) : 0;
+            du32   = toTwosComplement(_it->d0_int32_t, 24);
+            du32   = swapLEbyteOrder(du32, 24);
             result = _iBusCmd_Handler->write24u(du32);
             break;
           }
           case BusCmd_DataFormat_e::int32_t_LE:
           {
-            du32 = _it->d0_uint32_t;
-            const bool isNeg = bitRead(du32, 31);
-            du32 = (((du32 & 0xFF000000) >> 24) |
-                    ((du32 & 0xFF0000) >> 16) |
-                    (du32 & 0xFF00) |
-                    ((du32 & 0xFF) << 16))
-                   | (isNeg ? (1 << 31) : 0);
+            du32   = swapLEbyteOrder(_it->d0_uint32_t, 32);
             result = _iBusCmd_Handler->write32u(du32);
             break;
           }
@@ -828,52 +815,41 @@ bool BusCmd_Helper_struct::executeBusCmdCommands() {
             break;
           case BusCmd_DataFormat_e::uint16_t_LE:
             du16             = _iBusCmd_Handler->read16uREG(_it->reg, wideReg);
-            _it->d0_uint16_t = (du16 << 8) | (du16 >> 8);
+            _it->d0_uint16_t = swapLEbyteOrder16(du16);
             break;
           case BusCmd_DataFormat_e::uint24_t_LE:
             du32             = _iBusCmd_Handler->read24uREG(_it->reg, wideReg);
-            _it->d0_uint32_t = ((du32 & 0xFF0000) >> 16) | (du32 & 0xFF00) | ((du32 & 0xFF) << 16);
+            _it->d0_uint32_t = swapLEbyteOrder(du32, 24);
             break;
           case BusCmd_DataFormat_e::uint32_t_LE:
             du32             = _iBusCmd_Handler->read32uREG(_it->reg, wideReg);
-            _it->d0_uint32_t = ((du32 & 0xFF000000) >> 24) | ((du32 & 0xFF0000) >> 16) | ((du32 & 0xFF00) << 8) | ((du32 & 0xFF) << 24);
+            _it->d0_uint32_t = swapLEbyteOrder(du32, 32);
             break;
           case BusCmd_DataFormat_e::int16_t_LE:
           {
-            du16 = _iBusCmd_Handler->read16uREG(_it->reg, wideReg);
-            const bool isNeg = bitRead(du16, 15);
-            du16            &= ((1 << 15) - 1);
-            du16             = ((du16 << 8) | (du16 >> 8)) | (isNeg ? (1 << 15) : 0);
-            _it->d0_uint16_t = du16;
+            du16            = _iBusCmd_Handler->read16uREG(_it->reg, wideReg);
+            du16            = swapLEbyteOrder16(du16);
+            _it->d0_int16_t = fromTwosComplement(du16, 16);
             break;
           }
           case BusCmd_DataFormat_e::int24_t:
           {
-            du32 = _iBusCmd_Handler->read24uREG(_it->reg, wideReg);
-            const bool isNeg = bitRead(du32, 23);
-            du32            &= ((1 << 23) - 1);
-            _it->d0_uint32_t = du32 | (isNeg ? (1 << 31) : 0);
+            du32            = _iBusCmd_Handler->read24uREG(_it->reg, wideReg);
+            _it->d0_int32_t = fromTwosComplement(du32, 24);
             break;
           }
           case BusCmd_DataFormat_e::int24_t_LE:
           {
-            du32 = _iBusCmd_Handler->read24uREG(_it->reg, wideReg);
-            const bool isNeg = bitRead(du32, 23);
-            du32            &= ((1 << 23) - 1);
-            _it->d0_uint32_t = (((du32 & 0xFF0000) >> 16) | (du32 & 0xFF00) | ((du32 & 0xFF) << 16))
-                               | (isNeg ? (1 << 31) : 0);
+            du32            = _iBusCmd_Handler->read24uREG(_it->reg, wideReg);
+            du32            = swapLEbyteOrder(du32, 24);
+            _it->d0_int32_t = fromTwosComplement(du32, 24);
             break;
           }
           case BusCmd_DataFormat_e::int32_t_LE:
           {
-            du32 = _iBusCmd_Handler->read32uREG(_it->reg, wideReg);
-            const bool isNeg = bitRead(du32, 31);
-            du32            &= ((uint32_t)(1 << 31u) - 1);
-            _it->d0_uint32_t = (((du32 & 0xFF000000) >> 24) |
-                                ((du32 & 0xFF0000) >> 16) |
-                                ((du32 & 0xFF00) << 8) |
-                                ((du32 & 0xFF) << 24))
-                               | (isNeg ? (1 << 31) : 0);
+            du32            = _iBusCmd_Handler->read32uREG(_it->reg, wideReg);
+            du32            = swapLEbyteOrder(du32, 32);
+            _it->d0_int32_t = (int32_t)du32;
             break;
           }
           case BusCmd_DataFormat_e::bytes:
@@ -913,48 +889,37 @@ bool BusCmd_Helper_struct::executeBusCmdCommands() {
             result = _iBusCmd_Handler->write32uREG(_it->reg, _it->d0_uint32_t, wideReg);
             break;
           case BusCmd_DataFormat_e::uint16_t_LE:
-            result = _iBusCmd_Handler->write16uREG(_it->reg, (_it->d0_uint16_t << 8) | (_it->d0_uint16_t >> 8), wideReg);
+            result = _iBusCmd_Handler->write16uREG(_it->reg, swapLEbyteOrder16(_it->d0_uint16_t), wideReg);
             break;
           case BusCmd_DataFormat_e::uint24_t_LE:
-            du32   = ((_it->d0_uint32_t & 0xFF0000) >> 16) | (_it->d0_uint32_t & 0xFF00) | ((_it->d0_uint32_t & 0xFF) << 16);
+            du32   = swapLEbyteOrder(_it->d0_uint32_t, 24);
             result = _iBusCmd_Handler->write24uREG(_it->reg, du32, wideReg);
             break;
           case BusCmd_DataFormat_e::uint32_t_LE:
-            du32 = ((_it->d0_uint32_t & 0xFF000000) >> 24) | ((_it->d0_uint32_t & 0xFF0000) >> 16) |
-                   (_it->d0_uint32_t & 0xFF00) | ((_it->d0_uint32_t & 0xFF) << 16);
+            du32   = swapLEbyteOrder(_it->d0_uint32_t, 32);
             result = _iBusCmd_Handler->write32uREG(_it->reg, du32, wideReg);
             break;
           case BusCmd_DataFormat_e::int16_t_LE:
           {
-            du16 = _it->d0_uint16_t;
-            const bool isNeg = bitRead(du16, 15);
-            du16  &= ((1 << 15) - 1);
-            du16   = ((du16 << 8) | (du16 >> 8)) | (isNeg ? (1 << 15) : 0);
+            du16   = toTwosComplement(_it->d0_uint16_t, 16);
+            du16   = swapLEbyteOrder16(du16);
             result = _iBusCmd_Handler->write16uREG(_it->reg, du16, wideReg);
             break;
           }
           case BusCmd_DataFormat_e::int24_t:
-            result = _iBusCmd_Handler->write24uREG(_it->reg, _it->d0_uint32_t, wideReg);
+            du32   = toTwosComplement(_it->d0_int32_t, 24);
+            result = _iBusCmd_Handler->write24uREG(_it->reg, du32, wideReg);
             break;
           case BusCmd_DataFormat_e::int24_t_LE:
           {
-            du32 = _it->d0_uint32_t;
-            const bool isNeg = bitRead(du32, 31);
-            du32 &= ((1 << 23) - 1);
-            du32  = (((du32 & 0xFF0000) >> 16) | (du32 & 0xFF00) | ((du32 & 0xFF) << 16))
-                    | isNeg ? (1 << 23) : 0;
+            du32   = toTwosComplement(_it->d0_int32_t, 24);
+            du32   = swapLEbyteOrder(du32, 24);
             result = _iBusCmd_Handler->write24uREG(_it->reg, du32, wideReg);
             break;
           }
           case BusCmd_DataFormat_e::int32_t_LE:
           {
-            du32 = _it->d0_uint32_t;
-            const bool isNeg = bitRead(du32, 31);
-            du32 = (((du32 & 0xFF000000) >> 24) |
-                    ((du32 & 0xFF0000) >> 16) |
-                    (du32 & 0xFF00) |
-                    ((du32 & 0xFF) << 16))
-                   | (isNeg ? (1 << 31) : 0);
+            du32   = swapLEbyteOrder(_it->d0_uint32_t, 32);
             result = _iBusCmd_Handler->write32uREG(_it->reg, du32, wideReg);
             break;
           }
@@ -1199,9 +1164,9 @@ String BusCmd_Helper_struct::replacePluginValues(const String& inVar) {
   return result;
 }
 
-bool BusCmd_Helper_struct::parseAndExecute(BusCmd_CommandSource_e source,
-                                           const String         & line,
-                                           const String         & logFormat) {
+bool BusCmd_Helper_struct::parseAndExecute(BusCmd_CommandSource_e     source,
+                                           const String             & line,
+                                           const __FlashStringHelper *logFormat) {
   bool result = false;
 
   _commandSource = source;
@@ -1267,7 +1232,7 @@ bool BusCmd_Helper_struct::plugin_read(struct EventStruct *event) {
 
 bool BusCmd_Helper_struct::processCommands(struct EventStruct *event) {
   bool result       = true;
-  BusCmd_Buffer buf = BusCmd_Buffer(EMPTY_STRING, EMPTY_STRING);
+  BusCmd_Buffer buf;
 
   if (BusCmd_CommandState_e::Idle == _commandState) {
     _commandState = BusCmd_CommandState_e::Processing;
@@ -1277,7 +1242,8 @@ bool BusCmd_Helper_struct::processCommands(struct EventStruct *event) {
     _valueIsSet   = false; // init
 
     // loadStrings(event);
-    buf = _buffer[_loop];
+    if (_buffer.size() > _loop)
+      buf = _buffer[_loop];
 
     if (!(buf.cacheName.isEmpty() && buf.commandSet.isEmpty())) {
       const String cacheName = buf.cacheName.isEmpty()
@@ -1293,7 +1259,8 @@ bool BusCmd_Helper_struct::processCommands(struct EventStruct *event) {
     _varIndex = _loop;
   }
 
-  while (BusCmd_CommandState_e::StartingDelay != _commandState && BusCmd_CommandState_e::ConditionalExit != _commandState &&
+  while (BusCmd_CommandState_e::StartingDelay != _commandState && 
+         BusCmd_CommandState_e::ConditionalExit != _commandState &&
          _loop < _loopMax) {
     if (!_commands.empty()) {
       result &= executeBusCmdCommands();
@@ -1330,12 +1297,12 @@ bool BusCmd_Helper_struct::processCommands(struct EventStruct *event) {
   return result;
 }
 
-void BusCmd_Helper_struct::setCommands(std::vector<BusCmd_Command_struct>commands,
-                                       taskVarIndex_t                    taskVarIndex,
-                                       uint8_t                           loopStart,
-                                       uint8_t                           loopMax,
-                                       BusCmd_CommandState_e             commandState) {
-  _commands     = commands;
+void BusCmd_Helper_struct::setCommands(const BusCmd_Command_vector & commands,
+                                       taskVarIndex_t                taskVarIndex,
+                                       uint8_t                       loopStart,
+                                       uint8_t                       loopMax,
+                                       BusCmd_CommandState_e         commandState) {
+  copy(_commands, commands);
   _varIndex     = taskVarIndex;
   _loop         = loopStart;
   _loopMax      = loopMax;
@@ -1359,7 +1326,7 @@ bool BusCmd_Helper_struct::plugin_get_config(struct EventStruct *event,
     return false;
   }
   bool success = false;
-  std::vector<BusCmd_Command_struct> cmds;
+  BusCmd_Command_vector  cmds;
   taskVarIndex_t taskVar = INVALID_TASKVAR_INDEX;
 
   _commandSource = BusCmd_CommandSource_e::PluginGetConfigVar;

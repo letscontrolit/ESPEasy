@@ -42,7 +42,7 @@ Typically new boards are running version 0.0.6 of that firmware, which doesn't y
 And even worse, when trying to call unsupported commands, the whole ESP32-P4 board may crash. 
 One of those commands not yet supported in this early version is to query the firmware version.
 
-As soon as ESPEasy is installed on a new ESP32-P4 board and a network connection is active (with access to the internet), it is strongly adviced to run the command wifiotahostedmcu via the console. This will then install the most recent ESP-Hosted-MCU firmware matching the installed build of ESPEasy.
+As soon as ESPEasy is installed on a new ESP32-P4 board and a network connection is active (with access to the internet), it is strongly advised to run the command wifiotahostedmcu via the console. This will then install the most recent ESP-Hosted-MCU firmware matching the installed build of ESPEasy.
 Typically this will be the Ethernet network interface which is present on most ESP32-P4 boards.
 
 Since the state the WiFi firmware of a freshly installed ESP32-P4 is unknown, 

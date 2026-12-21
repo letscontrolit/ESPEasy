@@ -15,7 +15,7 @@
         * ``user`` will set the contrast, precharge and comdetect to user defined values.
 
         ","
-        OLED displays will age quite fast, so it is not adviced to run them continously at max brightness.
+        OLED displays will age quite fast, so it is not advised to run them continuously at max brightness.
 
         Some displays do not accept all brightness levels and some also make a quite high pitch coil whine noise when running on some brightness levels.
         So different levels of brightness can also be of help on those displays.

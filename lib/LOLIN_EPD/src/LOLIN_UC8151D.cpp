@@ -93,14 +93,14 @@ void LOLIN_UC8151D::display()
 
     sendCmd(0x10); //write RAM for black(0)/white (1)
 
-    for (uint16_t i = 0; i < bw_bufsize; i++)
+    for (uint32_t i = 0; i < bw_bufsize; i++)
     {
         sendData(bw_buf[i]);
     }
 
     sendCmd(0x13); //write RAM for red(0)/white (1)
 
-    for (uint16_t i = 0; i < red_bufsize; i++)
+    for (uint32_t i = 0; i < red_bufsize; i++)
     {
         sendData(red_buf[i]);
     }
@@ -232,12 +232,12 @@ void LOLIN_UC8151D::deepSleep()
 
 void LOLIN_UC8151D::fillbuffer(const unsigned char *black_image, const unsigned char *red_image)
 {
-    for (int i = 0; i < bw_bufsize; i++)
+    for (uint32_t i = 0; i < bw_bufsize; i++)
     {
         bw_buf[i] = pgm_read_byte(&black_image[i]);
     }
 
-    for (int i = 0; i < red_bufsize; i++)
+    for (uint32_t i = 0; i < red_bufsize; i++)
     {
         red_buf[i] = pgm_read_byte(&red_image[i]);
     }
