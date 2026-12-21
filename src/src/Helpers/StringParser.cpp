@@ -375,7 +375,7 @@ String parseTemplate_padded(String& tmpString, uint8_t minimal_lineSize, bool us
           if (!isHandled && valueName.startsWith(F("settings."))) {  // Task settings values
             String value;
             if (!forController && valueName.endsWith(F(".enabled"))) { // Task state
-              value = Settings.TaskDeviceEnabled[taskIndex] ? '1' : '0';
+              value = Settings.TaskDeviceEnabled(taskIndex) ? '1' : '0';
             } else if (valueName.endsWith(F(".interval"))) {   // Task interval
               value = Settings.TaskDeviceTimer[taskIndex];
             } else if (valueName.endsWith(F(".valuecount"))) { // Task value count
@@ -384,9 +384,9 @@ String parseTemplate_padded(String& tmpString, uint8_t minimal_lineSize, bool us
               const String ctrl = valueName.substring(19, 20);
               int32_t ctrlNr = 0;
               if (validIntFromString(ctrl, ctrlNr) && (ctrlNr >= 1) && (ctrlNr <= CONTROLLER_MAX)) {
-                const bool ctrlEnabled = Settings.ControllerEnabled[ctrlNr - 1]; // Controller nr. valid and enabled
+                const bool ctrlEnabled = Settings.ControllerEnabled(ctrlNr - 1); // Controller nr. valid and enabled
                 if (valueName.endsWith(F(".enabled"))) {    // Task-controller enabled
-                  value = ctrlEnabled ? Settings.TaskDeviceSendData[ctrlNr - 1][taskIndex] : 0;
+                  value = ctrlEnabled ? Settings.TaskDeviceSendData(ctrlNr - 1, taskIndex) : 0;
                 } else if (ctrlEnabled && valueName.endsWith(F(".idx"))) { // Task-controller idx value
                   protocolIndex_t ProtocolIndex = getProtocolIndex_from_ControllerIndex(ctrlNr - 1);
 
