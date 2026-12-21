@@ -71,8 +71,8 @@ void sendData(struct EventStruct *event, bool sendEvents)
 
   for (controllerIndex_t x = 0; x < CONTROLLER_MAX; x++)
   {
-    if (Settings.ControllerEnabled[x] &&
-        Settings.TaskDeviceSendData[x][event->TaskIndex] &&
+    if (Settings.ControllerEnabled(x) &&
+        Settings.TaskDeviceSendData(x, event->TaskIndex) &&
         Settings.Protocol[x])
     {
       event->ControllerIndex = x;
@@ -153,7 +153,7 @@ void incoming_mqtt_callback(char *c_topic, uint8_t *b_payload, unsigned int leng
     //  Here we loop over all tasks and call each 037 plugin with function PLUGIN_MQTT_IMPORT
     for (taskIndex_t taskIndex = 0; taskIndex < TASKS_MAX; taskIndex++)
     {
-      if (Settings.TaskDeviceEnabled[taskIndex] && (Settings.getPluginID_for_task(taskIndex) == PLUGIN_ID_MQTT_IMPORT))
+      if (Settings.TaskDeviceEnabled(taskIndex) && (Settings.getPluginID_for_task(taskIndex) == PLUGIN_ID_MQTT_IMPORT))
       {
         Scheduler.schedule_mqtt_plugin_import_event_timer(
           DeviceIndex, taskIndex, PLUGIN_MQTT_IMPORT,
@@ -1067,7 +1067,7 @@ controllerIndex_t firstEnabledMQTT_ControllerIndex() {
     protocolIndex_t ProtocolIndex = getProtocolIndex_from_ControllerIndex(i);
 
     if (validProtocolIndex(ProtocolIndex)) {
-      if (getProtocolStruct(ProtocolIndex).usesMQTT && Settings.ControllerEnabled[i]) {
+      if (getProtocolStruct(ProtocolIndex).usesMQTT && Settings.ControllerEnabled(i)) {
         return i;
       }
     }
@@ -1294,7 +1294,7 @@ void SensorSendTask(struct EventStruct *event, uint32_t timestampUnixTime, uint3
   checkRAM(F("SensorSendTask"));
 #endif // ifndef BUILD_NO_RAM_TRACKER
 
-  if (Settings.TaskDeviceEnabled[event->TaskIndex])
+  if (Settings.TaskDeviceEnabled(event->TaskIndex))
   {
     START_TIMER;
     const deviceIndex_t DeviceIndex = getDeviceIndex_from_TaskIndex(event->TaskIndex);
