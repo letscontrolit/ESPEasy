@@ -52,6 +52,7 @@ static void handle_controllers_clearLoadDefaults(uint8_t controllerindex, Contro
 
   // Load some templates from the controller.
   struct EventStruct TempEvent;
+  TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
   TempEvent.ControllerIndex = controllerindex;
 
   // Hand over the controller settings in the Data pointer, so the controller can set some defaults.
@@ -96,6 +97,7 @@ static void handle_controllers_CopySubmittedSettings_CPluginCall(uint8_t control
 
   if (validProtocolIndex(ProtocolIndex)) {
     struct EventStruct TempEvent;
+    TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
     TempEvent.ControllerIndex = controllerindex;
 
     // Call controller plugin to save CustomControllerSettings
@@ -373,6 +375,7 @@ static void handle_controllers_ControllerSettingsPage(controllerIndex_t controll
     {
       // Load controller specific settings
       struct EventStruct TempEvent;
+      TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
       TempEvent.ControllerIndex = controllerindex;
 
       String webformLoadString;
@@ -387,10 +390,9 @@ static void handle_controllers_ControllerSettingsPage(controllerIndex_t controll
 
     if (proto.usesMQTT && Settings.ControllerEnabled[controllerindex]) {
       addFormSubHeader(F("Connection Status"));
-      addRowLabel(F("MQTT Client Connected"));
-      addEnabled(MQTTclient_connected);
+      addRowLabelValue(LabelType::MQTT_CLIENT_CONNECTED, true);
 
-        if (MQTTclient_connected) {
+      if (MQTTclient_connected) {
           auto conn_duration = MQTTclient_connected_stats.getLastOnDuration_ms();
 
           if (conn_duration > 0) {

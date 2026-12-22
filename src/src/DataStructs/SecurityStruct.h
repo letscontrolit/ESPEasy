@@ -44,6 +44,8 @@ struct SecurityStruct
 
   String getPassword() const;
 
+  inline bool hasAdminPassword() const { return Password[0] != 0; }
+
   char          WifiSSID[32];
   char          WifiKey[64];
   char          WifiSSID2[32];

@@ -3,8 +3,9 @@
 
 #include "../../ESPEasy_common.h"
 
-String Command_UDP_Port(struct EventStruct *event,
-                        const char         *Line);
+#include "../Commands/Common.h"
+
+String Command_UDP_Port(command_case_data& data);
 
 #if FEATURE_ESPEASY_P2P
 const __FlashStringHelper* Command_UDP_Test(struct EventStruct *event,

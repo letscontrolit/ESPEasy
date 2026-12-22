@@ -3,6 +3,7 @@
 
 #include "../WebServer/common.h"
 
+#include "../WebServer/AccessControl.h"
 #include "../DataTypes/SettingsType.h"
 #include "../WebServer/WebTemplateParser.h"
 #include "../../ESPEasy/net/DataTypes/NetworkIndex.h"
@@ -106,10 +107,6 @@ void addTaskValueSelect(const String& name,
                         int           choice,
                         taskIndex_t   TaskIndex);
 
-// ********************************************************************************
-// Login state check
-// ********************************************************************************
-bool isLoggedIn(bool mustProvideLogin = true);
 
 // Check isLoggedIn, set new navIndex and start serving standard template
 // Thus not for non-HTML pages.

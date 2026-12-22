@@ -93,7 +93,7 @@ bool NWPlugin_004(NWPlugin::Function function, EventStruct *event, String& strin
     {
       auto iface = ESPEasy::net::eth::ETH_NWPluginData_static_runtime::getInterface(event->NetworkIndex);
 
-      if (iface) {
+      if (iface && EventValueSource::allowedRestricted(event)) {
         success = write_Eth_Show_Connected(*iface, event->kvWriter);
       }
       break;

@@ -1558,6 +1558,7 @@ void SettingsStruct_tmpl<N_TASKS>::setNWPluginID_for_network(ESPEasy::net::netwo
 
       if (ESPEasy::net::validNetworkDriverIndex(NetworkDriverIndex)) {
         struct EventStruct TempEvent;
+        TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
         TempEvent.NetworkIndex = index;
 
         String dummy;

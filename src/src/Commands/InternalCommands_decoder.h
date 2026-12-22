@@ -3,6 +3,8 @@
 
 #include "../../ESPEasy_common.h"
 
+#include "../DataTypes/EventValueSource.h"
+
 
 enum class ESPEasy_cmd_e : uint8_t {
   accessinfo,
@@ -268,6 +270,8 @@ enum class ESPEasy_cmd_e : uint8_t {
 
   NotMatched  // Keep as last one
 };
+
+EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd);
 
 
 ESPEasy_cmd_e match_ESPEasy_internal_command(const String& cmd);

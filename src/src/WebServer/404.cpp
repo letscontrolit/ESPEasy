@@ -14,33 +14,39 @@
 // Web Interface handle other requests
 // ********************************************************************************
 void handleNotFound() {
-  # ifdef USE_SECOND_HEAP
+  #ifdef USE_SECOND_HEAP
   HeapSelectDram ephemeral;
-  # endif // ifdef USE_SECOND_HEAP
+  #endif // ifdef USE_SECOND_HEAP
 
   #ifndef BUILD_NO_RAM_TRACKER
   checkRAM(F("handleNotFound"));
   #endif // ifndef BUILD_NO_RAM_TRACKER
 
-  if (loadFromFS(web_server.uri())) { return; }
+  const loadFromFS_result_e res = loadFromFS(web_server.uri());
 
-  if (captivePortal()) { // If captive portal redirect instead of displaying the error page.
-    return;
-  }
-/*
-  // if Wifi setup, launch setup wizard if AP_DONT_FORCE_SETUP is not set.
-  if (//WiFiEventData.wifiSetup && 
-      Settings.ApCaptivePortal())
-  {
-    web_server.send_P(200, (PGM_P)F("text/html"), (PGM_P)F("<meta HTTP-EQUIV='REFRESH' content='0; url=/setup'>"));
-    return;
-  }
-*/
+  if (res == loadFromFS_result_e::Handled) { return; }
+
+  if (res != loadFromFS_result_e::AccessDenied) {
+
+    if (captivePortal()) { // If captive portal redirect instead of displaying the error page.
+      return;
+    }
+
+    /*
+       // if Wifi setup, launch setup wizard if AP_DONT_FORCE_SETUP is not set.
+       if (//WiFiEventData.wifiSetup &&
+          Settings.ApCaptivePortal())
+       {
+        web_server.send_P(200, (PGM_P)F("text/html"), (PGM_P)F("<meta HTTP-EQUIV='REFRESH' content='0; url=/setup'>"));
+        return;
+       }
+     */
 
 #ifdef WEBSERVER_RULES
 
-  if (handle_rules_edit(web_server.uri())) { return; }
+    if (handle_rules_edit(web_server.uri())) { return; }
 #endif // ifdef WEBSERVER_RULES
+  }
 
   TXBuffer.startStream(F("text/plain"), F(""), 404);
   addHtml(F("URI: "));
@@ -52,6 +58,7 @@ void handleNotFound() {
   addHtmlInt(web_server.args());
 
 #ifndef BUILD_NO_DEBUG
+
   for (uint8_t i = 0; i < web_server.args(); i++) {
     addHtml('\n');
     addHtml(F(" NAME:"));
@@ -60,6 +67,7 @@ void handleNotFound() {
     addHtml(webArg(i));
   }
   addHtml(F("\nHeaders: "));
+
   for (int i = web_server.headers(); i >= 0; --i) {
     if (!web_server.headerName(i).isEmpty()) {
       addHtml('\n');
@@ -69,6 +77,6 @@ void handleNotFound() {
       addHtml(web_server.header(i));
     }
   }
-#endif
+#endif // ifndef BUILD_NO_DEBUG
   TXBuffer.endStream();
 }

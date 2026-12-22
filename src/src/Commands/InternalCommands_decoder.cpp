@@ -60,10 +60,10 @@ const char Internal_commands_d[] PROGMEM =
 ;
 
 #if FEATURE_WIFI
-#define Int_cmd_e_offset ESPEasy_cmd_e::erasesdkwifi
+# define Int_cmd_e_offset ESPEasy_cmd_e::erasesdkwifi
 #else
-#define Int_cmd_e_offset ESPEasy_cmd_e::event
-#endif
+# define Int_cmd_e_offset ESPEasy_cmd_e::event
+#endif // if FEATURE_WIFI
 const char Internal_commands_e[] PROGMEM =
 #if FEATURE_WIFI
   "erasesdkwifi|"
@@ -103,9 +103,9 @@ const char Internal_commands_fghij[] PROGMEM =
 ;
 
 #if FEATURE_LAT_LONG_VAR_CMD
-#define Int_cmd_l_offset ESPEasy_cmd_e::latitude
+# define Int_cmd_l_offset ESPEasy_cmd_e::latitude
 #else // if FEATURE_LAT_LONG_VAR_CMD
-#define Int_cmd_l_offset ESPEasy_cmd_e::let
+# define Int_cmd_l_offset ESPEasy_cmd_e::let
 #endif // if FEATURE_LAT_LONG_VAR_CMD
 const char Internal_commands_l[] PROGMEM =
   #if FEATURE_LAT_LONG_VAR_CMD
@@ -162,7 +162,7 @@ const char Internal_commands_no[] PROGMEM =
 #if FEATURE_STORE_NETWORK_INTERFACE_SETTINGS
   "networkexportconfig|"
   "networkimportconfig|"
-#endif
+#endif // if FEATURE_STORE_NETWORK_INTERFACE_SETTINGS
   "nosleep|"
 #if FEATURE_NOTIFIER
   "notify|"
@@ -189,9 +189,9 @@ const char Internal_commands_p[] PROGMEM =
 #endif // #ifdef USES_P019
 #if FEATURE_POST_TO_HTTP
   "posttohttp|"
-#if FEATURE_HTTP_TLS
+# if FEATURE_HTTP_TLS
   "posttohttps|"
-#endif // if FEATURE_HTTP_TLS
+# endif // if FEATURE_HTTP_TLS
 #endif // #if FEATURE_POST_TO_HTTP
 #if FEATURE_CUSTOM_PROVISIONING
   "provision|"
@@ -203,9 +203,9 @@ const char Internal_commands_p[] PROGMEM =
 #endif // #if FEATURE_MQTT
 #if FEATURE_PUT_TO_HTTP
   "puttohttp|"
-#if FEATURE_HTTP_TLS
+# if FEATURE_HTTP_TLS
   "puttohttps|"
-#endif // if FEATURE_HTTP_TLS
+# endif // if FEATURE_HTTP_TLS
 #endif // #if FEATURE_PUT_TO_HTTP
   "pwm|"
 ;
@@ -232,9 +232,9 @@ const char Internal_commands_s[] PROGMEM =
 #endif // #if FEATURE_ESPEASY_P2P
 #if FEATURE_SEND_TO_HTTP
   "sendtohttp|"
-#if FEATURE_HTTP_TLS
+# if FEATURE_HTTP_TLS
   "sendtohttps|"
-#endif // if FEATURE_HTTP_TLS
+# endif // if FEATURE_HTTP_TLS
 #endif // FEATURE_SEND_TO_HTTP
   "sendtoudp|"
   "sendtoudpmix|"
@@ -291,13 +291,13 @@ const char Internal_commands_u[] PROGMEM =
 ;
 
 #if FEATURE_WIFI || !defined(LIMIT_BUILD_SIZE)
-#if FEATURE_WIFI
-#define Int_cmd_w_offset ESPEasy_cmd_e::wifiallowap
-#else
-#define Int_cmd_w_offset ESPEasy_cmd_e::wdconfig
-#endif
+# if FEATURE_WIFI
+#  define Int_cmd_w_offset ESPEasy_cmd_e::wifiallowap
+# else
+#  define Int_cmd_w_offset ESPEasy_cmd_e::wdconfig
+# endif // if FEATURE_WIFI
 const char Internal_commands_w[] PROGMEM =
-#if FEATURE_WIFI
+# if FEATURE_WIFI
   "wifiallowap|"
   "wifiapmode|"
   "wificonnect|"
@@ -305,26 +305,26 @@ const char Internal_commands_w[] PROGMEM =
   "wifikey|"
   "wifikey2|"
   "wifimode|"
-#if FEATURE_OTA_FW_UPDATE_ESP_HOSTED_MCU
+#  if FEATURE_OTA_FW_UPDATE_ESP_HOSTED_MCU
   "wifiotahostedmcu|"
-#endif
+#  endif
   "wifiscan|"
   "wifissid|"
   "wifissid2|"
   "wifistamode|"
-#endif
-#ifndef LIMIT_BUILD_SIZE
+# endif // if FEATURE_WIFI
+# ifndef LIMIT_BUILD_SIZE
   "wdconfig|"
   "wdread|"
-#endif // ifndef LIMIT_BUILD_SIZE
-#if FEATURE_EEPROM_EXTERNAL
+# endif // ifndef LIMIT_BUILD_SIZE
+# if FEATURE_EEPROM_EXTERNAL
   "writeee|"
-#endif // if FEATURE_EEPROM_EXTERNAL
-#if FEATURE_RTC_SRAM_STORAGE
+# endif // if FEATURE_EEPROM_EXTERNAL
+# if FEATURE_RTC_SRAM_STORAGE
   "writertc|"
-#endif // if FEATURE_RTC_SRAM_STORAGE
+# endif // if FEATURE_RTC_SRAM_STORAGE
 ;
-#endif
+#endif // if FEATURE_WIFI || !defined(LIMIT_BUILD_SIZE)
 
 static const char* getInternalCommand_Haystack_Offset(const char firstLetter, int& offset)
 {
@@ -398,12 +398,289 @@ static const char* getInternalCommand_Haystack_Offset(const char firstLetter, in
       offset   = static_cast<int>(Int_cmd_w_offset);
       haystack = Internal_commands_w;
       break;
-#endif
+#endif // if FEATURE_WIFI || !defined(LIMIT_BUILD_SIZE)
 
     default:
       return nullptr;
   }
   return haystack;
+}
+
+EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd)
+{
+  switch (cmd)
+  {
+#ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
+    case ESPEasy_cmd_e::background:
+#endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
+#ifdef USES_C015
+    case ESPEasy_cmd_e::blynkset:
+#endif // ifdef USES_C015
+    case ESPEasy_cmd_e::clearaccessblock:
+    case ESPEasy_cmd_e::clearpassword:  // FIXME TD-er: Should we allow to clear passwd via serial?
+    case ESPEasy_cmd_e::clearrtcram:
+#ifdef ESP8266
+    case ESPEasy_cmd_e::clearsdkwifi:
+    case ESPEasy_cmd_e::clearwifirfcal:
+#endif // ifdef ESP8266
+    case ESPEasy_cmd_e::config:
+    case ESPEasy_cmd_e::controllerdisable:
+    case ESPEasy_cmd_e::controllerenable:
+    case ESPEasy_cmd_e::datetime:
+#ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
+    case ESPEasy_cmd_e::debug:
+#endif
+    case ESPEasy_cmd_e::deepsleep:
+    case ESPEasy_cmd_e::delay:
+#if FEATURE_PLUGIN_PRIORITY
+    case ESPEasy_cmd_e::disableprioritytask:
+#endif // if FEATURE_PLUGIN_PRIORITY
+    case ESPEasy_cmd_e::dns:
+    case ESPEasy_cmd_e::dst:
+#if FEATURE_ETHERNET
+    case ESPEasy_cmd_e::ethip:
+    case ESPEasy_cmd_e::ethgateway:
+    case ESPEasy_cmd_e::ethsubnet:
+    case ESPEasy_cmd_e::ethdns:
+    case ESPEasy_cmd_e::ethwifimode:
+#endif // FEATURE_ETHERNET
+#if FEATURE_WIFI
+    case ESPEasy_cmd_e::erasesdkwifi:
+#endif
+    case ESPEasy_cmd_e::gateway:
+#if FEATURE_WIFI
+    case ESPEasy_cmd_e::hiddenssid:
+#endif
+#if FEATURE_I2C
+    case ESPEasy_cmd_e::i2cscanner:
+#endif
+    case ESPEasy_cmd_e::ip:
+#if FEATURE_USE_IPV6
+    case ESPEasy_cmd_e::ip6:
+#endif
+#if FEATURE_LAT_LONG_VAR_CMD
+    case ESPEasy_cmd_e::latitude:
+    case ESPEasy_cmd_e::longitude:
+#endif // if FEATURE_LAT_LONG_VAR_CMD
+    case ESPEasy_cmd_e::name:
+    case ESPEasy_cmd_e::networkdisable:
+    case ESPEasy_cmd_e::networkenable:
+#if FEATURE_STORE_NETWORK_INTERFACE_SETTINGS
+    case ESPEasy_cmd_e::networkexportconfig:
+    case ESPEasy_cmd_e::networkimportconfig:
+#endif // if FEATURE_STORE_NETWORK_INTERFACE_SETTINGS
+    case ESPEasy_cmd_e::nosleep:
+#if FEATURE_NOTIFIER
+    case ESPEasy_cmd_e::notify:
+#endif // if FEATURE_NOTIFIER
+    case ESPEasy_cmd_e::ntphost:
+#if FEATURE_DALLAS_HELPER && FEATURE_COMMAND_OWSCAN
+    case ESPEasy_cmd_e::owscan:
+#endif // if FEATURE_DALLAS_HELPER && FEATURE_COMMAND_OWSCAN
+#if FEATURE_POST_TO_HTTP
+    case ESPEasy_cmd_e::posttohttp:
+# if FEATURE_HTTP_TLS
+    case ESPEasy_cmd_e::posttohttps:
+# endif // if FEATURE_HTTP_TLS
+#endif // if FEATURE_POST_TO_HTTP
+#if FEATURE_CUSTOM_PROVISIONING
+    case ESPEasy_cmd_e::provision:
+#endif // if FEATURE_CUSTOM_PROVISIONING
+#if FEATURE_PUT_TO_HTTP
+    case ESPEasy_cmd_e::puttohttp:
+# if FEATURE_HTTP_TLS
+    case ESPEasy_cmd_e::puttohttps:
+# endif // if FEATURE_HTTP_TLS
+#endif // if FEATURE_PUT_TO_HTTP
+    case ESPEasy_cmd_e::reboot:
+    case ESPEasy_cmd_e::restart:
+    case ESPEasy_cmd_e::save:
+#if FEATURE_SD
+    case ESPEasy_cmd_e::sdcard:
+    case ESPEasy_cmd_e::sdremove:
+#endif // if FEATURE_SD
+#ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
+    case ESPEasy_cmd_e::serialfloat:
+#endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
+    case ESPEasy_cmd_e::settings:
+    case ESPEasy_cmd_e::subnet:
+    case ESPEasy_cmd_e::taskclear:
+    case ESPEasy_cmd_e::taskclearall:
+    case ESPEasy_cmd_e::taskdisable:
+    case ESPEasy_cmd_e::taskenable:
+    case ESPEasy_cmd_e::timezone:
+    case ESPEasy_cmd_e::udpport:
+#if FEATURE_ESPEASY_P2P
+    case ESPEasy_cmd_e::udptest:
+#endif // if FEATURE_ESPEASY_P2P
+    case ESPEasy_cmd_e::unit:
+    case ESPEasy_cmd_e::usentp:
+#ifndef LIMIT_BUILD_SIZE
+    case ESPEasy_cmd_e::wdconfig:
+    case ESPEasy_cmd_e::wdread:
+#endif // ifndef LIMIT_BUILD_SIZE
+#if FEATURE_WIFI
+    case ESPEasy_cmd_e::wifiallowap:
+    case ESPEasy_cmd_e::wifiapmode:
+    case ESPEasy_cmd_e::wifimode:
+# if FEATURE_OTA_FW_UPDATE_ESP_HOSTED_MCU
+    case ESPEasy_cmd_e::wifiotahostedmcu:
+# endif
+    case ESPEasy_cmd_e::wifiscan:
+    case ESPEasy_cmd_e::wifissid:
+    case ESPEasy_cmd_e::wifissid2:
+    case ESPEasy_cmd_e::wifistamode:
+#endif // if FEATURE_WIFI
+#if FEATURE_EEPROM_EXTERNAL
+    case ESPEasy_cmd_e::writeee:
+#endif // if FEATURE_EEPROM_EXTERNAL
+#if FEATURE_RTC_SRAM_STORAGE
+    case ESPEasy_cmd_e::writertc:
+#endif // if FEATURE_RTC_SRAM_STORAGE
+      return EventValueSourceGroup::Enum::RESTRICTED;
+
+    case ESPEasy_cmd_e::factoryreset:
+      return EventValueSourceGroup::Enum::RESTRICTED_LOCAL_ONLY;
+
+
+    case ESPEasy_cmd_e::password:
+#if FEATURE_WIFI
+    case ESPEasy_cmd_e::wifikey:
+    case ESPEasy_cmd_e::wifikey2:
+#endif
+      return EventValueSourceGroup::Enum::CREDENTIALS;
+
+    case  ESPEasy_cmd_e::NotMatched:
+      return EventValueSourceGroup::Enum::ALL;  // FIXME TD-er: Do we need a "NONE" access group?
+
+#ifdef BUILD_NO_DEBUG
+    default:
+      break;
+#else // ifdef BUILD_NO_DEBUG
+
+
+    case  ESPEasy_cmd_e::accessinfo:
+    case  ESPEasy_cmd_e::asyncevent:
+# ifdef USES_C012
+    case  ESPEasy_cmd_e::blynkget:
+# endif // ifdef USES_C012
+    case  ESPEasy_cmd_e::build:
+    case  ESPEasy_cmd_e::dec:
+# if FEATURE_ETHERNET
+    case  ESPEasy_cmd_e::ethdisconnect:
+# endif // FEATURE_ETHERNET
+    case  ESPEasy_cmd_e::event:
+    case  ESPEasy_cmd_e::executerules:
+    case  ESPEasy_cmd_e::gpio:
+    case  ESPEasy_cmd_e::gpiotoggle:
+    case  ESPEasy_cmd_e::inc:
+# ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
+    case  ESPEasy_cmd_e::jsonportstatus:
+# endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
+    case  ESPEasy_cmd_e::let:
+# if FEATURE_STRING_VARIABLES
+    case  ESPEasy_cmd_e::letstr:
+# endif // if FEATURE_STRING_VARIABLES
+    case  ESPEasy_cmd_e::load:
+    case  ESPEasy_cmd_e::logentry:
+    case  ESPEasy_cmd_e::looptimerset:
+    case  ESPEasy_cmd_e::looptimerset_ms:
+    case  ESPEasy_cmd_e::looptimersetandrun:
+    case  ESPEasy_cmd_e::looptimersetandrun_ms:
+    case  ESPEasy_cmd_e::longpulse:
+    case  ESPEasy_cmd_e::longpulse_ms:
+# ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
+    case  ESPEasy_cmd_e::logportstatus:
+    case  ESPEasy_cmd_e::lowmem:
+# endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
+# ifdef USES_P009
+    case  ESPEasy_cmd_e::mcpgpio:
+    case  ESPEasy_cmd_e::mcpgpiorange:
+    case  ESPEasy_cmd_e::mcpgpiopattern:
+    case  ESPEasy_cmd_e::mcpgpiotoggle:
+    case  ESPEasy_cmd_e::mcplongpulse:
+    case  ESPEasy_cmd_e::mcplongpulse_ms:
+    case  ESPEasy_cmd_e::mcpmode:
+    case  ESPEasy_cmd_e::mcpmoderange:
+    case  ESPEasy_cmd_e::mcppulse:
+# endif // ifdef USES_P009
+    case  ESPEasy_cmd_e::monitor:
+    case  ESPEasy_cmd_e::monitorrange:
+# ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
+    case  ESPEasy_cmd_e::malloc:
+    case  ESPEasy_cmd_e::meminfo:
+    case  ESPEasy_cmd_e::meminfodetail:
+# endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
+# ifdef USES_P019
+    case  ESPEasy_cmd_e::pcfgpio:
+    case  ESPEasy_cmd_e::pcfgpiorange:
+    case  ESPEasy_cmd_e::pcfgpiopattern:
+    case  ESPEasy_cmd_e::pcfgpiotoggle:
+    case  ESPEasy_cmd_e::pcflongpulse:
+    case  ESPEasy_cmd_e::pcflongpulse_ms:
+    case  ESPEasy_cmd_e::pcfmode:
+    case  ESPEasy_cmd_e::pcfmoderange:
+    case  ESPEasy_cmd_e::pcfpulse:
+# endif // ifdef USES_P019
+    case  ESPEasy_cmd_e::pulse:
+# if FEATURE_MQTT
+    case  ESPEasy_cmd_e::publish:
+    case  ESPEasy_cmd_e::publishr:
+# endif // if FEATURE_MQTT
+    case  ESPEasy_cmd_e::pwm:
+    case  ESPEasy_cmd_e::resetflashwritecounter:
+    case  ESPEasy_cmd_e::rtttl:
+    case  ESPEasy_cmd_e::rules:
+    case  ESPEasy_cmd_e::scheduletaskrun:
+#if FEATURE_ESPEASY_P2P
+    case ESPEasy_cmd_e::sendto:
+#endif // if FEATURE_ESPEASY_P2P
+# if FEATURE_SEND_TO_HTTP
+    case  ESPEasy_cmd_e::sendtohttp:
+#  if FEATURE_HTTP_TLS
+    case  ESPEasy_cmd_e::sendtohttps:
+#  endif // if FEATURE_HTTP_TLS
+# endif // FEATURE_SEND_TO_HTTP
+    case  ESPEasy_cmd_e::sendtoudp:
+    case  ESPEasy_cmd_e::sendtoudpmix:
+# if FEATURE_SERVO
+    case  ESPEasy_cmd_e::servo:
+# endif // if FEATURE_SERVO
+    case  ESPEasy_cmd_e::status:
+# if FEATURE_MQTT
+    case  ESPEasy_cmd_e::subscribe:
+# endif // if FEATURE_MQTT
+# ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
+    case  ESPEasy_cmd_e::sysload:
+# endif // ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
+    case  ESPEasy_cmd_e::taskrun:
+    case  ESPEasy_cmd_e::taskrunat:
+    case  ESPEasy_cmd_e::taskvalueset:
+# if FEATURE_STRING_VARIABLES
+    case  ESPEasy_cmd_e::taskvaluesetderived:
+    case  ESPEasy_cmd_e::taskvaluesetpresentation:
+# endif // if FEATURE_STRING_VARIABLES
+    case  ESPEasy_cmd_e::taskvaluetoggle:
+    case  ESPEasy_cmd_e::taskvaluesetandrun:
+    case  ESPEasy_cmd_e::timerpause:
+    case  ESPEasy_cmd_e::timerresume:
+    case  ESPEasy_cmd_e::timerset:
+    case  ESPEasy_cmd_e::timerset_ms:
+    case  ESPEasy_cmd_e::tone:
+    case  ESPEasy_cmd_e::unmonitor:
+    case  ESPEasy_cmd_e::unmonitorrange:
+# if FEATURE_WIFI
+    case  ESPEasy_cmd_e::wificonnect:
+    case  ESPEasy_cmd_e::wifidisconnect:
+# endif // if FEATURE_WIFI
+      break;
+
+    // Do not add default: for builds with enough room for debug code
+    // This way we can easily see if some newly added ESPEasy_cmd_e is missed or not.
+
+#endif // ifdef BUILD_NO_DEBUG
+  }
+  return EventValueSourceGroup::Enum::ALL;
 }
 
 ESPEasy_cmd_e match_ESPEasy_internal_command(const String& cmd)
@@ -420,12 +697,12 @@ ESPEasy_cmd_e match_ESPEasy_internal_command(const String& cmd)
   const char *haystack = getInternalCommand_Haystack_Offset(cmd[0], offset);
 
   if (haystack == nullptr) {
-/*
-    addLog(LOG_LEVEL_ERROR, strformat(
-             F("Internal command: No Haystack/offset '%s', offset: %d"),
-             cmd.c_str(),
-             offset));
-*/
+    /*
+        addLog(LOG_LEVEL_ERROR, strformat(
+                 F("Internal command: No Haystack/offset '%s', offset: %d"),
+                 cmd.c_str(),
+                 offset));
+     */
     return res;
   }
 
@@ -436,20 +713,22 @@ ESPEasy_cmd_e match_ESPEasy_internal_command(const String& cmd)
     if (command_i != -1) {
       res = static_cast<ESPEasy_cmd_e>(command_i + offset);
     }
-/*
-    else {
-      addLog(LOG_LEVEL_ERROR, strformat(
-               F("Internal command: Not found '%s', haystack: %s"),
-               cmd.c_str(),
-               String(haystack).c_str()));
-    }
-*/
+
+    /*
+        else {
+          addLog(LOG_LEVEL_ERROR, strformat(
+                   F("Internal command: Not found '%s', haystack: %s"),
+                   cmd.c_str(),
+                   String(haystack).c_str()));
+        }
+     */
   }
   STOP_TIMER(COMMAND_DECODE_INTERNAL);
   return res;
 }
 
 #ifndef BUILD_NO_DEBUG
+
 bool toString(ESPEasy_cmd_e cmd, String& str)
 {
   if (cmd == ESPEasy_cmd_e::NotMatched) {
@@ -473,13 +752,14 @@ bool toString(ESPEasy_cmd_e cmd, String& str)
 
   if (found) {
     const int index = static_cast<int>(cmd) - offset;
-/*
-    addLog(LOG_LEVEL_INFO, strformat(
-             F("Internal command: cmd=%d offset=%d index=%d"),
-             static_cast<int>(cmd),
-             offset,
-             index));
-*/
+
+    /*
+        addLog(LOG_LEVEL_INFO, strformat(
+                 F("Internal command: cmd=%d offset=%d index=%d"),
+                 static_cast<int>(cmd),
+                 offset,
+                 index));
+     */
 
     if ((index >= 0) && (haystack != nullptr)) {
       // Likely long enough to parse any command
@@ -502,7 +782,8 @@ bool checkAll_internalCommands()
 
     if (!toString(cmd, cmd_str)) {
       no_error = false;
-//      addLog(LOG_LEVEL_ERROR, concat(F("Internal command: no matching string for "), i));
+
+      //      addLog(LOG_LEVEL_ERROR, concat(F("Internal command: no matching string for "), i));
     } else {
       const ESPEasy_cmd_e cmd_found = match_ESPEasy_internal_command(cmd_str);
 
@@ -524,13 +805,14 @@ bool checkAll_internalCommands()
 
   if (no_error) {
     addLog(LOG_LEVEL_INFO, F("Internal command: All checked OK"));
-  } 
-/*
-  else {
-    const int index = static_cast<int>(match_ESPEasy_internal_command(F("build")));
-    addLog(LOG_LEVEL_ERROR, concat(F("Internal command: index 'build'="), index));
   }
-*/
+
+  /*
+     else {
+      const int index = static_cast<int>(match_ESPEasy_internal_command(F("build")));
+      addLog(LOG_LEVEL_ERROR, concat(F("Internal command: index 'build'="), index));
+     }
+   */
   return no_error;
 }
 

@@ -51,23 +51,23 @@ String Command_AccessInfo_Clear (struct EventStruct *event, const char* Line)
   return Command_AccessInfo_Ls(event, Line);
 }
 
-String Command_DNS (struct EventStruct *event, const char* Line)
+String Command_DNS (command_case_data& data)
 {
-  return Command_GetORSetIP(event, F("DNS:"), Line, Settings.DNS, ESPEasy::net::NetworkDnsIP(0), 1);
+  return Command_GetORSetIP(data, F("DNS:"), Settings.DNS, ESPEasy::net::NetworkDnsIP(0), 1);
 }
 
-String Command_Gateway (struct EventStruct *event, const char* Line)
+String Command_Gateway (command_case_data& data)
 {
-  return Command_GetORSetIP(event, F("Gateway:"), Line, Settings.Gateway, ESPEasy::net::NetworkGatewayIP(),1);
+  return Command_GetORSetIP(data, F("Gateway:"), Settings.Gateway, ESPEasy::net::NetworkGatewayIP(),1);
 }
 
-String Command_IP (struct EventStruct *event, const char* Line)
+String Command_IP (command_case_data& data)
 {
-  return Command_GetORSetIP(event, F("IP:"), Line, Settings.IP, ESPEasy::net::NetworkLocalIP(),1);
+  return Command_GetORSetIP(data, F("IP:"), Settings.IP, ESPEasy::net::NetworkLocalIP(),1);
 }
 
 #if FEATURE_USE_IPV6
-String Command_show_all_IP6 (struct EventStruct *event, const char* Line)
+String Command_show_all_IP6 (command_case_data& data)
 {
   // Only get all IPv6 addresses
   IP6Addresses_t addresses = ESPEasy::net::NetworkAllIPv6();
@@ -89,39 +89,38 @@ String Command_show_all_IP6 (struct EventStruct *event, const char* Line)
 #endif
 
 
-String Command_Subnet (struct EventStruct *event, const char* Line)
+String Command_Subnet (command_case_data& data)
 {
-  return Command_GetORSetIP(event, F("Subnet:"), Line, Settings.Subnet, ESPEasy::net::NetworkSubnetMask(), 1);
+  return Command_GetORSetIP(data, F("Subnet:"), Settings.Subnet, ESPEasy::net::NetworkSubnetMask(), 1);
 }
 
 #if FEATURE_ETHERNET
-String Command_ETH_IP (struct EventStruct *event, const char* Line)
+String Command_ETH_IP (command_case_data& data)
 {
-  return Command_GetORSetIP(event, F("ETH_IP:"), Line, Settings.ETH_IP,ETH.localIP(),1);
+  return Command_GetORSetIP(data, F("ETH_IP:"),  Settings.ETH_IP,ETH.localIP(),1);
 }
 
-String Command_ETH_Gateway (struct EventStruct *event, const char* Line)
+String Command_ETH_Gateway (command_case_data& data)
 {
-  return Command_GetORSetIP(event, F("ETH_Gateway:"), Line, Settings.ETH_Gateway,ETH.gatewayIP(),1);
+  return Command_GetORSetIP(data, F("ETH_Gateway:"),  Settings.ETH_Gateway,ETH.gatewayIP(),1);
 }
 
-String Command_ETH_Subnet (struct EventStruct *event, const char* Line)
+String Command_ETH_Subnet (command_case_data& data)
 {
-  return Command_GetORSetIP(event, F("ETH_Subnet:"), Line, Settings.ETH_Subnet,ETH.subnetMask(),1);
+  return Command_GetORSetIP(data, F("ETH_Subnet:"),  Settings.ETH_Subnet,ETH.subnetMask(),1);
 }
 
-String Command_ETH_DNS (struct EventStruct *event, const char* Line)
+String Command_ETH_DNS (command_case_data& data)
 {
-  return Command_GetORSetIP(event, F("ETH_DNS:"), Line, Settings.ETH_DNS,ETH.dnsIP(),1);
+  return Command_GetORSetIP(data, F("ETH_DNS:"),  Settings.ETH_DNS,ETH.dnsIP(),1);
 }
 
-String Command_ETH_Wifi_Mode (struct EventStruct *event, const char* Line)
+String Command_ETH_Wifi_Mode (command_case_data& data)
 {
   const ESPEasy::net::NetworkMedium_t orig_medium = Settings.NetworkMedium;
-  const String result = Command_GetORSetETH(event, 
+  const String result = Command_GetORSetETH(data, 
                              F("NetworkMedium:"), 
                              toString(active_network_medium),
-                             Line, 
                              reinterpret_cast<uint8_t*>(&Settings.NetworkMedium), 
                              1);
   if (orig_medium != Settings.NetworkMedium) {

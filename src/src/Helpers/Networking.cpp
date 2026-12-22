@@ -335,6 +335,7 @@ void checkUDP()
               default:
               {
                 struct EventStruct TempEvent;
+                TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_UDP;
                 TempEvent.Data = reinterpret_cast<uint8_t *>(&packetBuffer[0]);
                 TempEvent.Par1 = remoteIP[3];
                 TempEvent.Par2 = len;
