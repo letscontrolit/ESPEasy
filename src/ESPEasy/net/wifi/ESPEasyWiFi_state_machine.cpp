@@ -95,6 +95,18 @@ void ESPEasyWiFi_t::loop_internal()
       setState(WiFi_STA_State_e::STA_Connected_Stable);
       return;
     }
+
+    if ((_state == WiFi_STA_State_e::STA_Connecting) ||
+        (_state == WiFi_STA_State_e::STA_Reconnecting)) {
+      auto wifi_STA_data = getWiFi_STA_NWPluginData_static_runtime();
+
+      if (wifi_STA_data && wifi_STA_data->waitingForDHCP() &&
+          (wifi_STA_data->_waitDHCP_sec < NETWORK_DHCP_RESTART_INTERFACE_SEC)) {
+        // Connected to AP, keep connection while NetworkDHCPWatchdog() retries DHCP
+        _state_timeout.setMillisFromNow(1000);
+        return;
+      }
+    }
     setState(WiFi_STA_State_e::TimeOut, 100);
     return;
   }
@@ -376,22 +388,15 @@ void ESPEasyWiFi_t::setState(WiFi_STA_State_e newState, uint32_t timeout) {
     case WiFi_STA_State_e::TimeOut:
     {
 
-      if (oldState == WiFi_STA_State_e::STA_Connecting) {
-        // FIXME TD-er: Merge with WiFi_STA_State_e::STA_Reconnecting below
-        // "Connect Fail"
-        if (_connectAttemptStarted) {
-          WiFi_AP_Candidates.markCurrentConnectionFailed();
-        }
-        _connectAttemptStarted = false;
+      if ((oldState == WiFi_STA_State_e::STA_Connecting) ||
+          (oldState == WiFi_STA_State_e::STA_Reconnecting)) {
+        // "(Re)connect Fail"
+        if (wifi_STA_data && wifi_STA_data->waitingForDHCP()) {
+          // Only DHCP failed, so don't blame the AP or count towards starting AP fallback
+          wifi_STA_data->_waitDHCP_sec = 0;
 
-        if (wifi_STA_data) {
-          wifi_STA_data->mark_connect_failed();
-        }
-
-        //        setState(WiFi_STA_State_e::STA_Reconnecting, WIFI_STATE_MACHINE_STA_CONNECTING_TIMEOUT);
-      } else if (oldState == WiFi_STA_State_e::STA_Reconnecting) {
-        // "Reconnect Fail"
-        if (_connectAttemptStarted) {
+          if (_connect_attempt > 0) { --_connect_attempt; }
+        } else if (_connectAttemptStarted) {
           WiFi_AP_Candidates.markCurrentConnectionFailed();
         }
         _connectAttemptStarted = false;

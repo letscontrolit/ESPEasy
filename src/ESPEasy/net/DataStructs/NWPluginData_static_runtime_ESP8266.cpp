@@ -37,6 +37,14 @@ bool NWPluginData_static_runtime::hasIP() const
   return _gotIPStats.isOn();
 }
 
+bool NWPluginData_static_runtime::forceDHCP_request()
+{
+  if (_isAP) { return false; }
+  addLog(LOG_LEVEL_INFO, F("WiFi : Restart DHCP client"));
+  wifi_station_dhcpc_stop();
+  return wifi_station_dhcpc_start();
+}
+
 void NWPluginData_static_runtime::mark_start()
 {
   _startStopStats.setOn();

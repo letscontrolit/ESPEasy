@@ -178,6 +178,8 @@ void runOncePerSecond()
     }
   }
 
+  ESPEasy::net::NetworkDHCPWatchdog();
+
   if (cmd_within_mainloop != 0)
   {
     switch (cmd_within_mainloop)

@@ -577,6 +577,13 @@ Number of failed network connect attempts before issuing a reboot (0 = disabled)
 A side effect is that trying to reach some server which is offline, may also result
 in reboots of the ESP node.
 
+Reboot when no DHCP
+^^^^^^^^^^^^^^^^^^^
+
+Number of minutes without any working network, while waiting for an IP address from DHCP, before issuing a reboot (0 = disabled, default)
+
+Without this reboot, ESPEasy will still repeat the DHCP request every 30 seconds and restart the network interface after 5 minutes.
+
 
 
 
