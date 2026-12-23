@@ -345,9 +345,7 @@ bool NWPluginData_base::handle_priority_route_changed()
     auto cache = getNWPluginData_static_runtime();
 
     if (!cache) {
-      if (NWPlugin::forceDHCP_request(_netif)) {
-        return true;
-      }
+      return NWPlugin::forceDHCP_request(_netif);
     }
 
     // Check to see if we may need to restore any cached DNS server
