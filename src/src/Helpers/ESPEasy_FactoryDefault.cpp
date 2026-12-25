@@ -157,6 +157,7 @@ void ResetFactory(bool formatFS)
 
   RTC.flashCounter = 0; // reset flashcounter, since we're already counting the number of factory-resets. we dont want to hit a flash-count
                         // limit during reset.
+  RTC.flashDayCounter = 0; // This is the counter actually checked before writing to flash
   RTC.factoryResetCounter++;
   saveToRTC();
 
