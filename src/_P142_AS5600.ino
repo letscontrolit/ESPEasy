@@ -318,11 +318,14 @@ boolean Plugin_142(uint8_t function, struct EventStruct *event, String& string)
       success = true;
 
       // Validate angle between start position and max position
+      float angleRange = (P142_MAX_POSITION * AS5600_RAW_TO_DEGREES) - (P142_START_POSITION * AS5600_RAW_TO_DEGREES);
+
+      if (angleRange < 0.0f) { // Range passes through 0 degrees
+        angleRange += 360.0f;
+      }
+
       if ((0 != P142_START_POSITION) && (0 != P142_MAX_POSITION) &&
-          definitelyLessThan(
-            (P142_MAX_POSITION * AS5600_RAW_TO_DEGREES) - (P142_MAX_POSITION * AS5600_RAW_TO_DEGREES),
-            18.0f
-            )) {
+          definitelyLessThan(angleRange, 18.0f)) {
         P142_START_POSITION = 0;
         P142_MAX_POSITION   = 0;
         addHtmlError(angleWarning);
