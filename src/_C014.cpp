@@ -81,7 +81,7 @@ bool CPlugin_014_sendMQTTdevice(String                     tmppubname,
                                 const String             & payload,
                                 int                      & errorCounter) {
   tmppubname.replace(F("#"), topic);
-  bool mqttReturn = MQTTpublish(CPLUGIN_ID_014, taskIndex, tmppubname.c_str(), payload.c_str(), true);
+  bool mqttReturn = MQTTpublish(firstEnabledMQTT_ControllerIndex(), taskIndex, tmppubname.c_str(), payload.c_str(), true);
 
   if (mqttReturn) {
     msgCounter++;
@@ -129,7 +129,7 @@ bool CPlugin_014_sendMQTTnode(String        tmppubname,
   tmppubname.replace(F("%device%"),    node);
   tmppubname.replace(F("%node%"),      value);
   tmppubname.replace(F("/%property%"), topic); // leading forward slash required to send "homie/device/value" topics
-  bool mqttReturn = MQTTpublish(CPLUGIN_ID_014, INVALID_TASK_INDEX, tmppubname.c_str(), payload.c_str(), true);
+  bool mqttReturn = MQTTpublish(firstEnabledMQTT_ControllerIndex(), INVALID_TASK_INDEX, tmppubname.c_str(), payload.c_str(), true);
 
   if (mqttReturn) { msgCounter++; }
   else { errorCounter++; }
@@ -876,7 +876,7 @@ bool CPlugin_014(CPlugin::Function function, struct EventStruct *event, String& 
           topic.replace(F("%tskname%"), F(CPLUGIN_014_SYSTEM_DEVICE));
           topic.replace(F("%valname%"), concat(F(CPLUGIN_014_GPIO_VALUE), port));
 
-          success = MQTTpublish(CPLUGIN_ID_014, INVALID_TASK_INDEX, topic.c_str(), valueBool.c_str(), false);
+          success = MQTTpublish(firstEnabledMQTT_ControllerIndex(), INVALID_TASK_INDEX, topic.c_str(), valueBool.c_str(), false);
 
           String log = strformat(F("C014 : Acknowledged GPIO%d value:%s (%d)"),
                                  port, valueBool.c_str(), valueInt);
@@ -908,7 +908,7 @@ bool CPlugin_014(CPlugin::Function function, struct EventStruct *event, String& 
 
             if (equals(commandName, F(CPLUGIN_014_TASKVALUESET_COMMAND))) { // removed dummyvalueset command some time ago...
               valueStr = formatUserVarNoCheck(event, taskVarIndex);         // parseString(string, 4);
-              success  = MQTTpublish(CPLUGIN_ID_014, INVALID_TASK_INDEX, topic.c_str(), valueStr.c_str(), false);
+              success  = MQTTpublish(firstEnabledMQTT_ControllerIndex(), INVALID_TASK_INDEX, topic.c_str(), valueStr.c_str(), false);
 
               String log = strformat(F("C014 : Acknowledged: %s var: %s topic: %s value: %s"),
                                      deviceName.c_str(), valueName.c_str(), topic.c_str(), valueStr.c_str());
@@ -953,7 +953,7 @@ bool CPlugin_014(CPlugin::Function function, struct EventStruct *event, String& 
                   valueStr = parseStringToEnd(string, 4);
                   break;
               }
-              success = MQTTpublish(CPLUGIN_ID_014, INVALID_TASK_INDEX, topic.c_str(), valueStr.c_str(), false);
+              success = MQTTpublish(firstEnabledMQTT_ControllerIndex(), INVALID_TASK_INDEX, topic.c_str(), valueStr.c_str(), false);
 
               String log = concat(F("C014 : homie acknowledge: "), deviceName);
 
