@@ -254,6 +254,7 @@ void C013_Receive(struct EventStruct *event) {
     case 3: // sensor info
     {
       bool mustSave         = false;
+      bool mustEnable       = false; // Task was enabled before it was updated
       taskIndex_t taskIndex = INVALID_TASK_INDEX;
       {
         // Allocate this is a separate scope since C013_SensorInfoStruct is a HUGE object
@@ -282,6 +283,7 @@ void C013_Receive(struct EventStruct *event) {
           {
             if (mustUpdateCurrentTask) {
               setTaskEnableStatus(infoReply->destTaskIndex, false);
+              mustEnable = true;
             } else {
               taskClear(infoReply->destTaskIndex, false);
             }
@@ -330,14 +332,14 @@ void C013_Receive(struct EventStruct *event) {
 
       if (mustSave) {
         SaveTaskSettings(taskIndex);
-        SaveSettings();
 
-        if (Settings.TaskDeviceEnabled[taskIndex]) {
+        if (mustEnable) {
           struct EventStruct TempEvent(taskIndex);
           TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_UDP;
 
           setTaskEnableStatus(&TempEvent, true);
         }
+        SaveSettings(); // Save after enabling, to also store the enabled state
       }
       break;
     }
