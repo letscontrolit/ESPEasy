@@ -858,7 +858,7 @@ bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) 
       LoadControllerSettings(controller_idx, *ControllerSettings);
 
       uint32_t timeout = ControllerSettings->MustCheckReply
-? ControllerSettings->getSuggestedTimeout(Settings.Protocol[MQTT_task_data.ControllerIndex])
+? ControllerSettings->getSuggestedTimeout(Settings.Protocol[controller_idx])
 : ControllerSettings->ClientTimeout;
 
       MQTT_task_data.status          = MQTT_connect_status_e::Connecting;
@@ -868,7 +868,8 @@ bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) 
       MQTT_task_data.loopTime        = millis();
       MQTT_task_data.timeout         = timeout;
 
-      xTaskCreatePinnedToCore(
+      if (pdPASS !=
+         xTaskCreatePinnedToCore(
         MQTT_execute_connect_task,  // Function that should be called
         "MQTTClient.connect()",     // Name of the task (for debugging)
         8192,                       // Stack size (bytes)
@@ -876,7 +877,12 @@ bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) 
         1,                          // Task priority
         &MQTT_task_data.taskHandle, // Task handle
         xPortGetCoreID()            // Core you want to run the task on (0 or 1)
-        );
+        )) 
+      {
+        // FIXME TD-er: Do we also need to delete the task here?
+        MQTT_task_data.status = MQTT_connect_status_e::Failure;
+        MQTT_task_data.result = false;
+      }
     } else {
       MQTT_task_data.status = MQTT_connect_status_e::Failure;
     }
