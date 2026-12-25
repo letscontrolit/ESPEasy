@@ -183,7 +183,7 @@ bool validDoubleFromString(const String& tBuf, ESPEASY_RULES_FLOAT_TYPE& result,
   return res;
   #endif // if defined(CORE_POST_2_5_0) || defined(ESP32)
 #else
-  return validFloatFromString(tBuf, result);
+  return validFloatFromString(tBuf, result, nrDecimals);
 #endif
 }
 

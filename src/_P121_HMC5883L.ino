@@ -122,6 +122,7 @@ boolean Plugin_121(uint8_t function, struct EventStruct *event, String& string)
     case PLUGIN_WEBFORM_SAVE:
     {
       PCONFIG_FLOAT(0) = getFormItemFloat(F("pdecl"));
+      PCONFIG_FLOAT(1) = PCONFIG_FLOAT(0) * M_PI_180; // convert from degree to radian
       success          = true;
       break;
     }
@@ -166,7 +167,7 @@ boolean Plugin_121(uint8_t function, struct EventStruct *event, String& string)
           heading -= (ESPEASY_RULES_FLOAT_TYPE)TWO_PI;
         }
 
-        UserVar.setFloat(event->TaskIndex, 3, heading * (ESPEASY_RULES_FLOAT_TYPE)M_PI_180);
+        UserVar.setFloat(event->TaskIndex, 3, heading * (ESPEASY_RULES_FLOAT_TYPE)RAD_TO_DEG); // convert from radian to degree
 
         success = true; // Assume we want to send out values to controllers
       }
