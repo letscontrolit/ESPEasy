@@ -535,7 +535,11 @@ void addHtmlAttribute(const __FlashStringHelper * label, const String& value) {
 }
 
 void addHtmlAttribute(const String& label, const String& value) {
-  addHtml(strformat(F(" %s=\'%s\' "), label.c_str(), value.c_str()));
+  // Value must be encoded, or else any quote in the value will end the attribute
+  String encoded(value);
+
+  htmlEscape(encoded);
+  addHtml(strformat(F(" %s=\'%s\' "), label.c_str(), encoded.c_str()));
 }
 
 void addDisabled() {
