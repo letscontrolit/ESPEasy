@@ -220,10 +220,9 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
 
   //  mqtt = WiFiClient(); // workaround see: https://github.com/esp8266/Arduino/issues/4497#issuecomment-373023864
   delay(0);
-# if FEATURE_MQTT_TLS
-
   uint16_t mqttPort = ControllerSettings->Port;
 
+# if FEATURE_MQTT_TLS
   const TLS_types TLS_type = ControllerSettings->TLStype();
 
   if ((TLS_type != TLS_types::NoTLS) && (nullptr == mqtt_tls)) {
@@ -424,10 +423,10 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
 # if !defined(BUILD_NO_DEBUG) && FEATURE_MQTT_CONNECT_BACKGROUND
 
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
-      addLog(LOG_LEVEL_INFO, strformat(F("MQTT : Connecting to: %s:%u"), ControllerSettings->getHost().c_str(), ControllerSettings->Port));
+      addLog(LOG_LEVEL_INFO, strformat(F("MQTT : Connecting to: %s:%u"), ControllerSettings->getHost().c_str(), mqttPort));
     }
 # endif // if !defined(BUILD_NO_DEBUG) && FEATURE_MQTT_CONNECT_BACKGROUND
-    MQTTclient.setServer(ControllerSettings->getHost().c_str(), ControllerSettings->Port);
+    MQTTclient.setServer(ControllerSettings->getHost().c_str(), mqttPort);
 # if FEATURE_MQTT_TLS
 
     if (mqtt_tls) {
@@ -440,10 +439,10 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
       addLog(LOG_LEVEL_INFO, strformat(F("MQTT : Connecting to: %s:%u"),
                                        ControllerSettings->getIP().toString().c_str(),
-                                       ControllerSettings->Port));
+                                       mqttPort));
     }
 # endif // if !defined(BUILD_NO_DEBUG) && FEATURE_MQTT_CONNECT_BACKGROUND
-    MQTTclient.setServer(ControllerSettings->getIP(), ControllerSettings->Port);
+    MQTTclient.setServer(ControllerSettings->getIP(), mqttPort);
   }
   MQTTclient.setCallback(incoming_mqtt_callback);
 
