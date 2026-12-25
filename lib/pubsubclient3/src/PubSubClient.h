@@ -407,6 +407,7 @@ class PubSubClient : public Print {
      * @return The client instance, allowing the function to be chained.
      */
     PubSubClient& setKeepAlive(uint16_t keepAlive);
+    PubSubClient& setKeepAlive_ms(uint32_t keepAlive_ms);
 
     /**
      * @brief Sets the socket timeout used by the client.
@@ -416,6 +417,7 @@ class PubSubClient : public Print {
      * @return The client instance, allowing the function to be chained.
      */
     PubSubClient& setSocketTimeout(uint16_t timeout);
+    PubSubClient& setSocketTimeout_ms(uint32_t timeout_ms);
 
     /**
      * @brief Sets the size, in bytes, of the internal send and receive buffer.

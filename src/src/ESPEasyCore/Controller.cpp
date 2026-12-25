@@ -272,7 +272,7 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
 #  endif // ifdef MUSTFIX_CLIENT_TIMEOUT_IN_SECONDS
       MQTTclient.setClient(mqtt);
       MQTTclient.setKeepAlive(ControllerSettings->KeepAliveTime ? ControllerSettings->KeepAliveTime : CONTROLLER_KEEP_ALIVE_TIME_DFLT);
-      MQTTclient.setSocketTimeout(timeout);
+      MQTTclient.setSocketTimeout_ms(timeout);
       break;
     }
 
@@ -385,7 +385,7 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
 #  endif // ifdef ESP8266
     MQTTclient.setClient(*mqtt_tls);
     MQTTclient.setKeepAlive(ControllerSettings->KeepAliveTime ? ControllerSettings->KeepAliveTime : CONTROLLER_KEEP_ALIVE_TIME_DFLT);
-    MQTTclient.setSocketTimeout(timeout);
+    MQTTclient.setSocketTimeout_ms(timeout);
 
 
     if (mqttPort == 1883) {
@@ -417,7 +417,7 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
 
   MQTTclient.setClient(mqtt);
   MQTTclient.setKeepAlive(ControllerSettings->KeepAliveTime ? ControllerSettings->KeepAliveTime : CONTROLLER_KEEP_ALIVE_TIME_DFLT);
-  MQTTclient.setSocketTimeout(timeout);
+  MQTTclient.setSocketTimeout_ms(timeout);
 # endif // if FEATURE_MQTT_TLS
 
   if (ControllerSettings->UseDNS) {
