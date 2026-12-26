@@ -111,7 +111,9 @@ void PluginStats_array::initPluginStats(
       }
 
       for (size_t i = 0; i < VARS_PER_TASK; ++i) {
-        _plugin_stats[taskVarIndex]->setPluginStats_timestamp(_plugin_stats_timestamps);
+        if (_plugin_stats[i] != nullptr) {
+          _plugin_stats[i]->setPluginStats_timestamp(_plugin_stats_timestamps);
+        }
       }
     }
   }

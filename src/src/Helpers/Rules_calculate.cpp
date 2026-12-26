@@ -841,7 +841,9 @@ CalculateReturnCode RulesCalculate_t::doCalculate(const char *input, ESPEASY_RUL
     *result = 0;
     return error;
   }
-  *result = *sp;
+
+  // The stack is empty when there was nothing to calculate, like an empty expression or "()"
+  *result = (sp == (globalstack - 1)) ? 0 : *sp;
   #ifndef BUILD_NO_RAM_TRACKER
   checkRAM(F("Calculate2"));
   #endif // ifndef BUILD_NO_RAM_TRACKER

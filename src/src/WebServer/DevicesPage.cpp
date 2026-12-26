@@ -1882,8 +1882,10 @@ void handle_devices() {
 
   // taskIndex in the URL is 1 ... TASKS_MAX
   // For use in other functions, set it to 0 ... (TASKS_MAX - 1)
-  taskIndex_t taskIndex       = getFormItemInt(F("index"), 0);
-  boolean     taskIndexNotSet = taskIndex == 0;
+  // Anything outside this range is handled as 'not set'
+  const int   index           = getFormItemInt(F("index"), 0);
+  const bool  taskIndexNotSet = (index < 1) || (index > static_cast<int>(TASKS_MAX));
+  taskIndex_t taskIndex       = taskIndexNotSet ? 0 : index;
 
   const bool nosave = isFormItemChecked(F("nosave"));
 

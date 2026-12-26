@@ -48,9 +48,10 @@ void handle_notifications() {
 
 
   // 'index' value in the URL
-  uint8_t notificationindex       = getFormItemInt(F("index"), 0);
-  boolean notificationindexNotSet = notificationindex == 0;
-  --notificationindex;
+  // 1 ... NOTIFICATION_MAX, anything else is handled as 'not set'
+  const int  index                   = getFormItemInt(F("index"), 0);
+  const bool notificationindexNotSet = (index < 1) || (index > NOTIFICATION_MAX);
+  const uint8_t notificationindex    = notificationindexNotSet ? 0 : index - 1;
 
   const int notification_webarg_value = getFormItemInt(F("notification"), -1);
 
@@ -104,11 +105,11 @@ void handle_notifications() {
             copyFormPassword(F("password"), NotificationSettings->Pass, sizeof(NotificationSettings->Pass));
           }
         }
+        addHtmlError(SaveNotificationSettings(
+          notificationindex, 
+          reinterpret_cast<const uint8_t *>(NotificationSettings.get()),
+          sizeof(NotificationSettingsStruct)));
       }
-      addHtmlError(SaveNotificationSettings(
-        notificationindex, 
-        reinterpret_cast<const uint8_t *>(NotificationSettings.get()),
-        sizeof(NotificationSettingsStruct)));
     }
 
     // Save the settings.

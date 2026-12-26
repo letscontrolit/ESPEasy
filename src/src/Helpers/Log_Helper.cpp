@@ -13,6 +13,10 @@
 # include "../Helpers/ESPEasy_Storage.h"
 #endif // if FEATURE_SD
 
+#ifdef ESP32
+extern TaskHandle_t loopTaskHandle; // Defined in Arduino main.cpp
+#endif // ifdef ESP32
+
 #if FEATURE_SD
 
 static void addToSDLog(uint8_t logLevel, const String& str)
@@ -54,7 +58,18 @@ void LogHelper::addLogEntry(LogEntry_t&& logEntry)
 
   _logBuffer.add(std::move(logEntry));
 
-  loop(false);
+  if (calledFromMainLoopTask()) {
+    loop(false);
+  }
+}
+
+bool LogHelper::calledFromMainLoopTask()
+{
+  #ifdef ESP32
+  return xTaskGetCurrentTaskHandle() == loopTaskHandle;
+  #else // ifdef ESP32
+  return true;
+  #endif // ifdef ESP32
 }
 
 bool LogHelper::getNext(LogDestination logDestination, uint32_t& timestamp, String& message, uint8_t& loglevel)

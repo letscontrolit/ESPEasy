@@ -930,6 +930,8 @@ void addPredefinedRules(const GpioFactorySettingsStruct& gpio_settings) {
 // change of device: cleanup old device and reset default settings
 // ********************************************************************************
 void setTaskDevice_to_TaskIndex(pluginID_t taskdevicenumber, taskIndex_t taskIndex) {
+  if (!validTaskIndex(taskIndex)) { return; }
+
   struct EventStruct TempEvent(taskIndex);
   String dummy;
 

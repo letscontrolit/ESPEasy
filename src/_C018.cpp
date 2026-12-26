@@ -393,6 +393,8 @@ bool C018_init(struct EventStruct *event) {
 bool do_process_c018_delay_queue(cpluginID_t cpluginID, const Queue_element_base& element_base, ControllerSettingsStruct& ControllerSettings) {
   const C018_queue_element& element = static_cast<const C018_queue_element&>(element_base);
 // *INDENT-ON*
+  if (C018_data == nullptr) { return false; }
+
   uint8_t pl           = (element.packed.length() / 2);
   float   airtime_ms   = C018_data->getLoRaAirTime(pl);
   bool    mustSetDelay = false;

@@ -32,6 +32,7 @@ static void logErrorGpioOffline(const __FlashStringHelper * prefix, int port);
 static void logErrorGpioOutOfRange(const __FlashStringHelper * prefix, int port, const char* Line = nullptr);
 static void logErrorGpioNotOutput(const __FlashStringHelper * prefix, int port);
 static void logErrorModeOutOfRange(const __FlashStringHelper * prefix, int port);
+static bool validPortRangeArguments(int first, int last, const char* Line);
 static bool gpio_monitor_helper(int port, struct EventStruct *event, const char* Line);
 static bool gpio_unmonitor_helper(int port, struct EventStruct *event, const char* Line);
 #ifdef USES_P009
@@ -66,9 +67,12 @@ const __FlashStringHelper * Command_GPIO_Monitor(struct EventStruct *event, cons
 
 const __FlashStringHelper * Command_GPIO_MonitorRange(struct EventStruct *event, const char *Line)
 {
+  if (!validPortRangeArguments(event->Par2, event->Par3, Line)) {
+    return return_command_failed_flashstr();
+  }
   bool success = true;
 
-  for (uint8_t i = event->Par2; i <= event->Par3; i++) {
+  for (int i = event->Par2; i <= event->Par3; i++) {
     success &= gpio_monitor_helper(i, event, Line);
   }
   return return_command_boolean_result_flashstr(success);
@@ -119,9 +123,12 @@ const __FlashStringHelper * Command_GPIO_UnMonitor(struct EventStruct *event, co
 
 const __FlashStringHelper * Command_GPIO_UnMonitorRange(struct EventStruct *event, const char *Line)
 {
+  if (!validPortRangeArguments(event->Par2, event->Par3, Line)) {
+    return return_command_failed_flashstr();
+  }
   bool success = true;
 
-  for (uint8_t i = event->Par2; i <= event->Par3; i++) {
+  for (int i = event->Par2; i <= event->Par3; i++) {
     success &= gpio_unmonitor_helper(i, event, Line);
   }
   return return_command_boolean_result_flashstr(success);
@@ -632,6 +639,16 @@ void logErrorGpioOutOfRange(const __FlashStringHelper * prefix, int port, const 
   #endif
 }
 
+// Check the arguments of a command for a range of ports, before looping over all ports in the range.
+bool validPortRangeArguments(int first, int last, const char *Line)
+{
+  constexpr int maxPort = 255;
+
+  if ((first >= 0) && (last <= maxPort)) { return true; }
+  logErrorGpioOutOfRange(F("GPIO range"), first < 0 ? first : last, Line);
+  return false;
+}
+
 void logErrorGpioNotOutput(const __FlashStringHelper * prefix, int port)
 {
   logErrorGpio(prefix, port, F(" is not an output port"));
@@ -1095,9 +1112,12 @@ const __FlashStringHelper * Command_GPIO_Mode(struct EventStruct *event, const c
 
 const __FlashStringHelper * Command_GPIO_ModeRange(struct EventStruct *event, const char *Line)
 {
+  if (!validPortRangeArguments(event->Par1, event->Par2, Line)) {
+    return return_command_failed_flashstr();
+  }
   bool success = true;
 
-  for (uint8_t i = event->Par1; i <= event->Par2; i++) {
+  for (int i = event->Par1; i <= event->Par2; i++) {
     success &= gpio_mode_range_helper(i, event->Par3, event, Line);
   }
   return return_command_boolean_result_flashstr(success);
