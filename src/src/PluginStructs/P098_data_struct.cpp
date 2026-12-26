@@ -22,9 +22,12 @@ P098_data_struct::P098_data_struct(const P098_config_struct& config) : _config(c
 
 P098_data_struct::~P098_data_struct() {
   if (initialized) {
-    detachInterrupt(digitalPinToInterrupt(_config.limitA.gpio));
-    detachInterrupt(digitalPinToInterrupt(_config.limitB.gpio));
-    detachInterrupt(digitalPinToInterrupt(_config.encoder.gpio));
+    // Optional pins can be set to 'None', only detach from the pins that were attached in begin()
+    for (const int gpio : { _config.limitA.gpio, _config.limitB.gpio, _config.encoder.gpio }) {
+      if (checkValidPortRange(PLUGIN_GPIO, gpio)) {
+        detachInterrupt(digitalPinToInterrupt(gpio));
+      }
+    }
   }
 }
 
