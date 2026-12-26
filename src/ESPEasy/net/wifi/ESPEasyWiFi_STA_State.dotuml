@@ -33,11 +33,15 @@ StateDiagram [frame=true framecolor=steelblue label="State Diagram ESPEasy WiFi_
   AP_on_no_nw_found -> STA_Scanning "No AP"
   
   TimeOut <- ScanDone "Scan\nFail" [color=red]
-  Disabled <- ScanDone "Scan\nSuccess" [color=green]
+  STA_Initializing <- ScanDone "Scan\nSuccess" [color=green]
 
   STA_Reconnecting <- STA_Connected  "Disconnect" [color=red]
+  TimeOut <- STA_Connected "Disconnect,\nNo Candidates" [color=red]
   STA_Reconnecting -> STA_Connected "Connected" [color=green]
   STA_Connecting -> STA_Connected "Connected" [color=green]
+
+  STA_Connecting -> STA_Connecting "Wait for DHCP\n(max 5 min)"
+  STA_Reconnecting -> STA_Reconnecting "Wait for DHCP\n(max 5 min)"
   
   STA_Connected -> STA_Connected "After 5 min:\nMark Stable"
   

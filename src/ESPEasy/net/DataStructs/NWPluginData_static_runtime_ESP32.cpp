@@ -4,6 +4,7 @@
 
 # include "../ESPEasyNetwork.h"
 
+# include "../../../src/DataTypes/ESPEasy_plugin_functions.h"
 # include "../../../src/Helpers/StringConverter.h"
 # include "../../../src/Helpers/Networking.h"
 # include "../../../src/Globals/Settings.h"
@@ -88,6 +89,11 @@ bool NWPluginData_static_runtime::hasIPv6() const
 }
 
 # endif // if FEATURE_USE_IPV6
+
+bool NWPluginData_static_runtime::forceDHCP_request()
+{
+  return _netif && NWPlugin::forceDHCP_request(_netif);
+}
 
 void NWPluginData_static_runtime::mark_start()
 {

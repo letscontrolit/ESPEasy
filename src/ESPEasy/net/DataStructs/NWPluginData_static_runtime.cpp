@@ -13,6 +13,7 @@
 #endif // if FEATURE_WIFI
 
 #ifdef ESP32
+# include "../../../src/DataTypes/ESPEasy_plugin_functions.h"
 # include <esp_netif.h>
 # include <freertos/FreeRTOS.h>
 #endif // ifdef ESP32
@@ -148,6 +149,7 @@ void NWPluginData_static_runtime::clear(networkIndex_t networkIndex)
 #endif // ifdef ESP32
 
   _connectionFailures = 0;
+  _waitDHCP_sec       = 0;
 
   _useStaticIP = false;
   _ip          = INADDR_NONE;
@@ -202,6 +204,16 @@ bool NWPluginData_static_runtime::operational() const
 
   // FIXME TD-er: WiFi STA keeps reporting it is
   // connected and has IP even after call to networkdisable,1
+}
+
+bool NWPluginData_static_runtime::waitingForDHCP() const
+{
+  // N.B. On ESP8266 connected() is only true when it also has an IP, so check _connectedStats
+  return !_isAP && !_useStaticIP && _connectedStats.isOn() && !hasIP()
+#ifdef ESP32
+         && NWPlugin::isFlagSet(NWPlugin::NetforkFlags::DHCP_client, _netif)
+#endif // ifdef ESP32
+  ;
 }
 
 void NWPluginData_static_runtime::processEvents()

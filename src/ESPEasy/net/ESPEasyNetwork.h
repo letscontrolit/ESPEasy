@@ -16,8 +16,14 @@ typedef std::vector<IPAddress> IP6Addresses_t;
 #endif // if FEATURE_USE_IPV6
 
 
+// Restart interface when no IP received from DHCP
+#define NETWORK_DHCP_RESTART_INTERFACE_SEC  300
+
 namespace ESPEasy {
 namespace net {
+
+// Must be called once per second
+void           NetworkDHCPWatchdog();
 
 void           setNetworkMedium(NetworkMedium_t medium);
 
