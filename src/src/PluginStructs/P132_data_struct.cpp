@@ -88,7 +88,7 @@ P132_data_struct::P132_data_struct(struct EventStruct *event) {
   if (P132_DeviceType::Ina231 == _deviceType) { altType = P132_DeviceType::Ina226; }
 
   _i2c_address = P132_I2C_ADDR;
-  INA          = new INA_Class(16); // Max 16 addresses can be used, trade-off: INA3221 uses 3 slots...
+  INA          = new (std::nothrow) INA_Class(16); // Max 16 addresses can be used, trade-off: INA3221 uses 3 slots...
 
   if (nullptr == INA) {
     addLog(LOG_LEVEL_ERROR, F("INA Class initialization failed"));

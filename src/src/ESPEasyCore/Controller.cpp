@@ -228,12 +228,12 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
   if ((TLS_type != TLS_types::NoTLS) && (nullptr == mqtt_tls)) {
 #  ifdef ESP32
 #   if MQTT_MAX_PACKET_SIZE > 2000
-    mqtt_tls = new BearSSL::WiFiClientSecure_light(4096, 4096);
+    mqtt_tls = new (std::nothrow) BearSSL::WiFiClientSecure_light(4096, 4096);
 #   else // if MQTT_MAX_PACKET_SIZE > 2000
-    mqtt_tls = new BearSSL::WiFiClientSecure_light(2048, 2048);
+    mqtt_tls = new (std::nothrow) BearSSL::WiFiClientSecure_light(2048, 2048);
 #   endif // if MQTT_MAX_PACKET_SIZE > 2000
 #  else // ESP32 - ESP8266
-    mqtt_tls = new BearSSL::WiFiClientSecure_light(1024, 1024);
+    mqtt_tls = new (std::nothrow) BearSSL::WiFiClientSecure_light(1024, 1024);
 #  endif // ifdef ESP32
     mqtt_rootCA.clear();
 
