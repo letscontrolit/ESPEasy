@@ -7,6 +7,7 @@
 //
 
 /** Changelog:
+ * 2026-12-26 tonhuisman: Fix task being disabled during init, don't send a value before the first measurement is available
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery
  *                        Updated changelog
  * 2022-06-24 tonhuisman: Remove delay from init call, optimize some code
@@ -149,7 +150,13 @@ boolean Plugin_127(uint8_t function, struct EventStruct *event, String& string)
         return success;
       }
 
-      UserVar.setFloat(event->TaskIndex, 0, P127_data->readData());
+      const uint16_t co2 = P127_data->readData();
+
+      if (co2 == 0) { // No measurement available yet
+        return success;
+      }
+
+      UserVar.setFloat(event->TaskIndex, 0, co2);
 
       success = true;
 
@@ -164,7 +171,7 @@ boolean Plugin_127(uint8_t function, struct EventStruct *event, String& string)
       if (loglevelActiveFor(LOG_LEVEL_INFO)) {
         addLogMove(LOG_LEVEL_INFO, strformat(F("CDM7160: Address: 0x%02x: CO2 ppm: %d, alt: %d, comp: %d"),
                                              P127_CONFIG_I2C_ADDRESS,
-                                             UserVar[event->BaseVarIndex],
+                                             co2,
                                              P127_data->getAltitude(),
                                              P127_data->getCompensation()));
       }

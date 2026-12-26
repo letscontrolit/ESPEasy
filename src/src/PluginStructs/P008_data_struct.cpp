@@ -16,7 +16,7 @@ uint64_t P008_data_struct::castHexAsDec(uint64_t hexValue) {
   for (int i = 0; i < 8; ++i) {
     digit = (hexValue & 0x0000000F);
 
-    if (digit > 10) {
+    if (digit > 9) {
       digit = 0; // Cast by dropping any non-decimal input
     }
 
@@ -239,8 +239,8 @@ bool P008_data_struct::plugin_get_config(struct EventStruct *event,
 
     if (sub.equals(F("tagstr"))) { // Format tag as hex/dec
       uint64_t tag  = UserVar.getSensorTypeLong(event->TaskIndex);
-      uint8_t  bits = bufferBits == 0 ? (P008_DATA_BITS - (P008_DATA_BITS % 4)) / 4 : bufferBits;
-      string  = formatToHex_no_prefix(tag, bits);
+      uint8_t  bits = bufferBits == 0 ? P008_DATA_BITS : bufferBits;
+      string  = formatToHex_no_prefix(tag, bits / 4); // Same number of characters as tagsize
       success = true;
     } else
     if (sub.equals(F("tagsize")) && bufferValid) { // Last tagsize in characters

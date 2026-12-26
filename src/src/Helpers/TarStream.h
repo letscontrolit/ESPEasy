@@ -4,6 +4,8 @@
  * Code is inspired by this example: https://github.com/esp8266/Arduino/issues/3966#issuecomment-351850298
  *
  * Changelog:
+ * 2026-12-26 tonhuisman: Fix corrupted files when the padding after a file header is divided over 2 upload buffers
+ *                        Validate config.dat after its first bytes are received, log write errors and incomplete archives
  * 2024-01-10 tonhuisman: Fix handling of 0-byte files (next files where shifted 1 byte forward for each 0-byte file)
  * 2023-08-27 tonhuisman: Add explicit check for / in filename, to avoid subdirectory/file to overwrite file (subdir is ignored by SPIFFS)
  *                        Check if file exists before trying to delete it, avoiding unneeded error log messages
@@ -98,7 +100,8 @@ constexpr size_t TAR_HEADER_SIZE = sizeof(posix_header);
 static_assert(TAR_HEADER_SIZE == TAR_HEADER_EXPECTED_SIZE, "TarStream: posix_header invalid size");
 # undef TAR_HEADER_EXPECTED_SIZE
 
-constexpr size_t TAR_BLOCK_SIZE = 512u;
+constexpr size_t TAR_BLOCK_SIZE        = 512u;
+constexpr size_t TAR_CONFIG_CHECK_SIZE = 8u; // Nr. of bytes used by validateUploadConfigDat(): PID and Version
 
 struct TarFileInfo_struct {
   TarFileInfo_struct() {}
@@ -118,6 +121,7 @@ enum TarStreamState_e : uint8_t {
   ReadingSlack,  // Reading the slack space after the file data is processed
   ReadingFinal,  // Reading the empty block after the last file
   WritingHeader, // Writing the header data
+  WritingCheck,  // Collecting the first bytes of config.dat for validation
   WritingFile,   // Writing the file data
   WritingSlack,  // Writing nothing, receiving the slack space
   WritingFinal,  // Writing nothing, receiving the final block
@@ -160,6 +164,11 @@ private:
   void     setupHeader();
   bool     validateHeader();
   uint32_t clearAndCalculateHeaderChecksum();
+
+  void     openFileForWrite();
+  void     writeToFile(const uint8_t *buf,
+                       size_t         size);
+  void     closeWrittenFile();
 
   union {
     posix_header _tarHeader;                                  // Header

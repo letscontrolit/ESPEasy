@@ -158,6 +158,7 @@ void SendUDPCommand(uint8_t destUnit, const char *data, uint8_t dataLength)
    Update UDP port (ESPEasy propiertary protocol)
 \*********************************************************************************************/
 uint16_t lastUsedUDPPort = 0;
+static uint32_t lastUDPportCheck = 0; // Last moment the port was open or checkUDP() tried to open it
 
 void stopUDPport()
 {
@@ -222,6 +223,7 @@ void checkUDP()
   if (!ESPEasy::net::NetworkConnected(true)) {
     portUDP.PR_9453_FLUSH_TO_CLEAR();
     portUDP.stop();
+    lastUsedUDPPort = 0; // Make sure the port is opened again once connected
     return;
   }
 
@@ -232,6 +234,20 @@ void checkUDP()
   if (runningUPDCheck) {
     return;
   }
+
+  if (lastUsedUDPPort != Settings.UDPPort) {
+    // Port was closed, f.e. because a network interface was stopped while another is still connected
+    if (timePassedSince(lastUDPportCheck) < 1000) {
+      return;
+    }
+    lastUDPportCheck = millis();
+    updateUDPport(false);
+
+    if (lastUsedUDPPort != Settings.UDPPort) {
+      return;
+    }
+  }
+  lastUDPportCheck = millis(); // Keep updated while the port is open, as timePassedSince() is limited to 24.9 days
   START_TIMER
 
     runningUPDCheck = true;

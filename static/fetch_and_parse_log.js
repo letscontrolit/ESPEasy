@@ -8,6 +8,11 @@ function elId(e) {
     return document.getElementById(e);
 }
 
+// Escape HTML: Log text may come from other hosts, so must not be processed as HTML
+function escH(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 const ct1 = elId('copyText_1');
 
 if (!window.fetch) {
@@ -47,7 +52,7 @@ function loopDeLoop(timeForNext = 1000) {
 
                     logEntriesChunk +=
                         `<div class="level_${entry.level}">
-                            <font color="gray">${entry.timestamp}:</font> ${entry.text}
+                            <font color="gray">${entry.timestamp}:</font> ${escH(entry.text)}
                         </div>`;
                 }
 
@@ -78,7 +83,7 @@ function loopDeLoop(timeForNext = 1000) {
                 loopDeLoop(timeForNext);
             })
             .catch(err => {
-                ct1.innerHTML += `<div>>> ${err.message} <<</div>`;
+                ct1.innerHTML += `<div>>> ${escH(err.message)} <<</div>`;
                 ct1.scrollTop = ct1.scrollHeight;
                 loopDeLoop(5000);
             });
@@ -176,6 +181,7 @@ function applyLogFilter() {
 
 function highlightOutsideTags(html, terms) {
     if (!terms.length) return html;
+    terms = terms.map(escH); // html has encoded characters
     let result = '';
     let insideTag = false;
     let i = 0;
@@ -202,6 +208,13 @@ function highlightOutsideTags(html, terms) {
                 }
             }
             if (matched) continue;
+
+            if (char === '&') { // Keep encoded characters like &lt; intact
+                const end = Math.max(i, html.indexOf(';', i)) + 1;
+                result += html.slice(i, end);
+                i = end;
+                continue;
+            }
         }
         result += char;
         i++;

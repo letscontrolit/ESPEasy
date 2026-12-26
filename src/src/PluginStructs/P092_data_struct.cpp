@@ -842,7 +842,7 @@ boolean P092_data_struct::P092_fetch_sensor(int number, sP092_ReadData *ReadData
         break;
       case DLbus_Sensor_ROOM:
         ReadData->mode = (sensorvalue & 0x600) >> 9;
-        value          = static_cast<float>((sensorvalue & 0x1ff) - 0x10000) * 0.1f;
+        value          = static_cast<float>((sensorvalue & 0x1ff) - 0x200) * 0.1f;
         break;
       default:
         return false;
@@ -965,7 +965,7 @@ boolean P092_data_struct::P092_fetch_heatpower(int number, sP092_ReadData *ReadD
       ReadData->value = static_cast<float>(10 * high + low) / 100.0f;
     }
     else {              // sign negative
-      ReadData->value = static_cast<float>(10 * (high - 0x10000) - low) / 100.0f;
+      ReadData->value = static_cast<float>(10 * (high - 0x1000000) + low) / 100.0f;
     }
   }
   else {

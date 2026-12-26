@@ -534,11 +534,12 @@ bool ESPEasy_time::getNtpTime(double& unixTime_d)
   IPAddress timeServerIP;
   String    log = F("NTP  : NTP host ");
 
-  bool useNTPpool = false;
+  bool useNTPpool   = false;
+  bool hostResolved = false;
 
   if (Settings.NTPHost[0] != 0) {
-    if (!resolveHostByName(Settings.NTPHost, timeServerIP)) return false;
     log += Settings.NTPHost;
+    hostResolved = resolveHostByName(Settings.NTPHost, timeServerIP);
 
     // When single set host fails, retry again in 20 seconds
     nextSyncTime = getUptime_in_sec() + HwRandom(20, 60);
@@ -546,12 +547,21 @@ bool ESPEasy_time::getNtpTime(double& unixTime_d)
     // Have to do a lookup each time, since the NTP pool always returns another IP
     const String ntpServerName = strformat(
       F("%d.pool.ntp.org"), HwRandom(0, 3));
-    if (!resolveHostByName(ntpServerName.c_str(), timeServerIP)) return false;
     log += ntpServerName;
+    hostResolved = resolveHostByName(ntpServerName.c_str(), timeServerIP);
 
     // When pool host fails, retry can be much sooner
     nextSyncTime = getUptime_in_sec() + HwRandom(5, 20);
     useNTPpool   = true;
+  }
+
+  if (!hostResolved) {
+    // DNS lookup is blocking, so don't retry too soon
+    nextSyncTime = getUptime_in_sec() + HwRandom(20, 60);
+    log         += F(" DNS lookup failed");
+    addLogMove(LOG_LEVEL_ERROR, log);
+    STOP_TIMER(NTP_FAIL);
+    return false;
   }
 
   log += F(" (");
