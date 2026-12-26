@@ -224,11 +224,15 @@ bool mBusPacket_t::parseHeaders(const mBusPacket_data& payloadWithoutChecksums)
         break;
       case 0x90:                                            // AFL
         offset++;
+
+        if (offset >= payloadSize) { return false; }        // truncated
         offset += (payloadWithoutChecksums[offset] & 0xff); // dynamic length with length in 1st byte
         offset++;                                           // length byte
         _deviceId1._length = payloadSize - offset;
         break;
       case 0x72:                                            // TPL_RESPONSE_MBUS_LONG_HEADER
+
+        if ((offset + 8) >= payloadSize) { return false; }  // truncated
         _deviceId2 = _deviceId1;
 
         // note that serial/manufacturer are swapped !!
@@ -388,6 +392,11 @@ mBusPacket_data mBusPacket_t::removeChecksumsFrameB(const String& payload, uint3
 
   if (expectedMessageSize > 128) {
     expectedMessageSize -= 2; // CRC of 2nd block
+  }
+
+  if (expectedMessageSize < FRAME_FORMAT_A_FIRST_BLOCK_LENGTH) {
+    // Too short to contain the data link layer
+    return result;
   }
 
   result.reserve(expectedMessageSize);
