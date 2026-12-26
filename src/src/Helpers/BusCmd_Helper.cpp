@@ -1268,7 +1268,7 @@ bool BusCmd_Helper_struct::processCommands(struct EventStruct *event) {
 
     if (BusCmd_CommandState_e::Processing == _commandState) {
       ++_loop;
-      buf = _buffer[_loop];
+      buf = (_loop < _buffer.size()) ? _buffer[_loop] : BusCmd_Buffer();
       const String cacheName = buf.cacheName.isEmpty()
                                ? EMPTY_STRING
                                : concat(buf.cacheName, BusCmd_Helper_struct::cacheSuffix(_commandSource));
