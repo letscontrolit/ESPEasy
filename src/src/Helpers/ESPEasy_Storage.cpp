@@ -2153,6 +2153,10 @@ String LoadFromFile(SettingsType::Enum settingsType, int index, uint8_t *memAddr
       }
       offset    = 0;
       taskIndex = index; // Use task-specific filename
+    } else {
+      // No extension stored, don't continue in config.dat, as the settings of the next task are stored there.
+      memset(memAddress + dataOffset, 0u, datasize);
+      return EMPTY_STRING;
     }
   }
   #endif // if FEATURE_EXTENDED_CUSTOM_SETTINGS
