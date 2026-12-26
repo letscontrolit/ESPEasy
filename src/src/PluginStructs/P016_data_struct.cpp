@@ -133,7 +133,7 @@ void P016_data_struct::loadCommandLinev1(struct EventStruct *event, tCommandLine
     LoadFromFile(SettingsType::Enum::CustomTaskSettings_Type,
                  event->TaskIndex,
                  reinterpret_cast<uint8_t *>(&lineV1),
-                 sizeof(tCommandLinesV2),
+                 sizeof(tCommandLinesV1),
                  loadOffsetV1);
   }
 

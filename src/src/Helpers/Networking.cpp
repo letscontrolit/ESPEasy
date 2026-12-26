@@ -1153,7 +1153,8 @@ bool valid_DNS_address(const IPAddress& dns) {
 
          // Bug where IPv6 global prefix is set as DNS
          // Global IPv6 prefixes currently start with 2xxx::
-         (dns[0] & 0xF0) != 0x20 &&
+         // Do not check IPv4 addresses, as 32.x.x.x ... 47.x.x.x are valid
+         !(dns.type() == IPv6 && (dns[0] & 0xF0) == 0x20) &&
 #endif // ifdef ESP32
          IPAddressSet(dns);
 }

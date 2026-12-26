@@ -808,18 +808,20 @@ static void processMatchedRule(String& action, const String& event,
   // actions, set ifBranche to
   // false
   {
-    ifBranche[ifBlock - 1] = false;
-    isCommand              = false;
+    isCommand = false;
+    if (ifBlock > 0) {
+      ifBranche[ifBlock - 1] = false;
 #ifndef BUILD_NO_DEBUG
 
-    if (loglevelActiveFor(LOG_LEVEL_DEBUG)) {
-      String log = F("Lev.");
-      log += String(ifBlock);
-      log += F(": [else]=");
-      log += boolToString(condition[ifBlock - 1] == ifBranche[ifBlock - 1]);
-      addLogMove(LOG_LEVEL_DEBUG, log);
-    }
+      if (loglevelActiveFor(LOG_LEVEL_DEBUG)) {
+        String log = F("Lev.");
+        log += String(ifBlock);
+        log += F(": [else]=");
+        log += boolToString(condition[ifBlock - 1] == ifBranche[ifBlock - 1]);
+        addLogMove(LOG_LEVEL_DEBUG, log);
+      }
 #endif // ifndef BUILD_NO_DEBUG
+    }
   }
 
   if (equals(lcAction, F("endif"))) // conditional block ends here
