@@ -67,13 +67,24 @@ size_t TarStream::write(const uint8_t *buf,
         if (_headerPosition == 0) {
           clearHeader();
         }
-        const size_t toMove = std::min(size - bufOffset, TAR_HEADER_SIZE - _headerPosition);
 
-        memcpy(&_tarData[_headerPosition], &buf[bufOffset], toMove);
-        _headerPosition += toMove;
-        bufOffset       += toMove;
+        if (_headerPosition < TAR_HEADER_SIZE) {
+          const size_t toMove = std::min(size - bufOffset, TAR_HEADER_SIZE - _headerPosition);
 
-        if (_headerPosition == TAR_HEADER_SIZE) {
+          memcpy(&_tarData[_headerPosition], &buf[bufOffset], toMove);
+          _headerPosition += toMove;
+          bufOffset       += toMove;
+        }
+
+        if (_headerPosition >= TAR_HEADER_SIZE) {
+          // Skip remaining bytes to start of next block, these can be divided over 2 buffers
+          const size_t toSkip = std::min(size - bufOffset, TAR_BLOCK_SIZE - _headerPosition);
+
+          _headerPosition += toSkip;
+          bufOffset       += toSkip;
+        }
+
+        if (_headerPosition == TAR_BLOCK_SIZE) {
           bool allZeros = true;
 
           for (size_t n = 0; n < TAR_HEADER_SIZE && allZeros; ++n) {
@@ -105,63 +116,18 @@ size_t TarStream::write(const uint8_t *buf,
               addFile(fname, fsize); // Add to list
               _fileIndex++;
               _filesSizes += fsize;
-              bool validConfig = true;
-
-              bufOffset += TAR_BLOCK_SIZE - TAR_HEADER_SIZE; // Skip remaining bytes to start of next block
+              _writePosition = 0u; // Start at file-position 0
 
               if (matchFileType(fname, FileType::CONFIG_DAT)) {
-                validConfig = validateUploadConfigDat(&buf[bufOffset]);
-              }
-
-              if (validConfig) {
-                _streamState = TarStreamState_e::WritingFile;
-
-                size_t available = UINT32_MAX;
-
-                if (FileDestination_e::SD != _destination) { // Check flash storage only
-                  available = SpiffsFreeSpace();             // Leave(s) at least 2 blocks free
-                  fs::File tmpfile = tryOpenFile(_filesList[_fileIndex].fileName, F("r"), _destination);
-
-                  if (tmpfile) {
-                    available += tmpfile.size(); // Existing file will be deleted
-                    tmpfile.close();
-                  }
-                }
-
-                if (available > _filesList[_fileIndex].tarSize) { // Use rounded-up size
-                  // delete and create file for write mode
-                  if (fileExists(_filesList[_fileIndex].fileName) &&
-                      !tryDeleteFile(_filesList[_fileIndex].fileName, _destination) &&
-                      loglevelActiveFor(LOG_LEVEL_ERROR)) {
-                    addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Can't delete file: "), _filesList[_fileIndex].fileName));
-                  }
-                  _currentFile = tryOpenFile(_filesList[_fileIndex].fileName, F("w"), _destination);
-
-                  if (!_currentFile && loglevelActiveFor(LOG_LEVEL_ERROR)) {
-                    addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Can't create file: "), _filesList[_fileIndex].fileName));
-                  }
-                } else {
-                  if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
-                    addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Not enough space to save file: "),
-                                                   _filesList[_fileIndex].fileName));
-                  }
-                }
-
-                # if TAR_STREAM_DEBUG
-                addLog(LOG_LEVEL_INFO, F("TarStream: Switch from Initial/WritingHeader to WritingFile"));
-                # endif // if TAR_STREAM_DEBUG
+                memset(_tarData, 0, TAR_CONFIG_CHECK_SIZE);
+                _streamState = TarStreamState_e::WritingCheck; // Validate before replacing the current file
               } else {
-                _streamState = TarStreamState_e::WritingSlack;
-
-                if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
-                  addLog(LOG_LEVEL_ERROR, F("TarStream: Received invalid config.dat, ignored."));
-                }
-                _filesList[_fileIndex].fileName = F("(ignored)"); // Won't be recognized
-                # if TAR_STREAM_DEBUG
-                addLog(LOG_LEVEL_INFO, F("TarStream: Switch from Initial/WritingHeader to WritingSlack"));
-                # endif // if TAR_STREAM_DEBUG
+                openFileForWrite();
+                _streamState = TarStreamState_e::WritingFile;
               }
-              _writePosition = 0u; // Start at file-position 0
+              # if TAR_STREAM_DEBUG
+              addLog(LOG_LEVEL_INFO, F("TarStream: Switch from Initial/WritingHeader to WritingCheck/WritingFile"));
+              # endif // if TAR_STREAM_DEBUG
             } else {
               _streamState = TarStreamState_e::Error;
 
@@ -186,14 +152,41 @@ size_t TarStream::write(const uint8_t *buf,
 
         break;
       }
+      case TarStreamState_e::WritingCheck:
+      {
+        // Collect the first bytes of config.dat, these can be divided over 2 buffers
+        const size_t checkSize = std::min(TAR_CONFIG_CHECK_SIZE, _filesList[_fileIndex].fileSize);
+        const size_t toMove    = std::min(size - bufOffset, checkSize - _writePosition);
+
+        memcpy(&_tarData[_writePosition], &buf[bufOffset], toMove);
+        _writePosition += toMove;
+        bufOffset      += toMove;
+
+        if (_writePosition == checkSize) {
+          if (validateUploadConfigDat(_tarData)) {
+            openFileForWrite();
+            writeToFile(_tarData, checkSize);
+            _streamState = TarStreamState_e::WritingFile;
+          } else {
+            _streamState = TarStreamState_e::WritingSlack;
+
+            if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
+              addLog(LOG_LEVEL_ERROR, F("TarStream: Received invalid config.dat, ignored."));
+            }
+            _filesList[_fileIndex].fileName = F("(ignored)"); // Won't be recognized
+          }
+          # if TAR_STREAM_DEBUG
+          addLog(LOG_LEVEL_INFO, F("TarStream: Switch from WritingCheck to WritingFile/WritingSlack"));
+          # endif // if TAR_STREAM_DEBUG
+        }
+        break;
+      }
       case TarStreamState_e::WritingFile:
       {
         const size_t toWrite = std::min(size - bufOffset, _filesList[_fileIndex].fileSize - _writePosition);
 
         // write to file
-        if (_currentFile) {
-          _currentFile.write(&buf[bufOffset], toWrite);
-        }
+        writeToFile(&buf[bufOffset], toWrite);
 
         _writePosition += toWrite;
         bufOffset      += toWrite;
@@ -208,10 +201,7 @@ size_t TarStream::write(const uint8_t *buf,
         # endif // if !defined(BUILD_NO_DEBUG) && TAR_STREAM_DEBUG
 
         if (_writePosition == _filesList[_fileIndex].fileSize) { // Done with this file?
-          // close the file
-          if (_currentFile) {
-            _currentFile.close();
-          }
+          closeWrittenFile();
 
           if (_writePosition < _filesList[_fileIndex].tarSize) {
             _streamState = TarStreamState_e::WritingSlack;
@@ -312,6 +302,72 @@ size_t TarStream::write(const uint8_t *buf,
   delay(0);
   _tarSize += size;
   return size;
+}
+
+void TarStream::openFileForWrite() {
+  size_t available = UINT32_MAX;
+
+  if (FileDestination_e::SD != _destination) { // Check flash storage only
+    available = SpiffsFreeSpace();             // Leave(s) at least 2 blocks free
+    fs::File tmpfile = tryOpenFile(_filesList[_fileIndex].fileName, F("r"), _destination);
+
+    if (tmpfile) {
+      available += tmpfile.size(); // Existing file will be deleted
+      tmpfile.close();
+    }
+  }
+
+  if (available > _filesList[_fileIndex].tarSize) { // Use rounded-up size
+    // delete and create file for write mode
+    if (fileExists(_filesList[_fileIndex].fileName) &&
+        !tryDeleteFile(_filesList[_fileIndex].fileName, _destination) &&
+        loglevelActiveFor(LOG_LEVEL_ERROR)) {
+      addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Can't delete file: "), _filesList[_fileIndex].fileName));
+    }
+    _currentFile = tryOpenFile(_filesList[_fileIndex].fileName, F("w"), _destination);
+
+    if (!_currentFile && loglevelActiveFor(LOG_LEVEL_ERROR)) {
+      addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Can't create file: "), _filesList[_fileIndex].fileName));
+    }
+  } else {
+    if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
+      addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Not enough space to save file: "),
+                                     _filesList[_fileIndex].fileName));
+    }
+  }
+}
+
+void TarStream::writeToFile(const uint8_t *buf,
+                            size_t         size) {
+  if (_currentFile && (size > 0) && (_currentFile.write(buf, size) != size)) {
+    _currentFile.close(); // Skip the rest of this file
+
+    if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
+      addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Error writing file: "), _filesList[_fileIndex].fileName));
+    }
+  }
+}
+
+void TarStream::closeWrittenFile() {
+  if (!_currentFile) { return; } // Not opened or write failed, already logged
+
+  _currentFile.close();
+
+  // Writes can be buffered, so check the stored size after closing the file
+  fs::File storedFile     = tryOpenFile(_filesList[_fileIndex].fileName, F("r"), _destination);
+  const size_t storedSize = storedFile ? storedFile.size() : 0u;
+  const bool   isStored   = storedFile && (storedSize == _filesList[_fileIndex].fileSize);
+
+  if (storedFile) {
+    storedFile.close();
+  }
+
+  if (!isStored && loglevelActiveFor(LOG_LEVEL_ERROR)) {
+    addLog(LOG_LEVEL_ERROR, strformat(F("TarStream: File not stored correctly: %s, size: %d, expected: %d"),
+                                      _filesList[_fileIndex].fileName.c_str(),
+                                      static_cast<int>(storedSize),
+                                      static_cast<int>(_filesList[_fileIndex].fileSize)));
+  }
 }
 
 int TarStream::available() {
@@ -544,6 +600,7 @@ int TarStream::read() {
       break;
     }
     case TarStreamState_e::WritingHeader: // Not here
+    case TarStreamState_e::WritingCheck:
     case TarStreamState_e::WritingFile:
     case TarStreamState_e::WritingSlack:
     case TarStreamState_e::WritingFinal:
@@ -595,6 +652,7 @@ int TarStream::peek() {
     }
     case TarStreamState_e::ReadingSlack:
     case TarStreamState_e::WritingHeader: // Ignore
+    case TarStreamState_e::WritingCheck:
     case TarStreamState_e::WritingFile:
     case TarStreamState_e::WritingSlack:
     case TarStreamState_e::WritingFinal:
@@ -612,6 +670,12 @@ int TarStream::peek() {
 void TarStream::flush() {
   if (_currentFile) {
     _currentFile.flush();
+  }
+
+  if ((_streamState == TarStreamState_e::WritingCheck) ||
+      (_streamState == TarStreamState_e::WritingFile) ||
+      ((_streamState == TarStreamState_e::WritingHeader) && (_headerPosition > 0))) {
+    addLog(LOG_LEVEL_ERROR, F("TarStream: Archive is incomplete"));
   }
   _tarRemaining = 0u;
 }
