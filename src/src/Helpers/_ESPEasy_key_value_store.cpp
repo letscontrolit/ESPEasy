@@ -482,9 +482,8 @@ bool ESPEasy_key_value_store::store(
               memcpy(buf_start + bufPos, it_4byte->second.getBinary(), bytesLeftPerType);
             }
             bufPos += bytesLeftPerType;
-            ++it_4byte;
           }
-
+          ++it_4byte; // Also needed for bool types, which only store the key
         }
       } else {
         _state = State::ErrorOnSave;
