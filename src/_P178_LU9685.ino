@@ -124,6 +124,12 @@ boolean Plugin_178(uint8_t function, struct EventStruct *event, String& string)
 
     case PLUGIN_WRITE:
     {
+      const String command = parseString(string, 1);
+
+      if (!(equals(command, F("lu9685")))) {
+        break;
+      }
+
       # if FEATURE_I2C_DEVICE_CHECK
 
       if (!I2C_deviceCheck(address, event->TaskIndex, 10, PLUGIN_I2C_GET_ADDRESS)) {
@@ -136,11 +142,6 @@ boolean Plugin_178(uint8_t function, struct EventStruct *event, String& string)
       if (nullptr == P178_data) {
         break;
       }
-      const String command = parseString(string, 1);
-
-      if (!(equals(command, F("lu9685")))) {
-        break;
-      }
 
       const String subcommand = parseString(string, 2);
 
@@ -148,7 +149,7 @@ boolean Plugin_178(uint8_t function, struct EventStruct *event, String& string)
       const bool allPins     = equals(parseString(string, 3), F("all"));
       const uint8_t servoPin = allPins ? LU9685_ALL_PINS : event->Par2;
 
-      if (!allPins && (servoPin > LU9685_MAX_PINS)) {
+      if (!allPins && (servoPin >= LU9685_MAX_PINS)) {
         addLog(LOG_LEVEL_ERROR, concat(P178_data->logPrefix(F("Incorrect pin: ")), static_cast<uint32_t>(servoPin)));
         break;
       }
