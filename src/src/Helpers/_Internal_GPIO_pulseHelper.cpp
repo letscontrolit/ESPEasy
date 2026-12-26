@@ -55,7 +55,10 @@ Internal_GPIO_pulseHelper::Internal_GPIO_pulseHelper(Internal_GPIO_pulseHelper::
   : config(configuration) {}
 
 Internal_GPIO_pulseHelper::~Internal_GPIO_pulseHelper() {
-  detachInterrupt(digitalPinToInterrupt(config.gpio));
+  // Only detach when the interrupt could be attached in init()
+  if (checkValidPortRange(PLUGIN_GPIO, config.gpio)) {
+    detachInterrupt(digitalPinToInterrupt(config.gpio));
+  }
 }
 
 bool Internal_GPIO_pulseHelper::init()
