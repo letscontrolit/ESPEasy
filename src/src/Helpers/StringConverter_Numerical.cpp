@@ -423,7 +423,7 @@ String formatToHex(uint32_t value, unsigned int minimal_hex_digits) {
 String formatToHex_no_prefix(uint32_t value, unsigned int minimal_hex_digits) {
 //  const String fmt = strformat(F("%%0%dX"), minimal_hex_digits);
   String res = strformat(F("%X"), value);
-  prefixToMinimumLength(res, minimal_hex_digits, '0');
+  prefixToMinimumLength(res, std::min(minimal_hex_digits, 255u), '0'); // Can be set by the user, so limit the length
   return res;
 }
 
