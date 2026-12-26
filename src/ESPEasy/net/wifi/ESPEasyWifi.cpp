@@ -7,6 +7,7 @@
 # include "../wifi/ESPEasyWifi_abstracted.h"
 # include "../../net/ESPEasyNetwork.h"
 # include "../../../src/ESPEasyCore/Serial.h"
+# include "../../../src/Globals/RTC.h"
 # include "../../../src/Globals/Settings.h"
 # include "../../../src/Helpers/ESPEasy_time_calc.h"
 # include "../../../src/Helpers/StringConverter.h"
@@ -180,8 +181,15 @@ void resetWiFi() {
 void initWiFi()               { ESPEasyWiFi.setup(); }
 
 void exitWiFi()               { 
+  // Keep the last connected AP when going to deep sleep, so it can be used for a quick reconnect after wake-up.
+  // Only when still connected, or else a failing AP would be tried again after each wake-up.
+  const bool keepLastConnectedAP = (RTC.deepSleepState == 1) && ESPEasyWiFi.connected();
+
   ESPEasyWiFi.disable(); 
-  WiFi_AP_Candidates.force_reload();
+
+  if (!keepLastConnectedAP) {
+    WiFi_AP_Candidates.force_reload();
+  }
 }
 
 void loopWiFi()               { ESPEasyWiFi.loop(); }
