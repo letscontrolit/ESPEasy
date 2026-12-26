@@ -304,14 +304,18 @@ boolean Plugin_092(uint8_t function, struct EventStruct *event, String& string)
         P092_OptionValueDecimals[6] = 2;
       }
 
-      const int OptionIdx = getFormItemInt(F("pValue"));
-      int CurIdx          = getFormItemInt(F("pIdx"));
+      int OptionIdx = getFormItemInt(F("pValue"));
+      int CurIdx    = getFormItemInt(F("pIdx"));
+
+      if ((OptionIdx < 0) || (OptionIdx >= P092_DLbus_OptionCount)) {
+        OptionIdx = 0; // None
+      }
 
       if (CurIdx < 1) {
         CurIdx = 1;
       }
-      PCONFIG(1)                                                     = (OptionIdx << 8) + CurIdx;
-      ExtraTaskSettings.TaskDeviceValueDecimals[event->BaseVarIndex] = P092_OptionValueDecimals[OptionIdx];
+      PCONFIG(1)                                   = (OptionIdx << 8) + CurIdx;
+      ExtraTaskSettings.TaskDeviceValueDecimals[0] = P092_OptionValueDecimals[OptionIdx];
 
       PCONFIG(2) = getFormItemInt(F("ppinmode"));
 
