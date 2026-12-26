@@ -2845,7 +2845,7 @@ uint16_t AdaGFXparseColor(String                & s,
     } else
     # endif // if ADAGFX_SUPPORT_8and16COLOR
     {
-      if (emptyIsBlack) {
+      if (emptyIsBlack && (result == -1)) { // Keep an explicitly set white
         result = ADAGFX_BLACK;
       } else {
         result = ADAGFX_WHITE; // Color fallback value
