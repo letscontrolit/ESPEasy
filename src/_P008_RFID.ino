@@ -7,6 +7,7 @@
 
 /*
    History:
+   2026-12-26 tonhuisman: Fix TagStr having far too many leading zeroes, fix hex A being accepted for hex as decimal
    2025-06-14 tonhuisman: Add support for Custom Value Type per task value
    2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery (not supported yet for RFID)
    2023-01-22 tonhuisman: Disable some strings in BUILD_NO_DEBUG builds to reduce size, minor optimizations
