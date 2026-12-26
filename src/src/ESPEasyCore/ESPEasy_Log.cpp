@@ -283,6 +283,8 @@ void processLogs(bool serialOnly)
     return;
   }
   #endif // ifdef ESP32
+
+  if (!LogHelper::calledFromMainLoopTask()) { return; }
   process_serialWriteBuffer();
   Logging.loop(serialOnly);
 #if FEATURE_SYSLOG

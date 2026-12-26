@@ -11,6 +11,10 @@ LogBuffer::LogBuffer()
 }
 
 void LogBuffer::add(LogEntry_t&& logEntry) {
+  #ifdef ESP32
+  std::lock_guard<std::recursive_mutex> lock(_mutex);
+  #endif // ifdef ESP32
+
   clearExpiredEntries();
 
   if (logEntry) {
@@ -32,6 +36,10 @@ void LogBuffer::add(LogEntry_t&& logEntry) {
 bool LogBuffer::getNext(LogDestination logDestination, uint32_t& timestamp, String& message, uint8_t& loglevel)
 {
   if (logDestination >= NR_LOG_TO_DESTINATIONS) { return false; }
+
+  #ifdef ESP32
+  std::lock_guard<std::recursive_mutex> lock(_mutex);
+  #endif // ifdef ESP32
 
   lastReadTimeStamp[logDestination] = millis();
 
@@ -55,6 +63,11 @@ bool LogBuffer::getNext(LogDestination logDestination, uint32_t& timestamp, Stri
 bool LogBuffer::hasMessages(LogDestination logDestination)
 {
   if (logDestination >= NR_LOG_TO_DESTINATIONS) { return false; }
+
+  #ifdef ESP32
+  std::lock_guard<std::recursive_mutex> lock(_mutex);
+  #endif // ifdef ESP32
+
   lastReadTimeStamp[logDestination] = millis(); // Reset if we aren't going to fetch a next message
 
   clearExpiredEntries();                        // Cleanup the old stuff first
@@ -85,6 +98,7 @@ void LogBuffer::clearExpiredEntries() {
     // Messing with memory from within an ISR is a big no-no.
     return;
   }
+  std::lock_guard<std::recursive_mutex> lock(_mutex);
   #endif // ifdef ESP32
 
   static bool clearExpiredEntriesRunning{};

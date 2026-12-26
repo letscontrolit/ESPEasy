@@ -10,6 +10,10 @@
 
 #include <list>
 
+#ifdef ESP32
+# include <mutex>
+#endif // ifdef ESP32
+
 /*********************************************************************************************\
 * LogBuffer
 \*********************************************************************************************/
@@ -60,6 +64,13 @@ struct LogBuffer {
   void clearExpiredEntries();
 
 private:
+
+  #ifdef ESP32
+
+  // Logs can also be added from other tasks, like the MQTT background connect task.
+  // Must be recursive as most functions also call clearExpiredEntries()
+  std::recursive_mutex _mutex;
+  #endif // ifdef ESP32
 
   LogEntry_queue           LogEntries{};
   uint32_t                 lastReadTimeStamp[NR_LOG_TO_DESTINATIONS]{};
