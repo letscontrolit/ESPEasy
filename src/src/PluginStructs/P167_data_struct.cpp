@@ -437,7 +437,8 @@ bool P167_data_struct::update() {
             _state               = P167_state::Wait_for_read_status;
           }
           calculateValue();
-          stable = true;
+          _errCount = 0; // Successful measurement, don't accumulate occasional read errors
+          stable    = true;
         }
       }
       break;
@@ -856,8 +857,8 @@ bool P167_data_struct::readMeasValue() {
             _NOx = 0.0f;
           }
         }
-      } else {
-        _errmeasrawmys = true;
+      } else if ((xx != 7) || (_model == P167_model::SEN55)) { // Only SEN55 has a NOx value
+        _errmeas = true;
       }
     }
 
@@ -867,12 +868,12 @@ bool P167_data_struct::readMeasValue() {
     } else {
       log += F("- pass");
       _readingsuccesscount++;
-
-      if (_enableLogging) {
-        addLog(LOG_LEVEL_INFO, log);
-      }
-      return !_errmeas;
     }
+
+    if (_enableLogging) {
+      addLog(LOG_LEVEL_INFO, log);
+    }
+    return !_errmeas;
   }
 
   return true;
@@ -947,8 +948,8 @@ bool P167_data_struct::readMeasRawValue() {
             _rawNOx = 0.0f;
           }
         }
-      } else {
-        _errmeasrawmys = true;
+      } else if ((xx != 3) || (_model == P167_model::SEN55)) { // Only SEN55 has a NOx value
+        _errmeasraw = true;
       }
     }
 
