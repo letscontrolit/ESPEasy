@@ -13,6 +13,7 @@
 # include "../Globals/Settings.h"
 
 # include "../Helpers/ESPEasy_Storage.h"
+# include "../Helpers/ESPEasy_time_calc.h"
 # include "../Helpers/StringConverter.h"
 
 # include "../../ESPEasy/net/wifi/ESPEasyWifi.h"
@@ -291,9 +292,15 @@ String Command_Wifi_OTA_hosted_mcu(
 
     if (!buff) {
       addLog(LOG_LEVEL_ERROR, F("ERROR: Could not allocate OTA buffer!"));
+      hostedEndUpdate();
       https.end();
       goto finish_ota;
     }
+
+    // Stop when no data is received for this long
+#  define HOSTED_OTA_STALL_TIMEOUT 15000
+    uint32_t lastDataReceived = millis();
+    bool updateEnded          = false;
 
     // Step 13: Download and write firmware data in chunks
     while (https.connected() && len > 0) {
@@ -318,6 +325,10 @@ String Command_Wifi_OTA_hosted_mcu(
         int readLen = stream->readBytes(buff, size);
         len -= readLen;
 
+        if (readLen > 0) {
+          lastDataReceived = millis();
+        }
+
         // Write the chunk to ESP-Hosted co-processor
         if (!hostedWriteUpdate(buff, readLen)) {
           addLog(LOG_LEVEL_ERROR, F("ERROR: esp-hosted update write failed!"));
@@ -330,6 +341,8 @@ String Command_Wifi_OTA_hosted_mcu(
 
           // Finalize the update process
           addLog(LOG_LEVEL_INFO, F("Finalizing update process..."));
+
+          updateEnded = true;
 
           if (!hostedEndUpdate()) {
             addLog(LOG_LEVEL_ERROR, F("ERROR: esp-hosted update end failed!"));
@@ -351,8 +364,19 @@ String Command_Wifi_OTA_hosted_mcu(
         }
       }
 
+      if (timePassedSince(lastDataReceived) > HOSTED_OTA_STALL_TIMEOUT) {
+        addLog(LOG_LEVEL_ERROR, F("ERROR: Update timeout, no data received!"));
+        break;
+      }
+
       // Small delay to prevent overwhelming the system
       delay(1);
+    }
+
+    if (!updateEnded) {
+      // Download was not completed, so make sure the co-processor also stops the update.
+      addLog(LOG_LEVEL_ERROR, strformat(F("ERROR: Update not completed, %d bytes missing!"), len));
+      hostedEndUpdate();
     }
     processLogs(true);
 
