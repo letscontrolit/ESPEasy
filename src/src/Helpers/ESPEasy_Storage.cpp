@@ -2019,7 +2019,7 @@ String LoadFromFile(const char *fname, int offset, uint8_t *memAddress, int data
     SPIFFS_CHECK(f.seek(offset, fs::SeekSet), fname);
 
     if (fileSize < (offset + datasize)) {
-      const int newdatasize = datasize + offset - fileSize;
+      const int newdatasize = fileSize - offset;
 
       // File is smaller, make sure to set excess memory to 0.
       memset(memAddress + newdatasize, 0u, (datasize - newdatasize));
@@ -2027,6 +2027,9 @@ String LoadFromFile(const char *fname, int offset, uint8_t *memAddress, int data
       datasize = newdatasize;
     }
     SPIFFS_CHECK(f.read(memAddress, datasize), fname);
+  } else if (datasize > 0) {
+    // Nothing stored at this offset, so don't leave the memory uninitialized.
+    memset(memAddress, 0u, datasize);
   }
   f.close();
 
