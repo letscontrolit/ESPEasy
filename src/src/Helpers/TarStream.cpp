@@ -103,7 +103,9 @@ size_t TarStream::write(const uint8_t *buf,
             // Name can use the entire field, without a terminating 0
             fname.concat(_tarHeader.name, strnlen(_tarHeader.name, NR_ELEMENTS(_tarHeader.name)));
             const size_t fsize   = strtoul(_tarHeader.size, nullptr, 8);         // Octal
-            const bool   isValid = validateHeader() && fname.indexOf('/') == -1; // Don't _allow_ subdirectories
+            const bool   isValid = validateHeader() &&
+                                   fname.indexOf('/') == -1 &&             // Don't _allow_ subdirectories
+                                   fsize <= (UINT32_MAX - TAR_BLOCK_SIZE); // Avoid overflow when rounding up to block size
 
             if (loglevelActiveFor(LOG_LEVEL_INFO)) {
               # if TAR_STREAM_DEBUG
