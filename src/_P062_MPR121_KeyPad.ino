@@ -303,7 +303,7 @@ boolean Plugin_062(uint8_t function, struct EventStruct *event, String& string)
             release_treshold = P062_DEFAULT_RELEASE_TRESHOLD; // default value
           }
 
-          if ((touch_treshold != P062_DEFAULT_TOUCH_TRESHOLD) && (release_treshold != P062_DEFAULT_RELEASE_TRESHOLD)) {
+          if ((touch_treshold != P062_DEFAULT_TOUCH_TRESHOLD) || (release_treshold != P062_DEFAULT_RELEASE_TRESHOLD)) {
             P062_data->setThresholds(touch_treshold, release_treshold); // Set custom tresholds, ignore default values
           }
 
