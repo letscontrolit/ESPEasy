@@ -115,8 +115,8 @@ bool P126_data_struct::plugin_write(struct EventStruct *event,
 
   if (parsedCmd.subCommandEquals(F("set")) ||
       parsedCmd.subCommandEquals(F("setnoupdate"))) {
-    const uint8_t  pin   = parsedCmd.getArgInt(0, 0);
-    const uint16_t value = parsedCmd.getArgInt(1, -1);
+    const int pin   = parsedCmd.getArgInt(0, 0);
+    const int value = parsedCmd.getArgInt(1, -1);
 
     if (validChannel(pin) && ((value == 0) || (value == 1))) {
       shift->set(pin - 1, value, hc_update);
@@ -180,13 +180,13 @@ bool P126_data_struct::plugin_write(struct EventStruct *event,
       }
 
       // Second argument: data width, range 1..4 bytes, default: 4
-      width = cwv.getArgInt(1, 4);
+      const int chipWidth = cwv.getArgInt(1, 4);
 
-      if ((width <= 0) && (width > 4)) {
+      if ((chipWidth <= 0) || (chipWidth > 4)) {
         success = false; // Cancel entire operation on error
         continue;
       }
-
+      width = chipWidth;
 
       // Third argument: value
       const auto tmp = cwv.getArgInt(2, -1);
