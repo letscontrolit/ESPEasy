@@ -220,10 +220,9 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
 
   //  mqtt = WiFiClient(); // workaround see: https://github.com/esp8266/Arduino/issues/4497#issuecomment-373023864
   delay(0);
-# if FEATURE_MQTT_TLS
-
   uint16_t mqttPort = ControllerSettings->Port;
 
+# if FEATURE_MQTT_TLS
   const TLS_types TLS_type = ControllerSettings->TLStype();
 
   if ((TLS_type != TLS_types::NoTLS) && (nullptr == mqtt_tls)) {
@@ -272,7 +271,7 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
 #  endif // ifdef MUSTFIX_CLIENT_TIMEOUT_IN_SECONDS
       MQTTclient.setClient(mqtt);
       MQTTclient.setKeepAlive(ControllerSettings->KeepAliveTime ? ControllerSettings->KeepAliveTime : CONTROLLER_KEEP_ALIVE_TIME_DFLT);
-      MQTTclient.setSocketTimeout(timeout);
+      MQTTclient.setSocketTimeout_ms(timeout);
       break;
     }
 
@@ -385,7 +384,7 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
 #  endif // ifdef ESP8266
     MQTTclient.setClient(*mqtt_tls);
     MQTTclient.setKeepAlive(ControllerSettings->KeepAliveTime ? ControllerSettings->KeepAliveTime : CONTROLLER_KEEP_ALIVE_TIME_DFLT);
-    MQTTclient.setSocketTimeout(timeout);
+    MQTTclient.setSocketTimeout_ms(timeout);
 
 
     if (mqttPort == 1883) {
@@ -417,17 +416,17 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
 
   MQTTclient.setClient(mqtt);
   MQTTclient.setKeepAlive(ControllerSettings->KeepAliveTime ? ControllerSettings->KeepAliveTime : CONTROLLER_KEEP_ALIVE_TIME_DFLT);
-  MQTTclient.setSocketTimeout(timeout);
+  MQTTclient.setSocketTimeout_ms(timeout);
 # endif // if FEATURE_MQTT_TLS
 
   if (ControllerSettings->UseDNS) {
 # if !defined(BUILD_NO_DEBUG) && FEATURE_MQTT_CONNECT_BACKGROUND
 
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
-      addLog(LOG_LEVEL_INFO, strformat(F("MQTT : Connecting to: %s:%u"), ControllerSettings->getHost().c_str(), ControllerSettings->Port));
+      addLog(LOG_LEVEL_INFO, strformat(F("MQTT : Connecting to: %s:%u"), ControllerSettings->getHost().c_str(), mqttPort));
     }
 # endif // if !defined(BUILD_NO_DEBUG) && FEATURE_MQTT_CONNECT_BACKGROUND
-    MQTTclient.setServer(ControllerSettings->getHost().c_str(), ControllerSettings->Port);
+    MQTTclient.setServer(ControllerSettings->getHost().c_str(), mqttPort);
 # if FEATURE_MQTT_TLS
 
     if (mqtt_tls) {
@@ -440,10 +439,10 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
       addLog(LOG_LEVEL_INFO, strformat(F("MQTT : Connecting to: %s:%u"),
                                        ControllerSettings->getIP().toString().c_str(),
-                                       ControllerSettings->Port));
+                                       mqttPort));
     }
 # endif // if !defined(BUILD_NO_DEBUG) && FEATURE_MQTT_CONNECT_BACKGROUND
-    MQTTclient.setServer(ControllerSettings->getIP(), ControllerSettings->Port);
+    MQTTclient.setServer(ControllerSettings->getIP(), mqttPort);
   }
   MQTTclient.setCallback(incoming_mqtt_callback);
 
@@ -858,7 +857,7 @@ bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) 
       LoadControllerSettings(controller_idx, *ControllerSettings);
 
       uint32_t timeout = ControllerSettings->MustCheckReply
-? ControllerSettings->getSuggestedTimeout(Settings.Protocol[MQTT_task_data.ControllerIndex])
+? ControllerSettings->getSuggestedTimeout(Settings.Protocol[controller_idx])
 : ControllerSettings->ClientTimeout;
 
       MQTT_task_data.status          = MQTT_connect_status_e::Connecting;
@@ -868,7 +867,8 @@ bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) 
       MQTT_task_data.loopTime        = millis();
       MQTT_task_data.timeout         = timeout;
 
-      xTaskCreatePinnedToCore(
+      if (pdPASS !=
+         xTaskCreatePinnedToCore(
         MQTT_execute_connect_task,  // Function that should be called
         "MQTTClient.connect()",     // Name of the task (for debugging)
         8192,                       // Stack size (bytes)
@@ -876,7 +876,12 @@ bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) 
         1,                          // Task priority
         &MQTT_task_data.taskHandle, // Task handle
         xPortGetCoreID()            // Core you want to run the task on (0 or 1)
-        );
+        )) 
+      {
+        // FIXME TD-er: Do we also need to delete the task here?
+        MQTT_task_data.status = MQTT_connect_status_e::Failure;
+        MQTT_task_data.result = false;
+      }
     } else {
       MQTT_task_data.status = MQTT_connect_status_e::Failure;
     }
