@@ -98,7 +98,10 @@ size_t TarStream::write(const uint8_t *buf,
             addLog(LOG_LEVEL_INFO, F("TarStream: Switch from Initial/WritingHeader to WritingFinal"));
             # endif // if TAR_STREAM_DEBUG
           } else {
-            const String fname(_tarHeader.name);
+            String fname;
+
+            // Name can use the entire field, without a terminating 0
+            fname.concat(_tarHeader.name, strnlen(_tarHeader.name, NR_ELEMENTS(_tarHeader.name)));
             const size_t fsize   = strtoul(_tarHeader.size, nullptr, 8);         // Octal
             const bool   isValid = validateHeader() && fname.indexOf('/') == -1; // Don't _allow_ subdirectories
 
@@ -398,9 +401,9 @@ void TarStream::setupHeader() {
 }
 
 bool TarStream::validateHeader() {
-  String magic(_tarHeader.magic);
+  String magic;
 
-  magic = magic.substring(0, 6);                                    // Only get magic part
+  magic.concat(_tarHeader.magic, strnlen(_tarHeader.magic, NR_ELEMENTS(_tarHeader.magic))); // Only get magic part
   magic.trim();
   const size_t   expected = strtoul(_tarHeader.chksum, nullptr, 8); // Octal
   const uint32_t chksum   = clearAndCalculateHeaderChecksum();

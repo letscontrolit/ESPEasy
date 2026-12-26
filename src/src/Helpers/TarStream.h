@@ -6,6 +6,7 @@
  * Changelog:
  * 2026-12-26 tonhuisman: Fix corrupted files when the padding after a file header is divided over 2 upload buffers
  *                        Validate config.dat after its first bytes are received, log write errors and incomplete archives
+ *                        Don't read beyond the name and magic fields of the header when these have no terminating 0
  * 2024-01-10 tonhuisman: Fix handling of 0-byte files (next files where shifted 1 byte forward for each 0-byte file)
  * 2023-08-27 tonhuisman: Add explicit check for / in filename, to avoid subdirectory/file to overwrite file (subdir is ignored by SPIFFS)
  *                        Check if file exists before trying to delete it, avoiding unneeded error log messages
