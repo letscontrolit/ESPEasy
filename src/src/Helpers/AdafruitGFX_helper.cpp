@@ -3794,6 +3794,12 @@ bool AdafruitGFX_helper::deleteWindow(const uint8_t& windowId) {
 
   if (result > -1) {
     _windows.erase(_windows.begin() + result);
+
+    if (result == _windowIndex) {
+      selectWindow(0); // Current window is deleted, return to the default window
+    } else if (result < _windowIndex) {
+      --_windowIndex;  // Current window has moved
+    }
     return true;
   }
   return false;
