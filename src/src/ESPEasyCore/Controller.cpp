@@ -168,15 +168,14 @@ void incoming_mqtt_callback(char *c_topic, uint8_t *b_payload, unsigned int leng
 \*********************************************************************************************/
 void MQTTDisconnect()
 {
-  if (MQTTclient.connected()) {
 # if FEATURE_MQTT_CONNECT_BACKGROUND
-
-    if (MQTT_task_data.taskHandle) {
-      vTaskDelete(MQTT_task_data.taskHandle);
-      MQTT_task_data.taskHandle = NULL;
-    }
-    MQTT_task_data.status = MQTT_connect_status_e::Disconnected;
+  if (MQTT_task_data.taskHandle) {
+    vTaskDelete(MQTT_task_data.taskHandle);
+    MQTT_task_data.taskHandle = NULL;
+  }
+  MQTT_task_data.status = MQTT_connect_status_e::Disconnected;
 # endif // if FEATURE_MQTT_CONNECT_BACKGROUND
+  if (MQTTclient.connected()) {
     MQTTclient.disconnect();
     addLog(LOG_LEVEL_INFO, F("MQTT : Disconnected from broker"));
   }
