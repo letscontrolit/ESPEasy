@@ -591,12 +591,15 @@ void SendValueLogger(taskIndex_t TaskIndex)
 // Source https://blog.saikoled.com/post/44677718712/how-to-convert-from-hsi-to-rgb-white
 
 void HSV2RGB(float H, float S, float I, int rgb[3]) {
-  // FIXME TD-er:   Why not just call HSV2RGBW and leave out the W part?
-
   int rgbw[4]{};
 
   HSV2RGBW(H, S, I, rgbw);
-  memcpy(rgb, rgbw, 3 * sizeof(int));
+
+  // There is no white channel, so add the white part to each of the colors.
+  // The sum can't exceed 255, as the color part is scaled by S and the white part by (1 - S)
+  for (int i = 0; i < 3; ++i) {
+    rgb[i] = rgbw[i] + rgbw[3];
+  }
 
   /*
 

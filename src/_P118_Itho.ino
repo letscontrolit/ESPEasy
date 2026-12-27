@@ -315,9 +315,9 @@ boolean Plugin_118(uint8_t function, struct EventStruct *event, String& string)
     case PLUGIN_WEBFORM_SAVE:
     {
       PLUGIN_118_ExtraSettingsStruct PLUGIN_118_ExtraSettings;
-      strcpy(PLUGIN_118_ExtraSettings.ID1, web_server.arg(F("pID1")).c_str());
-      strcpy(PLUGIN_118_ExtraSettings.ID2, web_server.arg(F("pID2")).c_str());
-      strcpy(PLUGIN_118_ExtraSettings.ID3, web_server.arg(F("pID3")).c_str());
+      safe_strncpy(PLUGIN_118_ExtraSettings.ID1, webArg(F("pID1")), sizeof(PLUGIN_118_ExtraSettings.ID1));
+      safe_strncpy(PLUGIN_118_ExtraSettings.ID2, webArg(F("pID2")), sizeof(PLUGIN_118_ExtraSettings.ID2));
+      safe_strncpy(PLUGIN_118_ExtraSettings.ID3, webArg(F("pID3")), sizeof(PLUGIN_118_ExtraSettings.ID3));
       SaveCustomTaskSettings(event->TaskIndex, reinterpret_cast<uint8_t *>(&PLUGIN_118_ExtraSettings), sizeof(PLUGIN_118_ExtraSettings));
 
       # ifndef BUILD_NO_DEBUG

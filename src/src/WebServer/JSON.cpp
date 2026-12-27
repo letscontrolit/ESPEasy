@@ -121,8 +121,8 @@ void handle_csvval()
 void handle_json()
 {
   START_TIMER
-  const taskIndex_t taskNr    = getFormItemInt(F("tasknr"), INVALID_TASK_INDEX);
-  const bool showSpecificTask = validTaskIndex(taskNr);
+  const int  taskNr           = getFormItemInt(F("tasknr"), 0); // 1-based task number
+  const bool showSpecificTask = taskNr >= 1 && taskNr <= static_cast<int>(TASKS_MAX);
   bool showSystem             = true;
   bool showWifi               = true;
 

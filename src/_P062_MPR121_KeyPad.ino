@@ -210,7 +210,10 @@ boolean Plugin_062(uint8_t function, struct EventStruct *event, String& string)
             addFormCheckBox(F("Clear calibrationdata"), F("clr_cal"), false);
           }
         }
-        delete P062_data;
+
+        if (!canCalibrate) { // Only delete the temporary object, never the active task data
+          delete P062_data;
+        }
       }
       success = true;
       break;
