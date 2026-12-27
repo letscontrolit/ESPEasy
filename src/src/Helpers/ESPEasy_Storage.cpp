@@ -49,6 +49,7 @@
 #include "../Helpers/Misc.h"
 #include "../Helpers/Networking.h"
 #include "../Helpers/Numerical.h"
+#include "../Helpers/OTA.h"
 #include "../Helpers/PeriodicalActions.h"
 #include "../Helpers/StringConverter.h"
 #include "../Helpers/StringParser.h"
@@ -945,6 +946,10 @@ static void afterloadSettings() {
   // FIXME TD-er: Must also update hostname on other interfaces for ESP32
   #endif
   ESPEasy::net::CheckRunningServices(true); // To update changes in hostname.
+
+  #ifndef NO_HTTP_UPDATER
+  OTA_updateCredentials();
+  #endif
 }
 
 String SaveSecuritySettings(bool forFactoryReset) {

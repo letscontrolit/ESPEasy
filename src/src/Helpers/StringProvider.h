@@ -240,7 +240,9 @@ struct LabelType {
     SKETCH_FREE,
     FS_SIZE,
     FS_FREE,
+# ifndef NO_HTTP_UPDATER
     MAX_OTA_SKETCH_SIZE,
+#endif
 #ifdef ESP8266
     OTA_2STEP,
     OTA_POSSIBLE,
