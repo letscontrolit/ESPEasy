@@ -878,7 +878,6 @@ bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) 
         xPortGetCoreID()            // Core you want to run the task on (0 or 1)
         )) 
       {
-        // FIXME TD-er: Do we also need to delete the task here?
         MQTT_task_data.status = MQTT_connect_status_e::Failure;
         MQTT_task_data.result = false;
       }

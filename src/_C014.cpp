@@ -441,10 +441,6 @@ bool CPlugin_014(CPlugin::Function function, struct EventStruct *event, String& 
                           case 0:
                             valueName = F("integer");
 
-                            // FIXME TD-er: Changed check from varNr + 5 to varNr + valueCount
-                            // However unsure which one is the correct index.
-                            // At least now the same value is checked and used
-                            // Same for next case for 'float'
                             if ((ExtraTaskSettings.TaskDevicePluginConfig[varNr] != 0) ||
                                 (ExtraTaskSettings.TaskDevicePluginConfig[varNr + valueCount] != 0)) {
                               unitName  = ExtraTaskSettings.TaskDevicePluginConfig[varNr];
