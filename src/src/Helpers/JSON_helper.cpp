@@ -1,6 +1,7 @@
 #include "../Helpers/JSON_helper.h"
 
 /** Changelog:
+ * 2026-12-27 tonhuisman: Limit number of decimals for larger values, to avoid showing rounding errors
  * 2026-08-04 tonhuisman: Parse JsonObject as name,value pairs,
  *                        Add recursive processing to retrieve the value
  *                        Add asJson parameter to get JSON-compliant values (quoted strings, bool as true/false,
@@ -10,21 +11,22 @@
  */
 
 #if FEATURE_JSON_PARSE
+# include "../Helpers/ESPEasy_math.h"
 # include "../Helpers/StringConverter.h"
 
 static String getValueFromJson(JsonVariant value, bool asJson) {
-  # if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
-  const int nr_decimals = ESPEASY_DOUBLE_NR_DECIMALS;
-  # else // ifdef FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
-  const int nr_decimals = ESPEASY_FLOAT_NR_DECIMALS;
-  # endif // ifdef FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
-
   String result;
 
   if (value.is<int>()) {
     result += String(value.as<int>());
   } else if (value.is<float>()) {
-    result += doubleToString(value.as<double>(), nr_decimals, true);
+    const double dValue = value.as<double>();
+    # if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
+    const int nr_decimals = maxNrDecimals_fpType(dValue); // Larger values have less accurate decimals
+    # else // if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
+    const int nr_decimals = ESPEASY_FLOAT_NR_DECIMALS;
+    # endif // if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
+    result += doubleToString(dValue, nr_decimals, true);
   } else if (value.is<const char *>()) {
     const String str(value.as<const char *>());
     result += asJson ? to_json_value(str, true) : str;
