@@ -40,15 +40,21 @@ bool clientIPallowed()
     // FIXME TD-er: Must see what's going on here, why the client doesn't send remote IP for some reason
     return true;
   }
-  if (ESPEasy::net::ipInAllowedSubnet(remoteIP)) {
+  const bool blockedByInterface = ESPEasy::net::ipBlockedByNetworkInterface(remoteIP, web_server.client().localIP());
+
+  if (!blockedByInterface && ESPEasy::net::ipInAllowedSubnet(remoteIP)) {
     return true;
   }
   String response = concat(F("IP blocked: "), formatIP(remoteIP));
   web_server.send(403, F("text/html"), response);
 
   if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
-    response += F(" Allowed: ");
-    response += ESPEasy::net::describeAllowedIPrange(remoteIP);
+    if (blockedByInterface) {
+      response += F(" Web access blocked on network interface");
+    } else {
+      response += F(" Allowed: ");
+      response += ESPEasy::net::describeAllowedIPrange(remoteIP);
+    }
     addLogMove(LOG_LEVEL_ERROR, response);
   }
   return false;
