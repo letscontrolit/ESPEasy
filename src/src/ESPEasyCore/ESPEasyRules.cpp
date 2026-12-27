@@ -916,9 +916,9 @@ bool rulesProcessingFile(const String& fileName,
                                   isCommand, isOneLiner, condition, ifBranche, ifBlock,
                                   fakeIfBlock, startOnMatched);
 
-      if ((matched_before_parse && !match) || isOneLiner) {
+      if ((matched_before_parse && !match) || (isOneLiner && match)) {
         // We were processing a matching event and now crossed the "endon"
-        // Or just dealing with a oneliner.
+        // Or just dealing with a matching oneliner.
         // So we're done processing
         eventHandled = true;
         backgroundtasks();
