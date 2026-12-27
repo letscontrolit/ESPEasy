@@ -545,8 +545,8 @@ This was introduced for the Serial Server plugin (P020) which sends events like 
 Changed/Added: 2022/04/20:
 
 * Removed the limit of upto 4 event values and using wildcard one may even use string eventvalues.
-* ``%eventvalue0%`` - will be substituded with all event values.
-* ``%eventvalueX%`` - will be substituded by ``0`` if there is no X-th event value.
+* ``%eventvalue0%`` - will be substituted with all event values.
+* ``%eventvalueX%`` - will be substituted by ``0`` if there is no X-th event value.
 * ``%eventvalueX|Y%`` X = event value nr > 0, Y = default value when eventvalue does not exist. N.B. default value can be a string, thus ``%eventvalue3|[int#3]%`` should be possible as long as the default value not contains neither ``|`` nor ``%``.
 * Empty event values are now also possible. e.g. this event call with 6 event values: ``event,MyEvent=1,,3,4,,6``
 * Event values can now also be strings, just make sure to use the wildcard when matching the event name in the rules.
@@ -799,7 +799,7 @@ This allows to simply switch a number of variable offsets in rules by only chang
 String variables
 ----------------
 
-Added: 2025-05-25: Support for String variables. (ESP32 builds only, because of memory restictions on ESP8266 platform)
+Added: 2025-05-25: Support for String variables. (ESP32 builds only, because of memory restrictions on ESP8266 platform)
 
 To store string/text data in internal variables, a new command ``LetStr,<varname>,<value>`` has been introduced. These variables are stored independent from the numeric values that are stored with the ``Let`` command.
 
@@ -1901,7 +1901,7 @@ the code more readable:
 Sometimes there is limited space to use a reference, like in some plugins 
 or when the maximum size of a rule file has been reached.
 
-In such cases it is adviced to use short names for tasks and values.
+In such cases it is advised to use short names for tasks and values.
 For example: ``[bme#T]`` instead of ``[bme280#temperature]`` 
 
 Some working examples

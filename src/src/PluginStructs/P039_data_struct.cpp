@@ -50,7 +50,7 @@ bool P039_data_struct::begin(struct EventStruct*event) {
   if (P039_MAX_TYPE == P039_MAX31865) {
     // two step initialization buffer
     uint8_t initSendBufferHFTH[3] = { (MAX31865_WRITE_ADDR_BASE + MAX31865_HFT_MSB), 0xFF, 0xFF };
-    uint8_t initSendBufferLFTH[3] = { (MAX31865_WRITE_ADDR_BASE + MAX31865_HFT_MSB), 0xFF, 0xFF };
+    uint8_t initSendBufferLFTH[3] = { (MAX31865_WRITE_ADDR_BASE + MAX31865_LFT_MSB), 0x00, 0x00 };
 
     // write intially 0x00 to CONFIG register
     write8BitRegister(CS_pin_no, (MAX31865_WRITE_ADDR_BASE + MAX31865_CONFIG), 0x00u);

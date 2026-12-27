@@ -12,12 +12,18 @@ bool clientIPinSubnetDefaultNetwork();
 
 bool clientIPallowed();
 
+
 void clearAccessBlock();
 
 // ********************************************************************************
 // Add a IP Access Control select dropdown list
 // ********************************************************************************
 void addIPaccessControlSelect(const String& name, int choice);
+
+// ********************************************************************************
+// Login state check
+// ********************************************************************************
+bool isLoggedIn(bool mustProvideLogin = true);
 
 
 #endif

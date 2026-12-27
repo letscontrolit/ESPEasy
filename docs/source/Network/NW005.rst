@@ -47,14 +47,14 @@ Configuration
 -------------
 
 PPP modems need to communicate via a serial port.
-It is strongly adviced to use flow control where possible and use hardware serial (not software serial).
+It is strongly advised to use flow control where possible and use hardware serial (not software serial).
 
 Most SIMCOM modules use 115200 as default baudrate, unless it is configured otherwise.
 
 Make sure to have at least the reset pin of the PPP modem connected, or at the very least have the option to power cycle the modem. But this should be used only as last resort as the modem may take minutes to find a network after a power cycle.
 
 LTE modules can draw a significant high current while connecting to the provider network.
-This can be upto 2 Ampere.  So make sure either the module has ample capacitors (e.g. 330 uF ... 470 uF) and preferrably also a soft-start circuit when enable power to the PPP modem.
+This can be upto 2 Ampere.  So make sure either the module has ample capacitors (e.g. 330 uF ... 470 uF) and preferably also a soft-start circuit when enable power to the PPP modem.
 
 .. note:: Never run these PPP modem modules without an antenna connected!
 

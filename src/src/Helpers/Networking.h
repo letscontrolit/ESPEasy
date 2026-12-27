@@ -197,6 +197,7 @@ bool hostReachable(const String& hostname);
 // Create a random port for the UDP connection.
 // Return true when successful.
 bool beginWiFiUDP_randomPort(WiFiUDP& udp);
+bool beginWiFiUDP_randomPort(WiFiUDP& udp, const IPAddress& remoteIP);
 
 void sendGratuitousARP();
 

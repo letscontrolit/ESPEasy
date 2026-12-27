@@ -55,6 +55,7 @@ static void handle_networks_CopySubmittedSettings_NWPluginCall(ESPEasy::net::net
 
   if (validNetworkDriverIndex(NetworkDriverIndex)) {
     struct EventStruct TempEvent;
+    TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
     TempEvent.NetworkIndex = networkindex;
 
     // Call network plugin to save CustomNetworkSettings
@@ -158,6 +159,7 @@ static void handle_networks_ShowAllNetworksTable()
           KeyValueWriter_WebForm webFormWriter;
           webFormWriter.setSummaryValueOnly();
           struct EventStruct TempEvent;
+          TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
           TempEvent.kvWriter = &webFormWriter;
 
           TempEvent.NetworkIndex = x;
@@ -297,6 +299,7 @@ static void handle_networks_NetworkSettingsPage(ESPEasy::net::networkIndex_t net
 
     // Load network specific settings
     struct EventStruct TempEvent;
+    TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
     TempEvent.NetworkIndex = networkindex;
 
 # ifdef ESP32

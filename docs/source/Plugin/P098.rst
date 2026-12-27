@@ -69,7 +69,7 @@ Available options:
 Feedback
 ^^^^^^^^
 
-* **GPIO <- Encoder(optional)**: If the motor is equiped with a rotary encoder, the encoder signal can be connected to this GPIO pin. This is optional.
+* **GPIO <- Encoder(optional)**: If the motor is equipped with a rotary encoder, the encoder signal can be connected to this GPIO pin. This is optional.
 
 * **Encoder Pull-Up**: When checked will activate the internal pull-up resistor for the Encoder GPIO. Depending on the encoder electronics a stronger (lower value like 4k7 or 10k) pull-up may be required, that should then be installed separately. This option can then be unchecked.
 

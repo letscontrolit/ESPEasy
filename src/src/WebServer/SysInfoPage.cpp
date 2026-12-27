@@ -499,11 +499,7 @@ void handle_sysinfo_NetworkServices() {
   addEnabled(statusNTPInitialized);
 
   #   if FEATURE_MQTT
-
-  if (validControllerIndex(firstEnabledMQTT_ControllerIndex())) {
-    addRowLabel(F("MQTT Client Connected"));
-    addEnabled(MQTTclient_connected);
-  }
+  addRowLabelValue(LabelType::MQTT_CLIENT_CONNECTED, true);
   #   endif // if FEATURE_MQTT
 }
 

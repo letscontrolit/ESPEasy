@@ -42,6 +42,7 @@ void handle_notifications() {
   if (!startStream_send_stdTemplate(MENU_INDEX_NOTIFICATIONS)) { return; }
 
   struct EventStruct TempEvent;
+  TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
 
   // char tmpString[64];
 

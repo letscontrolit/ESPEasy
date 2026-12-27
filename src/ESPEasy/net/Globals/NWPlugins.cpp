@@ -85,7 +85,19 @@ bool NWPluginCall(NWPlugin::Function Function, EventStruct *event, String& str)
 
         if (Settings.getNWPluginID_for_network(x) && checkedEnabled) {
           if (Function == NWPlugin::Function::NWPLUGIN_INIT_ALL) {
+#ifdef ESP8266
+            const bool deferWiFiAPFallback =
+              (x == NETWORK_INDEX_WIFI_AP) &&
+              Settings.getNetworkInterface_isFallback(x) &&
+              Settings.getNetworkEnabled(NETWORK_INDEX_WIFI_STA);
+
+            if (!deferWiFiAPFallback) {
+              Scheduler.setNetworkInitTimer(Settings.getNetworkInterfaceStartupDelay(x), x);
+            }
+#endif // ifdef ESP8266
+#ifdef ESP32
             Scheduler.setNetworkInitTimer(Settings.getNetworkInterfaceStartupDelay(x), x);
+#endif // ifdef ESP32
           }
 
           if ((Function == NWPlugin::Function::NWPLUGIN_WEBSERVER_SHOULD_RUN) &&
@@ -435,7 +447,7 @@ bool NWPluginCall(NWPlugin::Function Function, EventStruct *event, String& str)
 
                 case NWPlugin::Function::NWPLUGIN_WEBFORM_SHOW_HW_ADDRESS:
 
-                  if (event->kvWriter) {
+                  if (event->kvWriter && EventValueSource::allowedRestricted(event)) {
                     if (event->kvWriter->summaryValueOnly()) {
                       event->kvWriter->write({
                           EMPTY_STRING,
@@ -455,7 +467,7 @@ bool NWPluginCall(NWPlugin::Function Function, EventStruct *event, String& str)
 
                 case NWPlugin::Function::NWPLUGIN_WEBFORM_SHOW_IP:
                 {
-                  if (event->kvWriter) {
+                  if (event->kvWriter && EventValueSource::allowedRestricted(event)) {
                     PrintToString prstr;
                     success = NWPlugin::print_IP_address(
                       static_cast<NWPlugin::IP_type>(event->Par1),

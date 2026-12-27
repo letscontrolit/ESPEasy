@@ -78,7 +78,7 @@ void ArduinoOTAInit()
     ArduinoOTA.setPort(ARDUINO_OTA_PORT);
     ArduinoOTA.setHostname(Settings.getHostname().c_str());
 
-    if (SecuritySettings.Password[0] != 0) {
+    if (SecuritySettings.hasAdminPassword()) {
       ArduinoOTA.setPassword(SecuritySettings.Password);
     }
 

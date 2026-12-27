@@ -1,7 +1,5 @@
 #include "../Commands/Rules.h"
 
-#include "../Commands/Common.h"
-
 #include "../DataTypes/EventValueSource.h"
 
 #include "../ESPEasyCore/ESPEasyRules.h"
@@ -25,10 +23,9 @@ const __FlashStringHelper * Command_Rules_Execute(struct EventStruct *event, con
   return return_command_success_flashstr();
 }
 
-String Command_Rules_UseRules(struct EventStruct *event, const char *Line)
+String Command_Rules_UseRules(command_case_data& data)
 {
-  return Command_GetORSetBool(event, F("Rules:"),
-                              Line,
+  return Command_GetORSetBool(data, F("Rules:"),
                               (bool *)&Settings.UseRules,
                               1);
 }
