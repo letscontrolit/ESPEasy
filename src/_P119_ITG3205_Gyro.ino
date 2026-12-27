@@ -13,6 +13,7 @@
  */
 
 /** Changelog:
+ * 2026-12-27 tonhuisman: Fix division by zero with averaging buffer size 1, and too high average for other sizes
  * 2025-06-14 tonhuisman: Add support for Custom Value Type per task value
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery (not supported yet for Gyro)
  * 2021-11-22 tonhuisman: Moved from DEVELOPMENT to TESTING 'status'
