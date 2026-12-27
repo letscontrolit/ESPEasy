@@ -220,6 +220,9 @@ static bool save_SPI(String& error) {
   }
   return SPI_updated;
 #  else // for ESP8266 we keep the old UI
+
+  // An unchecked checkbox isn't sent, so only save when the form was submitted
+  if (!isFormItem(F("edit"))) { return false; }
   const auto old_initSPI = Settings.InitSPI;
   Settings.InitSPI = isFormItemChecked(F("initspi")); // SPI Init
   return old_initSPI != Settings.InitSPI;
@@ -457,6 +460,7 @@ static void interfaces_show_SPI() {
 #  else // for ESP8266 we keep the existing UI
   addFormSubHeader(F("SPI Bus 0"));
   addFormCheckBox(F("Init SPI"), F("initspi"), Settings.InitSPI > static_cast<int>(SPI_Options_e::None));
+  addHtml(F("<input type='hidden' name='edit' value='1'>"));
   addFormNote(F("CLK=GPIO-14 (D5), MISO=GPIO-12 (D6), MOSI=GPIO-13 (D7)"));
   addFormNote(F("Chip Select (CS) config must be done in the plugin"));
 #  endif // ifdef ESP32
