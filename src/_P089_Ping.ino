@@ -155,7 +155,7 @@ boolean Plugin_089(uint8_t function, struct EventStruct *event, String& string)
 
       // Reset "Fails" if settings updated
       UserVar.setFloat(event->TaskIndex, 0, 0);
-      strncpy(hostname, webArg(F("host")).c_str(), sizeof(hostname));
+      safe_strncpy(hostname, webArg(F("host")), sizeof(hostname));
       SaveCustomTaskSettings(event->TaskIndex, (uint8_t *)&hostname, PLUGIN_089_HOSTNAME_SIZE);
       success = true;
       break;

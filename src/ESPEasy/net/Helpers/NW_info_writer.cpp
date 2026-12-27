@@ -24,6 +24,7 @@ bool write_NetworkAdapterFlags(ESPEasy::net::networkIndex_t networkindex, KeyVal
 {
   if (writer == nullptr) { return false; }
   struct EventStruct TempEvent;
+  TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
   TempEvent.kvWriter = writer;
 
   TempEvent.NetworkIndex = networkindex;
@@ -78,6 +79,7 @@ bool write_NetworkAdapterPort(ESPEasy::net::networkIndex_t networkindex,
 {
   if (writer == nullptr) { return false; }
   struct EventStruct TempEvent;
+  TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
   TempEvent.kvWriter = writer;
 
   TempEvent.NetworkIndex = networkindex;
@@ -92,7 +94,7 @@ bool write_IP_config(ESPEasy::net::networkIndex_t networkindex, KeyValueWriter*w
 {
   if (writer == nullptr) { return false; }
   struct EventStruct TempEvent;
-
+  TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
   TempEvent.NetworkIndex = networkindex;
   String str;
 
@@ -155,6 +157,7 @@ bool write_IP_config(ESPEasy::net::networkIndex_t networkindex, KeyValueWriter*w
   }
 
   struct EventStruct TempEvent;
+  TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
   TempEvent.kvWriter = writer;
 
   TempEvent.NetworkIndex = networkindex;
@@ -170,6 +173,7 @@ bool write_NetworkConnectionInfo(ESPEasy::net::networkIndex_t networkindex, KeyV
 {
   if (!writer) { return false; }
   struct EventStruct TempEvent;
+  TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
   TempEvent.NetworkIndex = networkindex;
   TempEvent.kvWriter     = writer;
 

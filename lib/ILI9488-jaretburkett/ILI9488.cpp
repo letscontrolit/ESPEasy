@@ -425,7 +425,8 @@ void ILI9488::drawImage(const uint8_t *img, uint16_t x, uint16_t y, uint16_t w, 
   digitalWrite(_dc, HIGH);
   digitalWrite(_cs, LOW);
   #endif // if defined(USE_FAST_PINIO) && !defined(_VARIANT_ARDUINO_STM32_)
-  uint8_t  linebuff[w * 3 + 1];
+  const uint16_t linebuff_size = w * 3;
+  uint8_t  linebuff[linebuff_size + 1]{};
 
   uint32_t count = 0;
 
@@ -446,10 +447,10 @@ void ILI9488::drawImage(const uint8_t *img, uint16_t x, uint16_t y, uint16_t w, 
       pixcount++;
     } // for row
     #if defined(__STM32F1__)
-    SPI.dmaSend(linebuff, w * 3);
+    SPI.dmaSend(linebuff, linebuff_size);
     #else // if defined(__STM32F1__)
 
-    for (uint16_t b = 0; b < w * 3; b++) {
+    for (uint16_t b = 0; b < linebuff_size; b++) {
       spiwrite(linebuff[b]);
     }
     #endif // if defined(__STM32F1__)

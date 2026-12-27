@@ -138,7 +138,7 @@ void handle_pluginlist() {
     #  endif // if FEATURE_MQTT_TLS || FEATURE_HTTP_TLS || FEATURE_EMAIL_TLS
     html_table_header(F(""));
 
-    for (uint8_t x = 0; x <= notificationCount; x++)
+    for (int x = 0; x <= notificationCount && x < NR_ELEMENTS(Notification); x++)
     {
       html_TR_TD();
       const npluginID_t plugin(Notification[x].Number);

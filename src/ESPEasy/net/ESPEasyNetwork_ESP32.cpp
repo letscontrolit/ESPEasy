@@ -127,6 +127,7 @@ ESPEasy::net::networkIndex_t getNetworkIndex_defaultNetwork()
   for (ESPEasy::net::networkIndex_t x = 0; x < NETWORK_MAX; ++x) {
     if (Settings.getNetworkEnabled(x)) {
       struct EventStruct TempEvent;
+      TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
       TempEvent.NetworkIndex = x;
       String str;
 

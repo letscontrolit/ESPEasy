@@ -2,6 +2,7 @@
 
 #ifdef WEBSERVER_DOWNLOAD
 
+# include "../WebServer/AccessControl.h"
 # include "../WebServer/ESPEasy_WebServer.h"
 # include "../DataTypes/SettingsType.h"
 # include "../Globals/ESPEasy_time.h"

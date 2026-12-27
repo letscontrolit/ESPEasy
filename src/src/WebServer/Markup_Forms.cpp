@@ -385,11 +385,15 @@ void addFormTextBox(const String& label, const String& id, const String& value)
 {
   addRowLabel_tr_id(label, id);
 
+  // Value must be encoded, or else any quote in the value will end the attribute
+  String encoded(value);
+
+  htmlEscape(encoded);
   addHtml(strformat(
             F("<input class='wide' type='text' name='%s' id='%s' value='%s'>"),
             id.c_str(),
             id.c_str(),
-            value.c_str()
+            encoded.c_str()
             ));
 }
 

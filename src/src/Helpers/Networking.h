@@ -106,8 +106,6 @@ void sendSysInfoUDP(uint8_t repeats);
 #endif //FEATURE_ESPEASY_P2P
 
 
-#if defined(ESP8266)
-
 # if FEATURE_SSDP
 
 /********************************************************************************************\
@@ -154,7 +152,6 @@ bool SSDP_begin();
 void SSDP_update();
 
 # endif // if FEATURE_SSDP
-#endif // if defined(ESP8266)
 
 
 // ********************************************************************************
@@ -200,6 +197,7 @@ bool hostReachable(const String& hostname);
 // Create a random port for the UDP connection.
 // Return true when successful.
 bool beginWiFiUDP_randomPort(WiFiUDP& udp);
+bool beginWiFiUDP_randomPort(WiFiUDP& udp, const IPAddress& remoteIP);
 
 void sendGratuitousARP();
 

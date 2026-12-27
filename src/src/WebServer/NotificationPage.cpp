@@ -42,6 +42,7 @@ void handle_notifications() {
   if (!startStream_send_stdTemplate(MENU_INDEX_NOTIFICATIONS)) { return; }
 
   struct EventStruct TempEvent;
+  TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
 
   // char tmpString[64];
 
@@ -203,7 +204,7 @@ void handle_notifications() {
     addSelector_Head_reloadOnChange(F("notification"));
     addSelector_Item(F("- None -"), 0, false);
 
-    for (uint8_t x = 0; x <= notificationCount; x++)
+    for (int x = 0; x <= notificationCount && x < NR_ELEMENTS(Notification); x++)
     {
       String NotificationName;
       NPlugin_ptr[x](NPlugin::Function::NPLUGIN_GET_DEVICENAME, 0, NotificationName);

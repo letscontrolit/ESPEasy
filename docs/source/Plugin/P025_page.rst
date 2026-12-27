@@ -214,7 +214,7 @@ It is possible to set upto 4 output values, each with its own input multiplexer 
 
 
 When multiple output values are configured, the samples will be taken in a single burst.
-This also means the sample rate should be set to a relatively high value (preferrably > 128 SPS) as it would otherwise block execution of other code in ESPEasy.
+This also means the sample rate should be set to a relatively high value (preferably > 128 SPS) as it would otherwise block execution of other code in ESPEasy.
 
 In order to keep the interface clean and simple, all output values configured in the same task will use the same gain and sample rate and will all be using the same calibration (if set) and output to the same unit of measure (raw sample value or Volt).
 

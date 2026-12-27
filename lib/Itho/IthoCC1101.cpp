@@ -620,15 +620,21 @@ void IthoCC1101::createMessageCommand(IthoPacket *itho, CC1101Packet *packet)
   packet->length  = messageEncode(itho, packet);
   packet->length += 1;
 
-  // set end byte
-  packet->data[packet->length] = 172;
-  packet->length              += 1;
+  constexpr size_t packetDataSize = sizeof(packet->data);
 
-  // set end 'noise'
-  for (uint8_t i = packet->length; i < packet->length + 7; i++) {
-    packet->data[i] = 170;
+  // set end byte
+  if (packet->length < packetDataSize) {
+    packet->data[packet->length] = 172;
+    packet->length              += 1;
+
+    // set end 'noise'
+    for (uint8_t i = packet->length; i < packetDataSize &&  i < packet->length + 7; i++) {
+      packet->data[i] = 170;
+    }
+    packet->length += 7;
+  } else {
+    packet->length = 0;
   }
-  packet->length += 7;
 }
 
 void IthoCC1101::createMessageJoin(IthoPacket *itho, CC1101Packet *packet)
@@ -677,14 +683,19 @@ void IthoCC1101::createMessageJoin(IthoPacket *itho, CC1101Packet *packet)
   packet->length += 1;
 
   // set end byte
-  packet->data[packet->length] = 202;
-  packet->length              += 1;
+  constexpr size_t packetDataSize = sizeof(packet->data);
+  if (packet->length < packetDataSize) {
+    packet->data[packet->length] = 202;
+    packet->length              += 1;
 
-  // set end 'noise'
-  for (uint8_t i = packet->length; i < packet->length + 7; i++) {
-    packet->data[i] = 170;
+    // set end 'noise'
+    for (uint8_t i = packet->length; i < packetDataSize && i < packet->length + 7; i++) {
+      packet->data[i] = 170;
+    }
+    packet->length += 7;
+  } else {
+    packet->length = 0;
   }
-  packet->length += 7;
 }
 
 void IthoCC1101::createMessageLeave(IthoPacket *itho, CC1101Packet *packet)
@@ -724,14 +735,19 @@ void IthoCC1101::createMessageLeave(IthoPacket *itho, CC1101Packet *packet)
   packet->length += 1;
 
   // set end byte
-  packet->data[packet->length] = 202;
-  packet->length              += 1;
+  constexpr size_t packetDataSize = sizeof(packet->data);
+  if (packet->length < packetDataSize) {
+    packet->data[packet->length] = 202;
+    packet->length              += 1;
 
-  // set end 'noise'
-  for (uint8_t i = packet->length; i < packet->length + 7; i++) {
-    packet->data[i] = 170;
+    // set end 'noise'
+    for (uint8_t i = packet->length; i < packetDataSize && i < packet->length + 7; i++) {
+      packet->data[i] = 170;
+    }
+    packet->length += 7;
+  } else {
+    packet->length = 0;
   }
-  packet->length += 7;
 }
 
 const uint8_t * IthoCC1101::getMessageCommandBytes(IthoCommand command)

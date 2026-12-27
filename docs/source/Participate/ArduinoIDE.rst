@@ -22,7 +22,7 @@ However, if you try to build several projects or versions of projects, then you 
 
 See: `how to create portable version of Arduino IDE <https://www.arduino.cc/en/Guide/PortableIDE>`_
 
-For building ESPEasy it is adviced to use a "portable installation" of Arduino IDE.
+For building ESPEasy it is advised to use a "portable installation" of Arduino IDE.
 
 
 Arduino IDE Prerequisites

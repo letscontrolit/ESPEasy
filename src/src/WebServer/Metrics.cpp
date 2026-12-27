@@ -154,7 +154,7 @@ void handle_metrics() {
     if (nwplugin_set)
     {
       struct EventStruct TempEvent;
-
+      TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
       TempEvent.NetworkIndex = x;
 
       const bool res = ESPEasy::net::NWPluginCall(NWPlugin::Function::NWPLUGIN_GET_TRAFFIC_COUNT, &TempEvent);

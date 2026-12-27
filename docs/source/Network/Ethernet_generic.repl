@@ -7,7 +7,7 @@ Currently this is only present for ESP32 builds and no plans currently exist to 
 Ethernet PHY type
 ^^^^^^^^^^^^^^^^^
 
-ESP boards can be equiped with Ethernet.
+ESP boards can be equipped with Ethernet.
 This is more stable and reliable compared to WiFi and allows for better responsiveness.
 
 Actual transfer speed (at least when using RMII) is also higher than can be achieved via WiFi, but this is less of a concern for typical use cases where ESPEasy is used.
