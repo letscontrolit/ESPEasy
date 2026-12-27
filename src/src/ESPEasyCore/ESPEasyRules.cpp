@@ -1574,7 +1574,7 @@ void parse_string_commands(String& line) {
                   // if (loglevelActiveFor(LOG_LEVEL_INFO)) { // for development debugging
                   //   addLog(LOG_LEVEL_INFO, strformat(F("parse json for %s"), arg1.c_str()));
                   // }
-                  replacement = getJsonValue(root, arg1_, arg2valid && 1 == endpos);
+                  replacement = getValueFromJson(root, arg1_, arg2valid && 1 == endpos);
                 }
               }
               break;

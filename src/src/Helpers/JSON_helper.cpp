@@ -12,7 +12,7 @@
 #if FEATURE_JSON_PARSE
 # include "../Helpers/StringConverter.h"
 
-static String getJsonValue(JsonVariant value, bool asJson) {
+static String getValueFromJson(JsonVariant value, bool asJson) {
   # if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
   const int nr_decimals = ESPEASY_DOUBLE_NR_DECIMALS;
   # else // ifdef FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
@@ -26,7 +26,8 @@ static String getJsonValue(JsonVariant value, bool asJson) {
   } else if (value.is<float>()) {
     result += doubleToString(value.as<double>(), nr_decimals, true);
   } else if (value.is<const char *>()) {
-    result += to_json_value(value.as<const char *>(), asJson);
+    const String str(value.as<const char *>());
+    result += asJson ? to_json_value(str, true) : str;
   } else if (value.is<bool>()) {
     if (asJson) {
       result += value.as<bool>() ? F("true") : F("false");
@@ -46,7 +47,7 @@ static String getJsonValue(JsonVariant value, bool asJson) {
       if (currentIndex > 0) {
         result += ',';
       }
-      result += getJsonValue(element, asJson);
+      result += getValueFromJson(element, asJson);
       ++currentIndex;
     }
 
@@ -66,9 +67,10 @@ static String getJsonValue(JsonVariant value, bool asJson) {
         result += ',';
       }
 
-      result += to_json_value(it->key().c_str(), asJson);
-      result += ':';
-      result += getJsonValue(it->value(), asJson);
+      const String key(it->key().c_str());
+      result += asJson ? to_json_value(key, true) : key;
+      result += asJson ? ':' : ',';
+      result += getValueFromJson(it->value(), asJson);
 
       ++currentIndex;
       ++it;
@@ -77,15 +79,15 @@ static String getJsonValue(JsonVariant value, bool asJson) {
       result += '}';
     }
   } else {
-    result += to_json_value(F("null"), asJson);
+    result += F("null");
   }
 
   return result;
 }
 
-String getJsonValue(DynamicJsonDocument *root,
-                    String               key,
-                    bool                 asJson) {
+String getValueFromJson(DynamicJsonDocument *root,
+                        String               key,
+                        bool                 asJson) {
   // Process the key and navigate the JSON
   JsonVariant value = *root;
   size_t start      = 0;
@@ -145,10 +147,10 @@ String getJsonValue(DynamicJsonDocument *root,
   }
 
   // Append the value to the CSV string if it exists
-  if (!value.isNull()) {
-    result += getJsonValue(value, asJson);
-  } else {
+  if (value.isNull()) {
     result += F("null");
+  } else {
+    result += getValueFromJson(value, asJson);
   }
 
   return result;

@@ -555,7 +555,7 @@ boolean Plugin_037(uint8_t function, struct EventStruct *event, String& string)
                   #  endif // if FEATURE_STRING_VARIABLES
 
                   #  if FEATURE_JSON_PARSE
-                  Payload = getJsonValue(P037_data->root, key, false);
+                  Payload = getValueFromJson(P037_data->root, key, false);
                   #  else
 
                   if (key.indexOf('.') > -1) {
