@@ -161,10 +161,6 @@ bool isStaticFile_StripPrefix(String& path) {
 // and therefore should be read from browser cache
 // ********************************************************************************
 bool reply_304_not_modified(const String& path) {
-  if (path.endsWith(F("favicon.ico"))) {
-    // No need in serving 304 for the favicon
-    return true;
-  }
   const String ifNoneMatch = stripQuotes(web_server.header(F("If-None-Match")));
   uint32_t etag_num = 0;
   bool res          = false;

@@ -233,7 +233,9 @@ String serializeDomoticzJson(struct EventStruct *event)
       const bool value_zero = essentiallyZero(UserVar[event->BaseVarIndex]);
       if (sensorType == Sensor_VType::SENSOR_TYPE_DIMMER && !value_zero)
       {
-        writer.write({ F("Set%20Level"), UserVar[event->BaseVarIndex], 2 });
+        // See: https://wiki.domoticz.com/MQTT#Sending_a_Switch_Command
+        writer.write({ F("switchcmd"), F("Set Level") });
+        writer.write({ F("level"), static_cast<int>(UserVar[event->BaseVarIndex]) });
       } else {
         writer.write({ F("switchcmd"), value_zero ? F("Off") : F("On") });
       }
