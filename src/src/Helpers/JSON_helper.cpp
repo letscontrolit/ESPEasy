@@ -20,7 +20,7 @@ static String getValueFromJson(JsonVariant value, bool asJson) {
   if (value.is<int>()) {
     result += String(value.as<int>());
   } else if (value.is<float>()) {
-    const double dValue = value.as<double>();
+    const ESPEASY_RULES_FLOAT_TYPE dValue = value.as<ESPEASY_RULES_FLOAT_TYPE>();
     # if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
     const int nr_decimals = maxNrDecimals_fpType(dValue); // Larger values have less accurate decimals
     # else // if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
