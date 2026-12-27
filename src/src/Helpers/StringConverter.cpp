@@ -1349,14 +1349,8 @@ std::vector<uint8_t>parseHexTextData(const String& argument, int index) {
         j += 2;
 
         // Skip characters we need to ignore
-        if ((j + 1 < arg.length()) && (skipChars.indexOf(arg[j + 1]) != -1)) {
-          int c = -1;
-
-          do
-          {
-            ++j;
-            c = (j < arg.length()) ? skipChars.indexOf(arg[j]) : -1;
-          } while (c > -1);
+        while ((j < arg.length()) && (skipChars.indexOf(arg[j]) != -1)) {
+          ++j;
         }
       }
     } else {
