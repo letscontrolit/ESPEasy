@@ -72,7 +72,7 @@ static void readAndProcessJsonKeys(DynamicJsonDocument *root, int numJson) {
     }
 
     #  if FEATURE_JSON_PARSE
-    const String val = getJsonValue(root, key, false); // Return arrays and objects as csv, _not_ JSON formatted
+    const String val = getValueFromJson(root, key, false); // Return arrays and objects as csv, _not_ JSON formatted
 
     if (!val.isEmpty()) {
       successfullyProcessedCount++;
