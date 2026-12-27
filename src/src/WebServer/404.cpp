@@ -59,7 +59,7 @@ void handleNotFound() {
 
 #ifndef BUILD_NO_DEBUG
 
-  for (uint8_t i = 0; i < web_server.args(); i++) {
+  for (int i = 0; i < web_server.args(); i++) {
     addHtml('\n');
     addHtml(F(" NAME:"));
     addHtml(web_server.argName(i));

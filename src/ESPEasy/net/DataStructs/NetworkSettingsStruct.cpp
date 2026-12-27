@@ -30,7 +30,7 @@ void NetworkSettingsStruct::validate() {
 UP_NetworkSettingsStruct MakeNetworkSettings()
 {
   void *calloc_ptr = special_calloc(1, sizeof(NetworkSettingsStruct));
-  UP_NetworkSettingsStruct T(new (calloc_ptr)  NetworkSettingsStruct());
+  UP_NetworkSettingsStruct T(calloc_ptr ? new (calloc_ptr)  NetworkSettingsStruct() : nullptr);
   return T;
 }
 

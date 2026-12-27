@@ -451,6 +451,8 @@ bool C023_init(struct EventStruct *event) {
 bool do_process_c023_delay_queue(cpluginID_t cpluginID, const Queue_element_base& element_base, ControllerSettingsStruct& ControllerSettings) {
   const C023_queue_element& element = static_cast<const C023_queue_element&>(element_base);
 // *INDENT-ON*
+if (C023_data == nullptr) { return false; }
+
 uint8_t pl           = (element.packed.length() / 2);
 float   airtime_ms   = C023_data->getLoRaAirTime(pl);
 bool    mustSetDelay = false;

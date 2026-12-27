@@ -58,7 +58,7 @@ struct __attribute__((__packed__)) C013_SensorDataStruct
 #include "../Helpers/Memory.h"
 
 #if defined(USE_SECOND_HEAP) || defined(ESP32)
-#define MakeC013_SensorData(T) void * calloc_ptr = special_calloc(1,sizeof(C013_SensorDataStruct)); UP_C013_SensorDataStruct T(new (calloc_ptr)  C013_SensorDataStruct());
+#define MakeC013_SensorData(T) void * calloc_ptr = special_calloc(1,sizeof(C013_SensorDataStruct)); UP_C013_SensorDataStruct T(calloc_ptr ? new (calloc_ptr)  C013_SensorDataStruct() : nullptr);
 #else
 #define MakeC013_SensorData(T)  UP_C013_SensorDataStruct T(new (std::nothrow)  C013_SensorDataStruct());
 #endif

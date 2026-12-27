@@ -291,6 +291,21 @@ static ExpectedArgType getExpectedArgType(const char& c)
   return ExpectedArgType::TypeUnknown;
 }
 
+// Limit the width and nr of decimals, as the format can also be set by the user.
+# define STRFORMAT_MAX_WIDTH     255
+# define STRFORMAT_MAX_DECIMALS  32
+
+// Positive minLength: right-justify, prefix with prefixChar
+// Negative minLength: left-justify, append spaces
+static void applyMinimumLength(String& str, int minLength, char prefixChar)
+{
+  if (minLength < 0) {
+    padToMinimumLength(str, -minLength, ' ');
+  } else {
+    prefixToMinimumLength(str, minLength, prefixChar);
+  }
+}
+
 static ExpectedArgType parseArgType(const String& format_str, unsigned int& pos, char& prefixChar, int& minLength, int& nrDecimals)
 {
   const auto format_str_length = format_str.length();
@@ -333,8 +348,8 @@ static ExpectedArgType parseArgType(const String& format_str, unsigned int& pos,
         break;
       case ExpectedArgType::Numerical:
 
-        if (dotSeen) { nrDecimals = nrDecimals * 10 + (c - '0'); }
-        else { minLength = minLength * 10 + (c - '0'); }
+        if (dotSeen) { nrDecimals = std::min(nrDecimals * 10 + (c - '0'), STRFORMAT_MAX_DECIMALS); }
+        else { minLength = std::min(minLength * 10 + (c - '0'), STRFORMAT_MAX_WIDTH); }
         break;
 
       default:
@@ -352,12 +367,8 @@ static ExpectedArgType parseArgType(const String& format_str, unsigned int& pos,
   }
 
   if (done) {
-    if (minusSeen) {
-      if (dotSeen) {
-        if (nrDecimals > 0) { nrDecimals *= -1; }
-      } else {
-        if (minLength > 0) { minLength *= -1; }
-      }
+    if (minusSeen && !dotSeen) { // A minus sign after the dot has no meaning
+      if (minLength > 0) { minLength *= -1; }
     }
 
     return argType;
@@ -401,14 +412,14 @@ String strformat(const String& format, ...)
       case ExpectedArgType::TypeCharStr:
       {
         String val_str(va_arg(args, const char *));
-        prefixToMinimumLength(val_str, minLength, prefixChar);
+        applyMinimumLength(val_str, minLength, prefixChar);
         res += val_str;
         continue;
       }
       case ExpectedArgType::TypeInt:
       {
         String val_str(va_arg(args, int));
-        prefixToMinimumLength(val_str, minLength, prefixChar);
+        applyMinimumLength(val_str, minLength, prefixChar);
         res += val_str;
         continue;
       }
@@ -423,7 +434,7 @@ String strformat(const String& format, ...)
           HEX;
 
         String val_str(va_arg(args, unsigned int), base);
-        prefixToMinimumLength(val_str, minLength, prefixChar);
+        applyMinimumLength(val_str, minLength, prefixChar);
 
         if (argType == ExpectedArgType::TypeHex_upper) { val_str.toUpperCase(); }
         res += val_str;
@@ -433,8 +444,8 @@ String strformat(const String& format, ...)
       {
         String val_str(doubleToString(va_arg(args, double), nrDecimals));
 
-        if (nrDecimals > 0) { minLength += (nrDecimals + 1); }
-        prefixToMinimumLength(val_str, minLength, prefixChar);
+        if (nrDecimals > 0) { minLength += (minLength < 0) ? -(nrDecimals + 1) : (nrDecimals + 1); }
+        applyMinimumLength(val_str, minLength, prefixChar);
         res += val_str;
         continue;
       }
@@ -486,14 +497,14 @@ String strformat(const __FlashStringHelper *format, ...)
       case ExpectedArgType::TypeCharStr:
       {
         String val_str(va_arg(args, const char *));
-        prefixToMinimumLength(val_str, minLength, prefixChar);
+        applyMinimumLength(val_str, minLength, prefixChar);
         res += val_str;
         continue;
       }
       case ExpectedArgType::TypeInt:
       {
         String val_str(va_arg(args, int));
-        prefixToMinimumLength(val_str, minLength, prefixChar);
+        applyMinimumLength(val_str, minLength, prefixChar);
         res += val_str;
         continue;
       }
@@ -508,7 +519,7 @@ String strformat(const __FlashStringHelper *format, ...)
           HEX;
 
         String val_str(va_arg(args, unsigned int), base);
-        prefixToMinimumLength(val_str, minLength, prefixChar);
+        applyMinimumLength(val_str, minLength, prefixChar);
 
         if (argType == ExpectedArgType::TypeHex_upper) { val_str.toUpperCase(); }
         res += val_str;
@@ -518,8 +529,8 @@ String strformat(const __FlashStringHelper *format, ...)
       {
         String val_str(doubleToString(va_arg(args, double), nrDecimals));
 
-        if (nrDecimals > 0) { minLength += (nrDecimals + 1); }
-        prefixToMinimumLength(val_str, minLength, prefixChar);
+        if (nrDecimals > 0) { minLength += (minLength < 0) ? -(nrDecimals + 1) : (nrDecimals + 1); }
+        applyMinimumLength(val_str, minLength, prefixChar);
         res += val_str;
         continue;
       }
@@ -664,7 +675,8 @@ void replaceUnicodeByChar(String& line, char replChar) {
 void padToMinimumLength(String& line, uint32_t minimumLength, char padChar)
 {
   if ((minimumLength == 0) || (line.length() >= minimumLength)) {                                                             return; }
-  line.reserve(minimumLength);
+
+  if (!line.reserve(minimumLength)) { return; } // Not enough memory, would never reach the minimum length
 
   while (line.length() < minimumLength) { line += padChar;
   }
@@ -1909,6 +1921,41 @@ static bool getConvertArgumentStr(const __FlashStringHelper *marker, const Strin
 # define _MAX_STRFORMAT_ARGUMENTS 2 // Max. 2 numeric arguments for now to avoid strformat() from crashing when reading the 3rd argument
                                     // that's not there
 
+// strformat() is called with 2 floating point values, so check the format only uses those.
+// Any other format specifier would interpret the floating point value as something else, for example as a pointer to a string.
+static bool isValidFloatFormat(const String& format) {
+  const size_t length = format.length();
+  int argCount{};
+
+  for (size_t pos = 0; pos < length; ++pos) {
+    if (format[pos] != '%') { continue; }
+    ++pos;
+
+    while (pos < length && (isDigit(format[pos]) || (format[pos] == '.') || (format[pos] == '-'))) { ++pos; }
+
+    if (pos >= length) { break; }
+
+    switch (format[pos])
+    {
+      case 'f':
+        ++argCount;
+        break;
+      case 'c':
+      case 's':
+      case 'i':
+      case 'd':
+      case 'u':
+      case 'b':
+      case 'x':
+      case 'X':
+        return false;
+      default: // Not using an argument
+        break;
+    }
+  }
+  return argCount <= _MAX_STRFORMAT_ARGUMENTS;
+}
+
 static bool getConvertArgumentStrFormat(const __FlashStringHelper *marker,
                                         const String             & s,
                                         String                   & argStr,
@@ -1942,6 +1989,8 @@ static bool getConvertArgumentStrFormat(const __FlashStringHelper *marker,
     if (dollarCount > _MAX_STRFORMAT_ARGUMENTS) { return false; }
 
     argStr.replace('$', '%'); // Change to regular strformat() format specifiers
+
+    if (!isValidFloatFormat(argStr)) { return false; }
 
     const int pos_comma2 = argumentString.indexOf(',', pos_comma + 1);
 

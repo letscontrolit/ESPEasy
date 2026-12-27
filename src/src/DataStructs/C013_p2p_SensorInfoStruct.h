@@ -65,7 +65,7 @@ struct __attribute__((__packed__)) C013_SensorInfoStruct
 };
 
 #if defined(USE_SECOND_HEAP) || defined(ESP32)
-#define MakeC013_SensorInfo(T) void * calloc_ptr = special_calloc(1,sizeof(C013_SensorInfoStruct)); UP_C013_SensorInfoStruct T(new (calloc_ptr)  C013_SensorInfoStruct());
+#define MakeC013_SensorInfo(T) void * calloc_ptr = special_calloc(1,sizeof(C013_SensorInfoStruct)); UP_C013_SensorInfoStruct T(calloc_ptr ? new (calloc_ptr)  C013_SensorInfoStruct() : nullptr);
 #else
 #define MakeC013_SensorInfo(T) UP_C013_SensorInfoStruct T(new (std::nothrow)  C013_SensorInfoStruct());
 #endif
