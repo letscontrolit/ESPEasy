@@ -22,7 +22,7 @@ int maxNrDecimals_fpType(const double& value)
   int res       = ESPEASY_DOUBLE_NR_DECIMALS;
   double factor = 1;
 
-  while ((value / factor) > 10 && res > 2) {
+  while ((std::abs(value) / factor) > 10 && res > 2) {
     factor *= 10.0;
     --res;
   }
@@ -34,7 +34,7 @@ int maxNrDecimals_fpType(const float& value)
   int res       = ESPEASY_FLOAT_NR_DECIMALS;
   float factor = 1;
 
-  while ((value / factor) > 10 && res > 2) {
+  while ((std::abs(value) / factor) > 10 && res > 2) {
     factor *= 10.0f;
     --res;
   }

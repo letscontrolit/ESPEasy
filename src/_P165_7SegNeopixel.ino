@@ -6,6 +6,7 @@
 // #######################################################################################################
 
 /** Changelog:
+ * 2026-12-27 tonhuisman: Fix crash when stopping the task after a failed initialization
  * 2024-09-19 tonhuisman: Add option to use decimal dot of second digit for blinking time indicator (with applied offset).
  * 2024-09-17 tonhuisman: Add numbering start a g-segment. That disables the g-split and dot-at-end options, as those are then not useful.
  *                        Also supported for counter-clockwise numbering, but then the right-to-left option should best also be enabled.

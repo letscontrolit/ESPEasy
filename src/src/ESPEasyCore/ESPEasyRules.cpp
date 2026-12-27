@@ -916,9 +916,9 @@ bool rulesProcessingFile(const String& fileName,
                                   isCommand, isOneLiner, condition, ifBranche, ifBlock,
                                   fakeIfBlock, startOnMatched);
 
-      if ((matched_before_parse && !match) || isOneLiner) {
+      if ((matched_before_parse && !match) || (isOneLiner && match)) {
         // We were processing a matching event and now crossed the "endon"
-        // Or just dealing with a oneliner.
+        // Or just dealing with a matching oneliner.
         // So we're done processing
         eventHandled = true;
         backgroundtasks();
@@ -1597,11 +1597,21 @@ void parse_string_commands(String& line) {
       // Replace the full command including opening and closing brackets.
       line.replace(line.substring(startIndex, closingIndex + 1), replacement);
 
+      // Start from the beginning again, as the outer brackets are before the part just replaced
+      startIndex = 0;
+
       /*
          if (replacement.length() > 0) {
          addLog(LOG_LEVEL_INFO, strformat(F("parse_string_commands cmd: %s -> %s"), fullCommand.c_str(), replacement.c_str());
          }
        */
+    } else {
+      // Nothing to process, like {} or {:abc}, so mask these braces or we will find them again, and never finish.
+      String replacement = line.substring(startIndex, closingIndex + 1);
+      mustReplaceMaskedChars = true;
+      hideMasked(replacement, mustReplaceMaskedChars);
+      line.replace(line.substring(startIndex, closingIndex + 1), replacement);
+      startIndex = 0;
     }
   }
 
