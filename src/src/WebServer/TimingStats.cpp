@@ -2,6 +2,7 @@
 
 #if defined(WEBSERVER_TIMINGSTATS) && FEATURE_TIMING_STATS
 
+#include "../WebServer/AccessControl.h"
 #include "../WebServer/ESPEasy_WebServer.h"
 #include "../WebServer/HTML_wrappers.h"
 #include "../WebServer/Markup.h"
@@ -134,6 +135,8 @@ void handle_timingstats() {
   #ifndef BUILD_NO_RAM_TRACKER
   checkRAM(F("handle_timingstats"));
   #endif
+
+  if (!clientIPallowed()) { return; }
 
   startStream_send_stdTemplate_NoLoginCheck(MENU_INDEX_TOOLS);
 

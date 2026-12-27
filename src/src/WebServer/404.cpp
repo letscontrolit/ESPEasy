@@ -1,5 +1,6 @@
 #include "../WebServer/404.h"
 
+#include "../WebServer/AccessControl.h"
 #include "../WebServer/ESPEasy_WebServer.h"
 #include "../WebServer/HTML_wrappers.h"
 #include "../WebServer/LoadFromFS.h"
@@ -21,6 +22,8 @@ void handleNotFound() {
   #ifndef BUILD_NO_RAM_TRACKER
   checkRAM(F("handleNotFound"));
   #endif // ifndef BUILD_NO_RAM_TRACKER
+
+  if (!clientIPallowed()) { return; }
 
   const loadFromFS_result_e res = loadFromFS(web_server.uri());
 
