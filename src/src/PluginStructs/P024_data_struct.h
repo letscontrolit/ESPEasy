@@ -16,7 +16,8 @@ public:
 
 private:
 
-  uint16_t readRegister024(uint8_t reg);
+  bool readRegister024(uint8_t   reg,
+                       uint16_t& value);
 
   uint8_t i2cAddress;
 };

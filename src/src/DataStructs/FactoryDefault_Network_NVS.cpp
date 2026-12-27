@@ -86,7 +86,7 @@ void FactoryDefault_Network_NVS::clear_from_NVS(ESPEasy_NVS_Helper& preferences)
   preferences.remove(F(FACTORY_DEFAULT_NVS_WIFI_IP_KEY));
 # ifdef FEATURE_ETHERNET
   preferences.remove(F(FACTORY_DEFAULT_NVS_ETH_IP_KEY));
-  preferences.remove(F(FACTORY_DEFAULT_NVS_ETH_IP_KEY));
+  preferences.remove(F(FACTORY_DEFAULT_NVS_ETH_HW_CONF_KEY));
 # endif // ifdef FEATURE_ETHERNET
 }
 
