@@ -377,7 +377,7 @@ bool P053_data_struct::processData(struct EventStruct *event) {
 
     if (log.reserve(45)) {
       log = strformat(F("PMSx003 : temp=%.2f, humi=%.2f"),
-                      static_cast<float>(data[PMS_Temp_C]) / 10.0f,
+                      static_cast<float>(static_cast<int16_t>(data[PMS_Temp_C])) / 10.0f,
                       static_cast<float>(data[PMS_Hum_pct]) / 10.0f);
 
       if (GET_PLUGIN_053_SENSOR_MODEL_SELECTOR == PMSx003_type::PMS5003_ST) {
@@ -431,7 +431,11 @@ bool P053_data_struct::processData(struct EventStruct *event) {
   }
 
   for (uint8_t i = 0; i < PMS_RECEIVE_BUFFER_SIZE; ++i) {
-    _data[i] += data[i];
+    if (i == PMS_Temp_C) {
+      _data[i] += static_cast<int16_t>(data[i]); // Temperature is a signed value
+    } else {
+      _data[i] += data[i];
+    }
   }
   ++_values_received;
   # endif // ifndef PLUGIN_053_ENABLE_EXTRA_SENSORS

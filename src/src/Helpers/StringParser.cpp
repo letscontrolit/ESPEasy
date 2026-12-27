@@ -866,7 +866,7 @@ void transformValue(
                 value.toLowerCase();
                 bool nextCapital = true;
 
-                for (uint8_t i = 0; i < value.length(); i++) {
+                for (size_t i = 0; i < value.length(); i++) {
                   if (nextCapital) {
                     value[i] = toupper(value[i]);
                   }
@@ -892,7 +892,7 @@ void transformValue(
         // TODO TD-er: Check if we can use prefixToMinimumLength here
         int filler = lineSize - newString.length() - value.length() - tmpString.length();
 
-        for (uint8_t f = 0; f < filler; f++) {
+        for (int f = 0; f < filler; f++) {
           newString += ' ';
         }
       }

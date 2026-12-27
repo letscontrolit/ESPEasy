@@ -2019,7 +2019,7 @@ String LoadFromFile(const char *fname, int offset, uint8_t *memAddress, int data
     SPIFFS_CHECK(f.seek(offset, fs::SeekSet), fname);
 
     if (fileSize < (offset + datasize)) {
-      const int newdatasize = datasize + offset - fileSize;
+      const int newdatasize = fileSize - offset;
 
       // File is smaller, make sure to set excess memory to 0.
       memset(memAddress + newdatasize, 0u, (datasize - newdatasize));
@@ -2027,6 +2027,9 @@ String LoadFromFile(const char *fname, int offset, uint8_t *memAddress, int data
       datasize = newdatasize;
     }
     SPIFFS_CHECK(f.read(memAddress, datasize), fname);
+  } else if (datasize > 0) {
+    // Nothing stored at this offset, so don't leave the memory uninitialized.
+    memset(memAddress, 0u, datasize);
   }
   f.close();
 
@@ -2150,6 +2153,10 @@ String LoadFromFile(SettingsType::Enum settingsType, int index, uint8_t *memAddr
       }
       offset    = 0;
       taskIndex = index; // Use task-specific filename
+    } else {
+      // No extension stored, don't continue in config.dat, as the settings of the next task are stored there.
+      memset(memAddress + dataOffset, 0u, datasize);
+      return EMPTY_STRING;
     }
   }
   #endif // if FEATURE_EXTENDED_CUSTOM_SETTINGS

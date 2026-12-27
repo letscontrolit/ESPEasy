@@ -9,6 +9,7 @@
 #include "../Globals/Settings.h"
 #include "../Helpers/ESPEasy_Storage.h"
 #include "../Helpers/ESPEasy_time_calc.h"
+#include "../Helpers/StringConverter.h"
 #include "../Helpers/_CPlugin_Helper.h"
 
 //#include "../../ESPEasy_fdwdecl.h"
@@ -99,13 +100,12 @@ bool Blynk_get(const String& command, controllerIndex_t controllerIndex, float *
 
   // We now create a URI for the request
   {
-    // Place this stack allocated array in its own scope, as it is quite big.
-    char request[300] = { 0 };
-    sprintf_P(request,
-              PSTR("GET /%s/%s HTTP/1.1\r\n Host: %s \r\n Connection: close\r\n\r\n"),
-              pass.c_str(),
-              command.c_str(),
-              hostname.c_str());
+    // Place this string in its own scope, as it can be quite big.
+    const String request = strformat(
+      F("GET /%s/%s HTTP/1.1\r\n Host: %s \r\n Connection: close\r\n\r\n"),
+      pass.c_str(),
+      command.c_str(),
+      hostname.c_str());
 #ifndef BUILD_NO_DEBUG
     addLog(LOG_LEVEL_DEBUG, request);
 #endif
@@ -162,11 +162,8 @@ bool Blynk_get(const String& command, controllerIndex_t controllerIndex, float *
         validFloatFromString(strValue, *data);
         success = true;
 
-        char value_char[5] = { 0 };
-        strValue.toCharArray(value_char, 5);
         #ifndef BUILD_NO_DEBUG
-        sprintf_P(log, PSTR("Blynk get - %s => %s"), command.c_str(), value_char);
-        addLog(LOG_LEVEL_DEBUG, log);
+        addLog(LOG_LEVEL_DEBUG, strformat(F("Blynk get - %s => %s"), command.c_str(), strValue.c_str()));
         #endif
       }
       delay(0);

@@ -12,6 +12,7 @@
 // that counts particles and transmits measurement data over the serial connection.
 
 /** Changelog:
+ * 2026-12-26 tonhuisman: Fix negative temperature values for PMS5003T and PMS5003ST
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery
  * 2024-10-12 tonhuisman: Add support for PMSA003i (I2C) via P175 and maximal code-reuse.
  * 2024-10-12 tonhuisman: Start Changelog (older changes not registered).

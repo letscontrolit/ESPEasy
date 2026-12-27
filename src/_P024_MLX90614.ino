@@ -119,7 +119,9 @@ boolean Plugin_024(uint8_t function, struct EventStruct *event, String& string)
         static_cast<P024_data_struct *>(getPluginTaskData(event->TaskIndex));
 
       if (nullptr != P024_data) {
-        UserVar.setFloat(event->TaskIndex, 0, P024_data->readTemperature(PCONFIG(0)));
+        const float temperature = P024_data->readTemperature(PCONFIG(0));
+
+        UserVar.setFloat(event->TaskIndex, 0, temperature);
 #ifndef BUILD_NO_DEBUG
         if (loglevelActiveFor(LOG_LEVEL_INFO)) {
           addLog(LOG_LEVEL_INFO, concat(F("MLX90614 : Temperature: "), formatUserVarNoCheck(event, 0)));
@@ -127,7 +129,7 @@ boolean Plugin_024(uint8_t function, struct EventStruct *event, String& string)
 #endif
 
         //        send(msgObjTemp024->set(UserVar[event->BaseVarIndex], 1)); // Mysensors
-        success = true;
+        success = !isnan(temperature);
       }
       break;
     }

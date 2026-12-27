@@ -451,6 +451,9 @@ bool RTC_cache_handler_struct::deleteCacheBlock(int fileNr)
 
         updateRTC_filenameCounters();
         backgroundtasks();
+      } else {
+        // The same file would be tried over and over again, so leave it for the next attempt.
+        break;
       }
     }
   }
