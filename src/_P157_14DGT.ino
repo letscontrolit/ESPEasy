@@ -30,6 +30,7 @@
 //
 
 /** History
+ * 2026-12-27 tonhuisman: Fix buffer overflow in 7dt and 7ddt when Hide degree is enabled, fix 7ddt right value when left is out of range
  * 2026-08-09 tonhuisman: Add 7 segment with colon displays. Make 7 segment displays work correctly. Some fine-tuning and other improvements
  * 2026-06-14 tonhuisman: Add Circular scroll option, guarded with define P157_SCROLL_CIRCULAR, settings collapsed by default
  * 2026-06-13 tonhuisman: Add Scroll Always option to also scroll content <= display width
