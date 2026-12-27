@@ -20,13 +20,18 @@ static String getValueFromJson(JsonVariant value, bool asJson) {
   if (value.is<int>()) {
     result += String(value.as<int>());
   } else if (value.is<float>()) {
-    const ESPEASY_RULES_FLOAT_TYPE dValue = value.as<ESPEASY_RULES_FLOAT_TYPE>();
+    const double dValue = value.as<double>(); // Also on ESP8266, as a float is not accurate enough for 6 decimals
     # if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
     const int nr_decimals = maxNrDecimals_fpType(dValue); // Larger values have less accurate decimals
     # else // if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
     const int nr_decimals = ESPEASY_FLOAT_NR_DECIMALS;
     # endif // if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
-    result += doubleToString(dValue, nr_decimals, true);
+
+    if (isnan(dValue) || isinf(dValue)) {
+      result += F("null"); // NaN and Inf are not valid in JSON
+    } else {
+      result += doubleToString(dValue, nr_decimals, true);
+    }
   } else if (value.is<const char *>()) {
     const String str(value.as<const char *>());
     result += asJson ? to_json_value(str, true) : str;

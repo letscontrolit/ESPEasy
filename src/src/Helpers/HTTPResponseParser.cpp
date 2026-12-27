@@ -18,6 +18,8 @@
 
 #  if !FEATURE_JSON_PARSE
 static String jsonDoubleToString(const double& value) {
+  if (isnan(value) || isinf(value)) { return F("null"); } // Same as for a missing value
+
 #   if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
   const int nr_decimals = maxNrDecimals_fpType(value); // Larger values have less accurate decimals
 #   else // if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
