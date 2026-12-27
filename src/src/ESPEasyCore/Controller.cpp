@@ -170,13 +170,15 @@ void MQTTDisconnect()
 {
 # if FEATURE_MQTT_CONNECT_BACKGROUND
   if (MQTT_task_data.taskHandle) {
-    vTaskDelete(MQTT_task_data.taskHandle);
-    MQTT_task_data.taskHandle = NULL;
+    MQTT_task_data.abort = true;
+    xTaskAbortDelay(MQTT_task_data.taskHandle);
   }
-  MQTT_task_data.status = MQTT_connect_status_e::Disconnected;
 # endif // if FEATURE_MQTT_CONNECT_BACKGROUND
   if (MQTTclient.connected()) {
     MQTTclient.disconnect();
+# if FEATURE_MQTT_CONNECT_BACKGROUND
+    MQTT_task_data.status = MQTT_connect_status_e::Disconnected;
+# endif // if FEATURE_MQTT_CONNECT_BACKGROUND
     addLog(LOG_LEVEL_INFO, F("MQTT : Disconnected from broker"));
   }
   updateMQTTclient_connected();
@@ -759,7 +761,8 @@ void MQTT_execute_connect_task(void *parameter)
   uint32_t timeout = MQTT_task_data->timeout;
   uint8_t  incr    = 5; // Increment timeout between connection attempts 5 times by 100 msec
 
-  while (ESPEasy::net::NetworkConnected() &&
+  while (!MQTT_task_data->abort &&
+         ESPEasy::net::NetworkConnected() &&
          !MQTTConnect_clientConnect(MQTT_task_data->ControllerIndex) &&
          !MQTTclient.connected()) {
     const TickType_t xDelay = timeout / portTICK_PERIOD_MS;
@@ -861,9 +864,11 @@ bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) 
 
       MQTT_task_data.status          = MQTT_connect_status_e::Connecting;
       MQTT_task_data.logged          = false;
+      MQTT_task_data.result          = false;
+      MQTT_task_data.abort           = false;
       MQTT_task_data.ControllerIndex = controller_idx;
       MQTT_task_data.startTime       = millis();
-      MQTT_task_data.loopTime        = millis();
+      MQTT_task_data.loopTime        = MQTT_task_data.startTime;
       MQTT_task_data.timeout         = timeout;
 
       if (pdPASS !=

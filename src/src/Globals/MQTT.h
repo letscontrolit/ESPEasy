@@ -37,6 +37,7 @@ struct MQTT_connect_request {
   uint32_t              timeout{};
   bool                  result{};
   bool                  logged{};
+  bool                  abort{};
 
   // This is C-code, so not set to nullptr, but to NULL
   TaskHandle_t taskHandle = NULL;
