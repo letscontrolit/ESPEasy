@@ -1152,25 +1152,17 @@ static bool GetArgvBeginEnd(const char        *string,
 
   while (string_pos < string_len)
   {
-    char c, d, e; // c = current char, d,e = next char (if available)
+    char c, d; // c = current char, d = next char (if available)
     c = string[string_pos];
     d = 0;
-    e = 0;
 
     if ((string_pos + 1) < string_len) {
       d = string[string_pos + 1];
     }
 
-    if ((string_pos + 2) < string_len) {
-      e = string[string_pos + 2];
-    }
-
     if  (!parenthesis && (((c == ' ') && (d == ' ')) ||
                           ((c == separator) && (d == ' ')))) {
       // Consider multiple consecutive spaces as one.
-    }
-    else if  (!parenthesis && ((d == ' ') && (e == separator))) {
-      // Skip the space.
     }
     else
     {
@@ -1196,7 +1188,18 @@ static bool GetArgvBeginEnd(const char        *string,
         parenthesis = false;
       }
 
-      if (!parenthesis && (isParameterSeparatorChar(d) || (d == separator) || (d == 0))) // end of word
+      bool endOfWord = !parenthesis && (isParameterSeparatorChar(d) || (d == separator) || (d == 0));
+
+      if (endOfWord && (d == ' ') && (separator != ' ')) {
+        // Spaces before a separator belong to that separator, so don't count these as an extra (empty) argument
+        size_t next = string_pos + 1;
+
+        while (next < string_len && string[next] == ' ') { ++next; }
+
+        endOfWord = (next >= string_len) || (string[next] != separator);
+      }
+
+      if (endOfWord)
       {
         argc_pos++;
 
