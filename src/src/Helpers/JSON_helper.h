@@ -5,7 +5,7 @@
 # include <ArduinoJson.h>
 # include "../Helpers/StringConverter_Numerical.h"
 
-String getJsonValue(DynamicJsonDocument *root,
+String getValueFromJson(DynamicJsonDocument *root,
                     String               key,
                     bool                 asJson); // Format objects and arrays as JSON with {} and [] wrappers
 
