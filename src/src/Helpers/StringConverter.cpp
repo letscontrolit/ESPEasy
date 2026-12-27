@@ -1045,42 +1045,38 @@ String to_json_value(const String& value, bool wrapInQuotes) {
     // Is not a numerical value, or BIN/HEX notation, thus wrap with quotes
 
     // First we check for not allowed special characters.
-
-    // Most frequently found in a string
-    const bool backslash_or_doubleQuote_found =
-      value.indexOf('\\') != -1 ||
-      value.indexOf('"') != -1;
-
     const size_t val_length = value.length();
+    String result;
+    
+    result.reserve(val_length + 2);
+    result += '"';
 
     for (size_t i = 0; i < val_length; ++i) {
       const char c = value[i];
 
-      // Special characters not allowed in JSON:
-      if (backslash_or_doubleQuote_found ||
-          ((c >= '\b') && (c <= '\r'))
+      switch (c) {
+        case '"':  //  Double quote
+        case '\\': //  Backslash
+          result += '\\';
+          result += c;
+          break;
+        case '\b': result += F("\\b"); break; //  \b  Backspace (ascii code 08)
+        case '\f': result += F("\\f"); break; //  \f  Form feed (ascii code 0C)
+        case '\n': result += F("\\n"); break; //  \n  New line
+        case '\r': result += F("\\r"); break; //  \r  Carriage return
+        case '\t': result += F("\\t"); break; //  \t  Tab
+        default:
 
-          /*
-                    c == '\b'|| //  \b  Backspace (ascii code 08)
-                    c == '\t'|| //  \t  Tab
-                    c == '\n'|| //  \n  New line
-                    c == '\f'|| //  \f  Form feed (ascii code 0C)
-                    c == '\r'|| //  \r  Carriage return
-           */
-          ) {
-        // Must replace characters, so make a deepcopy
-        String tmpValue = stripWrappingChar(value, '"');
-        tmpValue.replace('\b',    '^');       //  \b  Backspace (ascii code 08)
-        tmpValue.replace('\t',    ' ');       //  \t  Tab
-        tmpValue.replace('\n',    '^');       //  \n  New line
-        tmpValue.replace('\f',    '^');       //  \f  Form feed (ascii code 0C)
-        tmpValue.replace('\r',    '^');       //  \r  Carriage return
-        tmpValue.replace('\\',    '^');       //  Backslash
-        tmpValue.replace(F("\""), F("\\\"")); //  Double quote
-        return wrap_String(tmpValue, '"');
+          if (static_cast<uint8_t>(c) < 0x20) {
+            result += strformat(F("\\u%04x"), c);
+          } else {
+            result += c;
+          }
+          break;
       }
     }
-    return wrap_String(value, '"');
+    result += '"';
+    return result;
   }
 
   // It is a numerical
