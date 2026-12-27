@@ -211,6 +211,7 @@ void handle_advanced() {
     #endif // if FEATURE_SSDP
     Settings.UseRules                    = isFormItemChecked(F("userules"));
     Settings.ConnectionFailuresThreshold = getFormItemInt(LabelType::CONNECTION_FAIL_THRESH);
+    Settings.NoDHCP_reboot_minutes(getFormItemInt(F("nodhcpreboot")));
     Settings.ArduinoOTAEnable            = isFormItemChecked(F("arduinootaenable"));
     Settings.UseRTOSMultitasking         = isFormItemChecked(F("usertosmultitasking"));
 
@@ -513,6 +514,8 @@ void handle_advanced() {
   #endif // if FEATURE_SSDP
 
   addFormNumericBox(LabelType::CONNECTION_FAIL_THRESH, 0, 100);
+  addFormNumericBox(F("Reboot when no DHCP"), F("nodhcpreboot"), Settings.NoDHCP_reboot_minutes(), 0, 255);
+  addUnit(F("minutes, 0 = disabled"));
 
 
 

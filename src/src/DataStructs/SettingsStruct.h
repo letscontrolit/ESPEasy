@@ -279,6 +279,10 @@ class SettingsStruct_tmpl
   inline uint8_t APfallback_autostart_max_uptime_m() const { return VariousBits_2.APfallback_autostart_max_uptime_m; }
   inline void    APfallback_autostart_max_uptime_m(uint8_t count) { VariousBits_2.APfallback_autostart_max_uptime_m = count; }
 
+  // Reboot when offline and not receiving an IP from DHCP, 0 = disabled
+  inline uint8_t NoDHCP_reboot_minutes() const { return NetworkFlags.NoDHCP_reboot_minutes; }
+  inline void    NoDHCP_reboot_minutes(uint8_t minutes) { NetworkFlags.NoDHCP_reboot_minutes = minutes; }
+
   inline uint8_t APfallback_minimal_on_time_sec() const { 
     if (VariousBits_2.APfallback_minimal_on_time_sec == 0) {
       return DEFAULT_AP_FALLBACK_MINIMAL_ON_TIME_SEC;
@@ -571,7 +575,7 @@ public:
   union {
     struct {
       uint32_t AppendNetworkAdapterNameToHostname  : 8; // Bit  0 .. 7
-      uint32_t unused_08_15                        : 8; // Bit  8 .. 15
+      uint32_t NoDHCP_reboot_minutes               : 8; // Bit  8 .. 15  '0' == disabled
       uint32_t unused_16_23                        : 8; // Bit 16 .. 23
       uint32_t unused_24_31                        : 8; // Bit 24 .. 31
     };

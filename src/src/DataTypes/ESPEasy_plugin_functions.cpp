@@ -378,7 +378,7 @@ bool NWPlugin::forceDHCP_request(NetworkInterface*networkInterface)
   if (NWPlugin::isFlagSet(NWPlugin::NetforkFlags::DHCP_client, networkInterface)) {
     err = esp_netif_dhcpc_stop(netif);
 
-    if (err != 0) {
+    if ((err != ESP_OK) && (err != ESP_ERR_ESP_NETIF_DHCP_ALREADY_STOPPED)) {
       addLog(LOG_LEVEL_ERROR, strformat(F("%s: DHCPc could not be stopped! Error: 0x%04x: %s"), desc, err, esp_err_to_name(err)));
       return false;
     }
