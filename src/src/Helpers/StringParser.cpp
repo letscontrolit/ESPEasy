@@ -1073,7 +1073,7 @@ taskIndex_t parseCommandArgumentTaskIndex(const String& string, unsigned int arg
   taskIndex_t taskIndex = INVALID_TASK_INDEX;
   const int   ti        = parseCommandArgumentInt(string, argc);
 
-  if (ti > 0) {
+  if ((ti > 0) && (ti <= static_cast<int>(TASKS_MAX))) { // Check before the cast, as taskIndex_t is only 8 bit
     // Task Index used as argument in commands start at 1.
     taskIndex = static_cast<taskIndex_t>(ti - 1);
   }
