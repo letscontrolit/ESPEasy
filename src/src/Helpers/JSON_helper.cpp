@@ -77,7 +77,7 @@ static String getJsonValue(JsonVariant value, bool asJson) {
       result += '}';
     }
   } else {
-    result += to_json_value(F("unknown"), asJson);
+    result += to_json_value(F("null"), asJson);
   }
 
   return result;
