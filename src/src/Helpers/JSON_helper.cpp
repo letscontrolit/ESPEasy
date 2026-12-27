@@ -26,11 +26,7 @@ static String getJsonValue(JsonVariant value, bool asJson) {
   } else if (value.is<float>()) {
     result += doubleToString(value.as<double>(), nr_decimals, true);
   } else if (value.is<const char *>()) {
-    if (asJson) {
-      result += wrap_String(value.as<const char *>(), '\"'); // JSON quotes are always "
-    } else {
-      result += String(value.as<const char *>());
-    }
+    result += to_json_value(value.as<const char *>(), asJson);
   } else if (value.is<bool>()) {
     if (asJson) {
       result += value.as<bool>() ? F("true") : F("false");
@@ -40,22 +36,18 @@ static String getJsonValue(JsonVariant value, bool asJson) {
   } else if (value.is<JsonArray>()) {
     // If the value is an array, iterate over its elements
     JsonArray array        = value.as<JsonArray>();
-    size_t    arraySize    = array.size(); // Get the total number of elements in the array
-    size_t    currentIndex = 0;            // Track the current index
+    size_t    currentIndex = 0; // To keep track of adding a comma
 
     if (asJson) {
       result += '[';
     }
 
     for (JsonVariant element : array) {
-      result += getJsonValue(element, asJson);
-
-      // Add a comma unless it's the last element
-      ++currentIndex;
-
-      if (currentIndex < arraySize) {
+      if (currentIndex > 0) {
         result += ',';
       }
+      result += getJsonValue(element, asJson);
+      ++currentIndex;
     }
 
     if (asJson) {
@@ -64,32 +56,28 @@ static String getJsonValue(JsonVariant value, bool asJson) {
   } else if (value.is<JsonObject>()) {
     // if the value is a JSON Object, iterate over the attributes and return <name>,<value> pair(s), recursive
     auto   it           = value.as<JsonObject>().begin();
-    size_t objectSize   = value.as<JsonObject>().size();
-    size_t currentIndex = 0;
+    size_t    currentIndex = 0; // To keep track of adding a comma
 
+    if (asJson) {
+      result += '{';
+    }
     while (it != value.as<JsonObject>().end()) {
-      if (asJson) {
-        result += '{';
-        result += wrap_String(it->key().c_str(), '\"'); // JSON quotes are always "
-      } else {
-        result += String(it->key().c_str());
-      }
-      result += ',';
-      result += getJsonValue(it->value(), asJson);
-
-      if (asJson) {
-        result += '}';
-      }
-      ++currentIndex;
-
-      if (currentIndex < objectSize) {
+      if (currentIndex > 0) {
         result += ',';
       }
+
+      result += to_json_value(it->key().c_str(), asJson);
+      result += ':';
+      result += getJsonValue(it->value(), asJson);
+
+      ++currentIndex;
       ++it;
     }
-
+    if (asJson) {
+      result += '}';
+    }
   } else {
-    result += F("unknown");
+    result += to_json_value(F("unknown"), asJson);
   }
 
   return result;
