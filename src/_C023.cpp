@@ -420,9 +420,8 @@ bool C023_init(struct EventStruct *event) {
   if (customConfig->getJoinMethod() == LoRa_Helper::LoRaWAN_JoinMethod::OTAA) {
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
       addLogMove(LOG_LEVEL_INFO, strformat(
-                   F("OTAA: AppEUI: %s AppKey: %s DevEUI: %s"),
+                   F("OTAA: AppEUI: %s AppKey: *** DevEUI: %s"),
                    AppEUI.c_str(),
-                   AppKey.c_str(),
                    customConfig->DeviceEUI));
     }
 

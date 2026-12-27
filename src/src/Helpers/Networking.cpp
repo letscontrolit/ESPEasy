@@ -1695,7 +1695,8 @@ static int http_authenticate(const String& logIdentifier,
 #  if FEATURE_TLS
   const String fullURL = joinURL(user, pass, host, port, uri, protocol);
 #ifndef LIMIT_BUILD_SIZE
-  addLog(LOG_LEVEL_INFO, concat(F("SendToHTTP full URL: "), fullURL));
+  // Do not log the credentials
+  addLog(LOG_LEVEL_INFO, concat(F("SendToHTTP full URL: "), joinURL(EMPTY_STRING, EMPTY_STRING, host, port, uri, protocol)));
 #endif
   if (fullURL.startsWith(F("https")))
     http.begin(fullURL, nullptr); // HTTPS
@@ -1971,8 +1972,8 @@ static bool start_downloadFile(WiFiClient  & client,
 # ifndef BUILD_NO_DEBUG
 
   if (loglevelActiveFor(LOG_LEVEL_DEBUG)) {
-    addLogMove(LOG_LEVEL_DEBUG, strformat(F("downloadFile: URL: %s decoded: %s:%d%s"),
-                                          url.c_str(), host.c_str(), port, uri.c_str()));
+    addLogMove(LOG_LEVEL_DEBUG, strformat(F("downloadFile: URL decoded: %s:%d%s"), // Do not log url, may contain credentials
+                                          host.c_str(), port, uri.c_str()));
   }
 # endif // ifndef BUILD_NO_DEBUG
 

@@ -5,6 +5,20 @@
 
 # include <ESPeasySerial.h>
 
+// Keys should not be shown in the log
+static bool isSecretKey(C023_AT_commands::AT_cmd at_cmd) {
+  return at_cmd == C023_AT_commands::AT_cmd::APPKEY ||
+         at_cmd == C023_AT_commands::AT_cmd::APPSKEY ||
+         at_cmd == C023_AT_commands::AT_cmd::NWKSKEY;
+}
+
+// Hide the value of any key, like "AT+APPKEY=...", for example in the reply on AT+CFG
+static String hideKeyInLog(const String& str) {
+  const int pos = str.indexOf(F("KEY="));
+
+  if (pos == -1) { return str; }
+  return concat(str.substring(0, pos + 4), F("***"));
+}
 
 C023_data_struct::C023_data_struct() :
   _easySerial(nullptr) {}
@@ -334,7 +348,7 @@ bool C023_data_struct::async_loop(bool processingSetCommand) {
           {
             // End of line
             if (!_fromLA66.isEmpty()) {
-              addLog(LOG_LEVEL_INFO, concat(F("LoRa recv: "), _fromLA66));
+              addLog(LOG_LEVEL_INFO, concat(F("LoRa recv: "), isSecretKey(_queryPending) ? String(F("***")) : hideKeyInLog(_fromLA66)));
 
               // TODO TD-er: Process received data
               if ((_fromLA66.indexOf(F("OK")) != -1) ||
@@ -407,7 +421,7 @@ bool C023_data_struct::sendSetValue(const String& str)
       str.isEmpty()) { return false; }
 
   if (loglevelActiveFor(LOG_LEVEL_INFO)) {
-    addLog(LOG_LEVEL_INFO, concat(F("LoRa Send: "), str));
+    addLog(LOG_LEVEL_INFO, concat(F("LoRa Send: "), hideKeyInLog(str)));
   }
   async_loop(true);
   _easySerial->println(str);
@@ -693,7 +707,7 @@ bool C023_data_struct::processPendingQuery(const String& receivedData)
   addLog(LOG_LEVEL_INFO, strformat(
            F("LoRa : Process Query: %s -> %s"),
            C023_AT_commands::toString(_queryPending, _loraModule).c_str(),
-           receivedData.c_str()));
+           isSecretKey(_queryPending) ? "***" : receivedData.c_str()));
 
   clearQueryPending();
 
