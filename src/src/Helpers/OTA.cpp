@@ -26,6 +26,7 @@
   #endif
 #endif
 
+# ifndef NO_HTTP_UPDATER
 
 bool OTA_possible(uint32_t& maxSketchSize, bool& use2step) {
 #if defined(ESP8266)
@@ -62,6 +63,22 @@ bool OTA_possible(uint32_t& maxSketchSize, bool& use2step) {
   return false;
 #endif // if defined(ESP8266)
 }
+
+void OTA_updateCredentials()
+{
+  uint32_t maxSketchSize{};
+  bool     use2step{};
+  // allow OTA to smaller version of ESPEasy/other firmware
+  if (Settings.AllowOTAUnlimited() || OTA_possible(maxSketchSize, use2step)) {
+    httpUpdater.setup(
+      &web_server,
+      DEFAULT_ADMIN_USERNAME,
+      SecuritySettings.getPassword());
+  }
+}
+
+
+#endif
 
 #if FEATURE_ARDUINO_OTA
 

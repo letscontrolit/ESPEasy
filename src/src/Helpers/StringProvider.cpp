@@ -1110,10 +1110,11 @@ KeyValueStruct getKeyValue(LabelType::Enum label, bool extendedValue)
       String str;
 
       if (extendedValue) {
+        const uint32_t sketchsize_kB = getSketchSize() >> 10;
+# ifndef NO_HTTP_UPDATER
         uint32_t maxSketchSize;
         bool     use2step;
         OTA_possible(maxSketchSize, use2step);
-        const uint32_t sketchsize_kB = getSketchSize() >> 10;
         maxSketchSize >>= 10;
 
         if (maxSketchSize >= sketchsize_kB)
@@ -1122,6 +1123,7 @@ KeyValueStruct getKeyValue(LabelType::Enum label, bool extendedValue)
             sketchsize_kB,
             (maxSketchSize - sketchsize_kB));
         else
+# endif
           str += strformat(
             F("%d [kB]"),
             sketchsize_kB);
@@ -1180,6 +1182,7 @@ KeyValueStruct getKeyValue(LabelType::Enum label, bool extendedValue)
 #endif
       return kv;
     }
+# ifndef NO_HTTP_UPDATER
     case LabelType::MAX_OTA_SKETCH_SIZE:
     {
       uint32_t maxSketchSize;
@@ -1191,7 +1194,9 @@ KeyValueStruct getKeyValue(LabelType::Enum label, bool extendedValue)
                               maxSketchSize / 1024,
                               maxSketchSize));
     }
+#endif
 #ifdef ESP8266
+# ifndef NO_HTTP_UPDATER
     case LabelType::OTA_2STEP:
     {
       uint32_t maxSketchSize;
@@ -1210,6 +1215,7 @@ KeyValueStruct getKeyValue(LabelType::Enum label, bool extendedValue)
       OTA_possible(maxSketchSize, use2step);
       return make_kv(F("OTA possible"), otaEnabled);
     }
+#endif
 #endif // ifdef ESP8266
     #if FEATURE_INTERNAL_TEMPERATURE
     case LabelType::INTERNAL_TEMPERATURE:
@@ -1634,7 +1640,9 @@ bool   isRestrictedInfo(LabelType::Enum label)
     case  LabelType::SKETCH_FREE:
     case  LabelType::FS_SIZE:
     case  LabelType::FS_FREE:
+# ifndef NO_HTTP_UPDATER
     case  LabelType::MAX_OTA_SKETCH_SIZE:
+#endif
 #ifdef ESP8266
     case  LabelType::OTA_2STEP:
     case  LabelType::OTA_POSSIBLE:
