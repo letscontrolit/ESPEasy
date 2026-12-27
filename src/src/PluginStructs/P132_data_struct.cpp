@@ -305,7 +305,7 @@ void P132_data_struct::setCalibration(struct EventStruct *event) {
   if (P132_DeviceType::Ina219 != _deviceType) { // Averaging set via conversion
     INA->setAveraging(getAverageBitsToFactor(P132_GET_AVERAGE, _deviceType), _device);
   }
-  const uint8_t convB = 0 == P132_GET_CFG_VERSION ? P132_GET_CONVERSION_S : P132_GET_V2_CONVERSION_S;
+  const uint8_t convB = 0 == P132_GET_CFG_VERSION ? P132_GET_CONVERSION_B : P132_GET_V2_CONVERSION_B;
   const uint8_t convS = 0 == P132_GET_CFG_VERSION ? P132_GET_CONVERSION_S : P132_GET_V2_CONVERSION_S;
   INA->setBusConversion(getConversionBitsToFactor(convB, _deviceType), _device);
   INA->setShuntConversion(getConversionBitsToFactor(convS, _deviceType), _device);
