@@ -66,8 +66,8 @@ static void handle_networks_CopySubmittedSettings_NWPluginCall(ESPEasy::net::net
     Settings.setRoutePrio_for_network(networkindex, getFormItemInt(F("routeprio"), 0));
     Settings.setNetworkInterface_isFallback(networkindex, isFormItemChecked(F("fallback")));
     Settings.setAppendNetworkAdapterNameToHostname(networkindex, isFormItemChecked(F("append_hostname")));
-    Settings.setNetworkInterfaceSubnetBlockClientIP(networkindex, isFormItemChecked(F("block_web_access")));
 # endif // ifdef ESP32
+    Settings.setNetworkInterfaceSubnetBlockClientIP(networkindex, isFormItemChecked(F("block_web_access")));
 # ifdef ESP8266
 
     if (networkindex == 1) {

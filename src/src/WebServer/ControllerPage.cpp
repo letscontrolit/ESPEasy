@@ -698,9 +698,9 @@ void handle_controllers() {
 
           if (loglevelActiveFor(LOG_LEVEL_INFO)) {
             #ifndef BUILD_NO_DEBUG
-            addLog(LOG_LEVEL_INFO, strformat(F("MQTT : Start AutoDiscovery on Save. Starting in %.1f sec."), mqttDiscoveryTimeout / 10));
+            addLog(LOG_LEVEL_INFO, strformat(F("MQTT : Start AutoDiscovery on Save. Starting in %.1f sec."), mqttDiscoveryTimeout / 10.0f));
             #else // ifndef BUILD_NO_DEBUG
-            addLog(LOG_LEVEL_INFO, strformat(F("MQTT : Discovery starting in %.1f sec."), mqttDiscoveryTimeout / 10));
+            addLog(LOG_LEVEL_INFO, strformat(F("MQTT : Discovery starting in %.1f sec."), mqttDiscoveryTimeout / 10.0f));
             #endif // ifndef BUILD_NO_DEBUG
           }
         }
