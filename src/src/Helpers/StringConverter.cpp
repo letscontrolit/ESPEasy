@@ -1881,27 +1881,38 @@ static bool getConvertArgumentString(const __FlashStringHelper *marker,
   return getConvertArgumentString(String(marker), s, argumentString, startIndex, endIndex);
 }
 
-static bool getConvertArgument(const __FlashStringHelper *marker, const String& s, float& argument, int& startIndex, int& endIndex) {
+// Get the argument also as integer, as a float can't represent all integer values above 2^24, like a timestamp
+static bool getFloatAndIntArgument(const String& argumentString, float& argument, int64_t& intArgument) {
+  if (!validFloatFromString(argumentString, argument)) { return false; }
+
+  if (!validInt64FromString(argumentString, intArgument)) {
+    intArgument = static_cast<int64_t>(argument);
+  }
+  return true;
+}
+
+static bool getConvertArgument(const __FlashStringHelper *marker, const String& s, float& argument, int64_t& intArgument,
+                               int& startIndex, int& endIndex) {
   String argumentString;
 
   if (getConvertArgumentString(marker, s, argumentString, startIndex, endIndex)) {
-    return validFloatFromString(argumentString, argument);
+    return getFloatAndIntArgument(argumentString, argument, intArgument);
   }
   return false;
 }
 
-static bool getConvertArgument2(const __FlashStringHelper *marker, const String& s, float& arg1, float& arg2, int& startIndex,
-                                int& endIndex) {
+static bool getConvertArgument2(const __FlashStringHelper *marker, const String& s, float& arg1, int64_t& intArg1, float& arg2,
+                                int& startIndex, int& endIndex) {
   String argumentString;
 
   if (getConvertArgumentString(marker, s, argumentString, startIndex, endIndex)) {
     const int pos_comma = argumentString.indexOf(',');
 
     if (pos_comma == -1) {
-      return validFloatFromString(argumentString, arg1); // Accept single argument, with second argument 0
+      return getFloatAndIntArgument(argumentString, arg1, intArg1); // Accept single argument, with second argument 0
     }
 
-    if (validFloatFromString(argumentString.substring(0, pos_comma), arg1)) {
+    if (getFloatAndIntArgument(argumentString.substring(0, pos_comma), arg1, intArg1)) {
       return validFloatFromString(argumentString.substring(pos_comma + 1), arg2);
     }
   }
@@ -2008,13 +2019,14 @@ static bool getConvertArgumentStrFormat(const __FlashStringHelper *marker,
 // FIXME TD-er: These macros really increase build size
 struct ConvertArgumentData {
   ConvertArgumentData(String& s, bool useURLencode)
-    : str(s), arg1(0.0f), arg2(0.0f), startIndex(0), endIndex(0),
+    : str(s), intArg1(0), arg1(0.0f), arg2(0.0f), startIndex(0), endIndex(0),
     URLencode(useURLencode) {}
 
   ConvertArgumentData() = delete;
 
   String& str;
   String  str1;
+  int64_t intArg1; // arg1 as integer
   float   arg1, arg2;
   int     startIndex;
   int     endIndex;
@@ -2027,11 +2039,11 @@ bool repl(ConvertArgumentData& data, const String& repl_str) {
 }
 
 static bool getConvertArgument(const __FlashStringHelper *marker, ConvertArgumentData& data) {
-  return getConvertArgument(marker, data.str, data.arg1, data.startIndex, data.endIndex);
+  return getConvertArgument(marker, data.str, data.arg1, data.intArg1, data.startIndex, data.endIndex);
 }
 
 static bool getConvertArgument2(const __FlashStringHelper *marker, ConvertArgumentData& data) {
-  return getConvertArgument2(marker, data.str, data.arg1, data.arg2, data.startIndex, data.endIndex);
+  return getConvertArgument2(marker, data.str, data.arg1, data.intArg1, data.arg2, data.startIndex, data.endIndex);
 }
 
 #if FEATURE_STRING_VARIABLES
@@ -2090,7 +2102,7 @@ void parseStandardConversions(String& s, bool useURLencode) {
   SMART_CONV(F("%c_m2dh%"),      minutesToDayHour(data.arg1))
   SMART_CONV(F("%c_m2dhm%"),     minutesToDayHourMinute(data.arg1))
   SMART_CONV(F("%c_m2hcm%"),     minutesToHourColonMinute(data.arg1))
-  SMART_CONV(F("%c_s2dhms%"),    secondsToDayHourMinuteSecond(data.arg1))
+  SMART_CONV(F("%c_s2dhms%"),    secondsToDayHourMinuteSecond(static_cast<int>(data.intArg1)))
   #if FEATURE_ESPEASY_P2P
   SMART_CONV(F("%c_uname%"),     getNameForUnit(data.arg1))
   SMART_CONV(F("%c_uage%"),      String(static_cast<int32_t>(getAgeForUnit(data.arg1) / 1000)))
@@ -2101,7 +2113,7 @@ void parseStandardConversions(String& s, bool useURLencode) {
   SMART_CONV(F("%c_utypestr%"),  getTypeStringForUnit(data.arg1))
   #endif // if FEATURE_ESPEASY_P2P
   #if FEATURE_STRING_VARIABLES
-  SMART_CONV(F("%c_ts2wday%"),   get_weekday_from_timestamp(static_cast<uint32_t>(data.arg1)))
+  SMART_CONV(F("%c_ts2wday%"),   get_weekday_from_timestamp(static_cast<uint32_t>(data.intArg1)))
   #endif // if FEATURE_STRING_VARIABLES
   #ifndef LIMIT_BUILD_SIZE
   SMART_CONV(F("%c_d2r%"),       doubleToString(radians(data.arg1)))
@@ -2113,15 +2125,15 @@ void parseStandardConversions(String& s, bool useURLencode) {
   #define SMART_CONV(T, FUN) \
           while (getConvertArgument2((T), data)) { repl(data, (FUN)); }
   SMART_CONV(F("%c_dew_th%"),       toString(compute_dew_point_temp(data.arg1, data.arg2), 2))
-  SMART_CONV(F("%c_2hex%"),         formatToHex_no_prefix(data.arg1, data.arg2))
+  SMART_CONV(F("%c_2hex%"),         formatToHex_no_prefix(static_cast<uint32_t>(data.intArg1), data.arg2))
   #if FEATURE_ESPEASY_P2P
   SMART_CONV(F("%c_u2ip%"),         formatUnitToIPAddress(data.arg1, data.arg2))
   #endif
   SMART_CONV(F("%c_alt_pres_sea%"), toString(altitudeFromPressure(data.arg1, data.arg2), 2))
   SMART_CONV(F("%c_sea_pres_alt%"), toString(pressureElevation(data.arg1, data.arg2), 2))
   #if FEATURE_STRING_VARIABLES
-  SMART_CONV(F("%c_ts2date%"),      get_date_time_from_timestamp(static_cast<uint32_t>(data.arg1), !essentiallyZero(data.arg2), false))
-  SMART_CONV(F("%c_ts2isodate%"),   get_date_time_from_timestamp(static_cast<uint32_t>(data.arg1), !essentiallyZero(data.arg2), true))
+  SMART_CONV(F("%c_ts2date%"),      get_date_time_from_timestamp(static_cast<uint32_t>(data.intArg1), !essentiallyZero(data.arg2), false))
+  SMART_CONV(F("%c_ts2isodate%"),   get_date_time_from_timestamp(static_cast<uint32_t>(data.intArg1), !essentiallyZero(data.arg2), true))
   #endif // if FEATURE_STRING_VARIABLES
 
   #if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
@@ -2129,8 +2141,8 @@ void parseStandardConversions(String& s, bool useURLencode) {
   #else
   SMART_CONV(F("%c_random%"), floatToString(HwRandom_f(data.arg1, data.arg2), 3, true))
   #endif // if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
-  SMART_CONV(F("%c_to2c%"),   toString(toTwosComplement(static_cast<int32_t>(data.arg1), static_cast<uint8_t>(data.arg2)), 0))
-  SMART_CONV(F("%c_fr2c%"),   toString(fromTwosComplement(static_cast<uint32_t>(data.arg1), static_cast<uint8_t>(data.arg2)), 0))
+  SMART_CONV(F("%c_to2c%"),   toString(toTwosComplement(static_cast<int32_t>(data.intArg1), static_cast<uint8_t>(data.arg2)), 0))
+  SMART_CONV(F("%c_fr2c%"),   toString(fromTwosComplement(static_cast<uint32_t>(data.intArg1), static_cast<uint8_t>(data.arg2)), 0))
   #undef SMART_CONV
 
   #if FEATURE_STRING_VARIABLES
