@@ -8,10 +8,6 @@
 #include "../../../src/Helpers/Networking.h"
 #include "../../../src/Helpers/StringConverter.h"
 
-#ifdef ESP8266
-# include <ESP8266WiFi.h>
-#endif
-
 namespace ESPEasy {
 namespace net {
 
@@ -63,16 +59,9 @@ static bool matchNetworkInterface(networkIndex_t   index,
 #endif // ifdef ESP32
 #ifdef ESP8266
   IPAddress interfaceIP;
-  IPAddress subnet(255, 255, 255, 0);
+  IPAddress subnet;
 
-  if (index == NETWORK_INDEX_WIFI_STA) {
-    interfaceIP = WiFi.localIP();
-    subnet      = WiFi.subnetMask();
-  } else if (index == NETWORK_INDEX_WIFI_AP) {
-    interfaceIP = WiFi.softAPIP();
-  }
-
-  if (!IPAddressSet(interfaceIP)) { return false; }
+  if (!getNetworkInterfaceIP(index, interfaceIP, subnet)) { return false; }
 
   clientInSubnet = NWPlugin::IP_in_subnet(interfaceIP, clientIP, subnet);
 #endif // ifdef ESP8266
