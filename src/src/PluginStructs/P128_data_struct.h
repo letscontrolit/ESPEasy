@@ -2218,8 +2218,8 @@ const uint8_t PROGMEM ftv_colors[] = {
 # define P128_CONFIG_LED_COUNT  PCONFIG(0)
 # define P128_CONFIG_MAX_BRIGHT PCONFIG(1)
 
-# define SPEED_MAX 50
-# define ARRAYSIZE 300 // Max LED Count
+# define P128_SPEED_MAX  50
+# define P128_ARRAY_SIZE 300 // Max LED Count
 
 // # define P128_USES_GRB // Different type of pixel?
 
@@ -2251,34 +2251,34 @@ const uint8_t PROGMEM ftv_colors[] = {
 
 # define NEOPIXEL_LIB NeoPixelBrightnessBus   // Neopixel library type
 # if defined(ESP32)
-#  define METHOD NeoWs2812xMethod             // Automatic method, user selected pin
+#  define P128_METHOD NeoWs2812xMethod             // Automatic method, user selected pin
 # endif // if defined(ESP32)
 # if defined(ESP8266)
-#  define METHOD NeoEsp8266Uart1800KbpsMethod // GPIO2 - use NeoEsp8266Uart0800KbpsMethod for GPIO1(TX)
+#  define P128_METHOD NeoEsp8266Uart1800KbpsMethod // GPIO2 - use NeoEsp8266Uart0800KbpsMethod for GPIO1(TX)
 # endif // if defined(ESP8266)
 
 # if defined GRB
-  #  define FEATURE NeoGrbFeature
+  #  define P128_FEATURE NeoGrbFeature
 # elif defined GRBW
-  #  define FEATURE NeoGrbwFeature
+  #  define P128_FEATURE NeoGrbwFeature
 # elif defined RGB
-  #  define FEATURE NeoRgbFeature
+  #  define P128_FEATURE NeoRgbFeature
 # elif defined RGBW
-  #  define FEATURE NeoRgbwFeature
+  #  define P128_FEATURE NeoRgbwFeature
 # elif defined BRG
-  #  define FEATURE NeoBrgFeature
+  #  define P128_FEATURE NeoBrgFeature
 # elif defined BGR
-  #  define FEATURE NeoBgrFeature
+  #  define P128_FEATURE NeoBgrFeature
 # elif defined RBG
-  #  define FEATURE NeoRbgFeature
+  #  define P128_FEATURE NeoRbgFeature
 # else // if defined GRB
-  #  define FEATURE NeoGrbFeature
+  #  define P128_FEATURE NeoGrbFeature
 # endif // if defined GRB
 
 # if P128_ENABLE_FAKETV
-#  define NUMPixels (sizeof(ftv_colors) / sizeof(ftv_colors[0]))
+#  define P128_NUMPixels (sizeof(ftv_colors) / sizeof(ftv_colors[0]))
 # else // if P128_ENABLE_FAKETV
-#  define NUMPixels (26000)
+#  define P128_NUMPixels (26000)
 # endif // if P128_ENABLE_FAKETV
 
 enum class P128_modetype {
@@ -2308,7 +2308,7 @@ public:
 
 private:
 
-  NEOPIXEL_LIB<FEATURE, METHOD> *Plugin_128_pixels = nullptr;
+  NEOPIXEL_LIB<P128_FEATURE, P128_METHOD> *Plugin_128_pixels = nullptr;
 
   uint16_t pos        = 0;
   uint16_t color      = 0;
@@ -2320,8 +2320,8 @@ private:
   uint16_t colorcount = 0;
 
 # if defined(RGBW) || defined(GRBW)
-  RgbwColor rgb_target[ARRAYSIZE],
-            rgb_old[ARRAYSIZE],
+  RgbwColor rgb_target[P128_ARRAY_SIZE],
+            rgb_old[P128_ARRAY_SIZE],
             rgb, rrggbb,
             rgb_tick_b = HtmlColor(0x505050),
             rgb_tick_s = HtmlColor(0x101010),
@@ -2329,8 +2329,8 @@ private:
             rgb_h      = HtmlColor(0x0000FF),
             rgb_s      = HtmlColor(0xFF0000);
 # else // if defined(RGBW) || defined(GRBW)
-  RgbColor rgb_target[ARRAYSIZE],
-           rgb_old[ARRAYSIZE],
+  RgbColor rgb_target[P128_ARRAY_SIZE],
+           rgb_old[P128_ARRAY_SIZE],
            rgb, rrggbb,
            rgb_tick_b = HtmlColor(0x505050),
            rgb_tick_s = HtmlColor(0x101010),
@@ -2396,7 +2396,7 @@ private:
   uint8_t brightness = 31;
 
   uint32_t counter20ms          = 0;
-  uint32_t starttime[ARRAYSIZE] = { 0 };
+  uint32_t starttime[P128_ARRAY_SIZE] = { 0 };
   uint32_t starttimerb          = 0;
   uint32_t maxtime              = 0;
 
@@ -2424,7 +2424,7 @@ private:
 
   // Fire
   uint32_t fireTimer = 0;
-  RgbColor leds[ARRAYSIZE];
+  RgbColor leds[P128_ARRAY_SIZE];
   void                       fire(void);
 
   const __FlashStringHelper* P128_modeType_toString(P128_modetype modeType);
@@ -2443,7 +2443,7 @@ private:
                               uint8_t scale);
 
   // Fire2012: Array of temperature readings at each simulation cell
-  byte heat[ARRAYSIZE] = { 0 };
+  byte heat[P128_ARRAY_SIZE] = { 0 };
   void             Fire2012(void);
   void             fire_flicker();
   void             Plugin_128_simpleclock();
