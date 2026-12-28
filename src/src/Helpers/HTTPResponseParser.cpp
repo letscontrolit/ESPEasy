@@ -9,22 +9,31 @@
 # include "../Helpers/StringProvider.h"
 
 # if FEATURE_JSON_EVENT
+#  include "../Helpers/ESPEasy_math.h"
 #  include "../Helpers/ESPEasy_Storage.h"
 #  include "../Helpers/JSON_helper.h"
 #  include "../WebServer/LoadFromFS.h"
 
 #  include <ArduinoJson.h>
 
+#  if !FEATURE_JSON_PARSE
+static String jsonDoubleToString(const double& value) {
+  if (isnan(value) || isinf(value)) { return F("null"); } // Same as for a missing value
+
+#   if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
+  const int nr_decimals = maxNrDecimals_fpType(value); // Larger values have less accurate decimals
+#   else // if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
+  const int nr_decimals = ESPEASY_FLOAT_NR_DECIMALS;
+#   endif // if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
+
+  return doubleToString(value, nr_decimals, true);
+}
+#  endif // if !FEATURE_JSON_PARSE
+
 /**
  * @brief Reads and processes keys from a json.keys file and navigates the JSON document.
  */
 static void readAndProcessJsonKeys(DynamicJsonDocument *root, int numJson) {
-#  if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
-  int nr_decimals = ESPEASY_DOUBLE_NR_DECIMALS;
-#  else // ifdef FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
-  int nr_decimals = ESPEASY_FLOAT_NR_DECIMALS;
-#  endif // ifdef FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
-
   // Open the `json.keys` file
 #  ifdef ESP8266
   const String fileName = F("json.keys");
@@ -143,7 +152,7 @@ static void readAndProcessJsonKeys(DynamicJsonDocument *root, int numJson) {
       if (value.is<int>()) {
         csvOutput += String(value.as<int>());
       } else if (value.is<float>()) {
-        csvOutput += doubleToString(value.as<double>(), nr_decimals, true);
+        csvOutput += jsonDoubleToString(value.as<double>());
       } else if (value.is<const char *>()) {
         csvOutput += String(value.as<const char *>());
       } else if (value.is<JsonArray>()) {
@@ -156,7 +165,7 @@ static void readAndProcessJsonKeys(DynamicJsonDocument *root, int numJson) {
           if (element.is<int>()) {
             csvOutput += String(element.as<int>());
           } else if (element.is<float>()) {
-            csvOutput += doubleToString(element.as<double>(), nr_decimals, true);
+            csvOutput += jsonDoubleToString(element.as<double>());
           } else if (element.is<const char *>()) {
             csvOutput += String(element.as<const char *>());
           } else {

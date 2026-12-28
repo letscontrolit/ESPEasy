@@ -7,6 +7,7 @@
 // #######################################################################################################
 
 /** Changelog:
+ * 2026-12-27 tonhuisman: Limit number of Day,Time fields when saving, don't limit Value to 8 bit
  * 2023-12-28 tonhuisman: Exclude some code that won't work for PLUGIN_BUILD_MINIMAL_OTA builds
  * 2023-12-19 tonhuisman: Fix Value input On/Off only to behave exactly like when using a GPIO, except for changing the GPIO state
  * 2023-12-16 tonhuisman: Add support for _GET_CONFIG_VALUE function, with [Clock#GetTimeX] and [Clock#GetValueX], where X is
@@ -190,7 +191,7 @@ boolean Plugin_043(uint8_t function, struct EventStruct *event, String& string)
         else {
           addHtml(strformat(F("Value %d:"), x + 1));
           addNumericBox(concat(F("state"), x),
-                        Cache.getTaskDevicePluginConfig(event->TaskIndex, x), INT_MIN, INT_MAX);
+                        Cache.getTaskDevicePluginConfig(event->TaskIndex, x), INT16_MIN, INT16_MAX); // Stored as int16_t
         }
       }
       success = true;
@@ -199,7 +200,8 @@ boolean Plugin_043(uint8_t function, struct EventStruct *event, String& string)
 
     case PLUGIN_WEBFORM_SAVE:
     {
-      P043_MAX_SETTINGS = getFormItemInt(F("vcount"));
+      const int vcount = getFormItemInt(F("vcount"));
+      P043_MAX_SETTINGS = constrain(vcount, 1, PLUGIN_EXTRACONFIGVAR_MAX);
       P043_SIMPLE_VALUE = isFormItemChecked(F("simpl")) ? 1 : 0;
 
       for (int x = 0; x < P043_MAX_SETTINGS; x++)
@@ -251,7 +253,7 @@ boolean Plugin_043(uint8_t function, struct EventStruct *event, String& string)
 
         if (matchClockEvent(clockEvent, clockSet))
         {
-          uint8_t state = Cache.getTaskDevicePluginConfig(event->TaskIndex, x);
+          int16_t state = Cache.getTaskDevicePluginConfig(event->TaskIndex, x);
 
           if (state != 0)
           {
