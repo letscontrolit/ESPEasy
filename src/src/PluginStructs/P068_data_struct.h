@@ -15,10 +15,12 @@ public:
   P068_SHT3X() = delete;
   virtual ~P068_SHT3X() = default;
 
-  void        readFromSensor(void);
+  // Returns true when new, valid, values are read.
+  // On a checksum error the previous values are kept, when there is no (complete) response the values are set to NAN.
+  bool        readFromSensor(void);
 
-  float tmp    = 0.0f;
-  float hum    = 0.0f;
+  float tmp    = NAN;
+  float hum    = NAN;
   float tmpOff = 0.0f;
 
 private:
