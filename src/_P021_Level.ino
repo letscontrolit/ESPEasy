@@ -400,8 +400,9 @@ boolean Plugin_021(uint8_t function, struct EventStruct *event, String& string)
       # ifndef P021_MIN_BUILD_SIZE
       const bool isRemote = equals(command, F("remote"));
 
-      if (isRemote) {
-        P021_remote[event->TaskIndex] = !essentiallyZero(result); // FIXME result is always 0.0 here!?
+      if (isRemote && !isError(Calculate(value, result))) {
+        P021_remote[event->TaskIndex] = !essentiallyZero(result);
+        success                       = true;
       }
       # endif // ifndef P021_MIN_BUILD_SIZE
 
