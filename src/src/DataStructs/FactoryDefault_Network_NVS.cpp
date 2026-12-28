@@ -7,10 +7,10 @@
 
 // Max. 15 char keys for ESPEasy Factory Default marked keys
 # define FACTORY_DEFAULT_NVS_WIFI_IP_KEY       "WiFI_IP"
-# ifdef FEATURE_ETHERNET
+# if FEATURE_ETHERNET
 #  define FACTORY_DEFAULT_NVS_ETH_IP_KEY       "ETH_IP"
 #  define FACTORY_DEFAULT_NVS_ETH_HW_CONF_KEY  "ETH_HW_CONF"
-# endif // ifdef FEATURE_ETHERNET
+# endif // if FEATURE_ETHERNET
 
 bool FactoryDefault_Network_NVS::applyToSettings_from_NVS(ESPEasy_NVS_Helper& preferences)
 {
