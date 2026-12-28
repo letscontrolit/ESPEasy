@@ -485,6 +485,12 @@ P092_data_struct::~P092_data_struct() {
 }
 
 bool P092_data_struct::init(int8_t pin1, int P092DeviceIndex, eP092pinmode P092pinmode) {
+  if (DLbus_Data != nullptr) { // Called again, f.e. after changing the pin
+    if (DLbus_Data->ISR_DLB_Pin != 0xFF) {
+      detachInterrupt(digitalPinToInterrupt(DLbus_Data->ISR_DLB_Pin));
+    }
+    delete DLbus_Data;
+  }
   DLbus_Data = new (std::nothrow) DLBus;
 
   if (DLbus_Data == nullptr) {
