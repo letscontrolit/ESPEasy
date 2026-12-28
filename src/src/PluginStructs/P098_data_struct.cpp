@@ -249,7 +249,8 @@ void P098_data_struct::updatePosition()
 
   uint64_t time = getMicros64();
 
-  uint64_t steps = ((time-lastVirtualSpeedApplied_us)*((uint64_t)_config.virtualSpeed))/1000ul;
+  // Must be signed, as direction can be negative
+  const int64_t steps = static_cast<int64_t>(((time-lastVirtualSpeedApplied_us)*((uint64_t)_config.virtualSpeed))/1000ul);
   if(_config.PWM_mode == P098_config_struct::PWM_mode_type::NoPWM) {
     position += direction*steps;
   } else {

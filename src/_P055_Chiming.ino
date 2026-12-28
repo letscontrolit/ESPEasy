@@ -85,7 +85,7 @@ public:
 
 static Plugin_055_Data_c *Plugin_055_Data = nullptr;
 
-static void Plugin_055_SetStateEnd(long duration)
+void Plugin_055_SetStateEnd(long duration)
 {
   if (Plugin_055_Data == nullptr) { return; }
 
