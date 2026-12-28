@@ -9,6 +9,7 @@
 #include "../Helpers/Hardware_device_info.h"
 #include "../Helpers/Misc.h"
 #include "../Helpers/StringConverter.h"
+#include "../WebServer/AccessControl.h"
 
 #if FEATURE_ARDUINO_OTA
   //enable Arduino OTA updating.
@@ -64,6 +65,55 @@ bool OTA_possible(uint32_t& maxSketchSize, bool& use2step) {
 #endif // if defined(ESP8266)
 }
 
+// The handlers for /update are part of the HTTP updater libraries, which don't check the IP address of the client.
+// This handler must be added before those, so it can take over any request for /update (including file uploads)
+// from a client that isn't allowed. The uploaded data is ignored, as canUpload() returns false by default.
+# ifdef ESP32
+class OTA_IPfilter : public RequestHandler {
+public:
+
+  using RequestHandler::canHandle;
+
+  bool canHandle(WebServer& server, HTTPMethod method, const String& uri) override {
+    return isBlocked(uri);
+  }
+
+  bool handle(WebServer& server, HTTPMethod method, const String& uri) override {
+    clientIPallowed(); // Sends the 403 response
+    return true;
+  }
+
+# endif // ifdef ESP32
+# ifdef ESP8266
+#  ifdef CORE_POST_3_0_0
+using OTA_uri_t = const String&;
+#  else // ifdef CORE_POST_3_0_0
+using OTA_uri_t = String;
+#  endif // ifdef CORE_POST_3_0_0
+
+class OTA_IPfilter : public ESP8266WebServer::RequestHandlerType {
+public:
+
+  bool canHandle(HTTPMethod method, OTA_uri_t uri) override {
+    return isBlocked(uri);
+  }
+
+  bool handle(ESP8266WebServer& server, HTTPMethod method, OTA_uri_t uri) override {
+    clientIPallowed(); // Sends the 403 response
+    return true;
+  }
+
+# endif // ifdef ESP8266
+
+private:
+
+  static bool isBlocked(const String& uri) {
+    return equals(uri, F("/update")) && !clientIPallowed(false);
+  }
+};
+
+static OTA_IPfilter ota_IPfilter;
+
 void OTA_updateCredentials()
 {
   uint32_t maxSketchSize{};
@@ -72,6 +122,7 @@ void OTA_updateCredentials()
   static bool setupDone = false;
   if (Settings.AllowOTAUnlimited() || OTA_possible(maxSketchSize, use2step)) {
     if (!setupDone) {
+      web_server.addHandler(&ota_IPfilter); // Must be added before the handlers of httpUpdater
       httpUpdater.setup(
         &web_server,
         DEFAULT_ADMIN_USERNAME,

@@ -28,7 +28,7 @@ bool clientIPinSubnetDefaultNetwork() {
     ESPEasy::net::NetworkBroadcast());
 }
 
-bool clientIPallowed()
+bool clientIPallowed(bool sendResponse)
 {
   #if ESP_IDF_VERSION_MAJOR>=5
   // FIXME TD-er: remoteIP() is reporting incorrect value
@@ -45,6 +45,9 @@ bool clientIPallowed()
   if (!blockedByInterface && ESPEasy::net::ipInAllowedSubnet(remoteIP)) {
     return true;
   }
+
+  if (!sendResponse) { return false; }
+
   String response = concat(F("IP blocked: "), formatIP(remoteIP));
   web_server.send(403, F("text/html"), response);
 
