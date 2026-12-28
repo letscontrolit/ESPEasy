@@ -727,6 +727,8 @@ String AdaGFXparseTemplate(const String      & tmpString,
 
     if (!replace.isEmpty()) {
       result.replace(result.substring(hexPrefix, hexPostfix + 1), replace);
+    } else {
+      hexPrefix = hexPostfix + 1; // Nothing to replace, continue after the closing bracket
     }
   }
 
@@ -1453,7 +1455,7 @@ bool AdafruitGFX_helper::processCommand(const String& string) {
     case adagfx_commands_e::txs: // txs: Text size = font scaling, 1..10
 
       if ((argCount == 1) && (nParams[0] >= 0) && (nParams[0] <= 10)) {
-        _fontscaling = nParams[0];
+        _fontscaling = nParams[0] > 0 ? nParams[0] : 1; // 0 is accepted as 1
         _display->setTextSize(_fontscaling);
         calculateTextMetrics(_fontwidth, _fontheight, _heightOffset, _isProportional);
         success = true;

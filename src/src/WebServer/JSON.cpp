@@ -1,5 +1,6 @@
 #include "../WebServer/JSON.h"
 
+#include "../WebServer/AccessControl.h"
 #include "../WebServer/JSON.h"
 #include "../WebServer/Markup_Forms.h"
 
@@ -38,6 +39,8 @@ static void stream_comma_newline() { addHtml(',', '\n'); }
 
 void handle_csvval()
 {
+  if (!clientIPallowed()) { return; }
+
   TXBuffer.startJsonStream();
   const int printHeader = getFormItemInt(F("header"), 1);
   bool printHeaderValid = true;
@@ -120,6 +123,8 @@ void handle_csvval()
 // ********************************************************************************
 void handle_json()
 {
+  if (!clientIPallowed()) { return; }
+
   START_TIMER
   const int  taskNr           = getFormItemInt(F("tasknr"), 0); // 1-based task number
   const bool showSpecificTask = taskNr >= 1 && taskNr <= static_cast<int>(TASKS_MAX);
@@ -665,6 +670,8 @@ void handle_json_stream_task_value_data(TaskValuesWriterHelper*data)
 #ifdef WEBSERVER_NEW_UI
 
 void handle_timingstats_json() {
+  if (!clientIPallowed()) { return; }
+
   TXBuffer.startJsonStream();
   json_init();
   json_open();

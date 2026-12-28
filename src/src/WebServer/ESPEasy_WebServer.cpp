@@ -394,6 +394,8 @@ static void WebServerInit()
   if (Settings.UseSSDP)
   {
     web_server.on(F("/description.xml"), HTTP_GET, []() {
+      if (!clientIPallowed()) { return; }
+
       # ifdef MUSTFIX_CLIENT_TIMEOUT_IN_SECONDS
 
       // See: https://github.com/espressif/arduino-esp32/pull/6676

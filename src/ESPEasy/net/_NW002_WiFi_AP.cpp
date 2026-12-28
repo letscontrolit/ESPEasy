@@ -229,9 +229,18 @@ bool NWPlugin_002(NWPlugin::Function function, EventStruct *event, String& strin
         IPAddress client_ip;
         client_ip.fromString(string);
 
+# ifdef ESP8266
+        IPAddress ap_ip;
+        IPAddress subnet;
+
+        success = getNetworkInterfaceIP(event->NetworkIndex, ap_ip, subnet) &&
+                  NWPlugin::IP_in_subnet(ap_ip, client_ip, subnet);
+# else // ifdef ESP8266
+
         // FIXME TD-er: Do we allow to set the subnetmask for AP to anything else?
         const IPAddress subnet(255, 255, 255, 0);
         success = NWPlugin::IP_in_subnet(WiFi.softAPIP(), client_ip, subnet);
+# endif // ifdef ESP8266
       }
       break;
     }
