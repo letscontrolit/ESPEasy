@@ -252,6 +252,12 @@ bool P035_data_struct::handleRawRaw2Encoding(const String& cmd) {
 
       // Loop through 5 LSB (bits 16, 8, 4, 2, 1)
       for (unsigned int shft = 1; shft < 6; shft++) {
+        if (idx >= P35_Ntimings) { // Code too long, there is always at least 1 more value to add
+          delete[] buf;
+          buf = nullptr;
+          return addErrorTrue();
+        }
+
         // if bit is 1 (5th position - 00010000 = 16)
         if ((c & 16) != 0) {
           // add 1 to counter c1
@@ -309,6 +315,12 @@ bool P035_data_struct::handleRawRaw2Encoding(const String& cmd) {
     // Finally, we need to process the last counted bit that we were
     // processing
 
+    if (idx >= P35_Ntimings) { // Code too long
+      delete[] buf;
+      buf = nullptr;
+      return addErrorTrue();
+    }
+
     // If we have pendings 0s
     if (c0 > 0) {
       buf[idx++] = c0 * IrBLen;
@@ -333,14 +345,15 @@ bool P035_data_struct::handleRawRaw2Encoding(const String& cmd) {
       char c = IrRaw[i++];
 
       if (c == '*') {
-        if (((i + 2) >= total) || ((idx + (rep = from_32hex(IrRaw[i++])) * 2) > (sizeof(buf[0]) * P35_Ntimings))) {
+        // rep must be at least 1, and all repeated pairs have to fit in the buffer
+        if (((i + 2) >= total) || ((rep = from_32hex(IrRaw[i++])) == 0) || (rep > ((P35_Ntimings - idx) / 2u))) {
           delete[] buf;
           buf = nullptr;
           return addErrorTrue();
         }
         gotRep = 2;
       } else {
-        if (((c == '^') && ((i + 1u) >= total)) || ((idx + 2u) >= (sizeof(buf[0]) * P35_Ntimings))) {
+        if (((c == '^') && ((i + 1u) >= total)) || (idx >= P35_Ntimings)) {
           delete[] buf;
           buf = nullptr;
           return addErrorTrue();
