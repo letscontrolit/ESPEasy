@@ -67,7 +67,7 @@
 # define PLUGIN_055_FIFO_SIZE 64 // must be power of 2
 # define PLUGIN_055_FIFO_MASK (PLUGIN_055_FIFO_SIZE - 1)
 
-class CPlugin_055_Data {
+class Plugin_055_Data_c {
 public:
 
   uint32_t millisStateEnd = 0; // 0 = not active
@@ -83,7 +83,7 @@ public:
   uint8_t FIFO_IndexW             = 0;
 };
 
-static CPlugin_055_Data *Plugin_055_Data = nullptr;
+static Plugin_055_Data_c *Plugin_055_Data = nullptr;
 
 static void Plugin_055_SetStateEnd(long duration)
 {
@@ -192,7 +192,7 @@ boolean Plugin_055(uint8_t function, struct EventStruct *event, String& string)
     case PLUGIN_INIT:
     {
       if (!Plugin_055_Data) {
-        Plugin_055_Data = new (std::nothrow) CPlugin_055_Data();
+        Plugin_055_Data = new (std::nothrow) Plugin_055_Data_c();
       }
 
       if (Plugin_055_Data != nullptr) {
