@@ -10,7 +10,8 @@
 // ********************************************************************************
 bool clientIPinSubnetDefaultNetwork();
 
-bool clientIPallowed();
+// sendResponse: Reply with a 403 and add a log when the client is not allowed
+bool clientIPallowed(bool sendResponse = true);
 
 
 void clearAccessBlock();
