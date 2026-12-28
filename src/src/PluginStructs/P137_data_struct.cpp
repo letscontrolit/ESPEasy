@@ -266,8 +266,8 @@ float P137_data_struct::read_value(P137_valueOptions_e value) {
 // **************************************************************************/
 // plugin_write: Process commands
 // **************************************************************************/
-const char P137_subcommands[] PROGMEM = "ldo2|ldo3|ldoio|gpio0|gpio1|gpio2|gpio3|gpio4|dcdc2|dcdc3|ldo2perc|lco3perc|ldoioperc|"
-                                        "dcdc2perc|dcdc3pers|ldo2map|lco3map|ldoiomap|dcdc2map|dcdc3map|";
+const char P137_subcommands[] PROGMEM = "ldo2|ldo3|ldoio|gpio0|gpio1|gpio2|gpio3|gpio4|dcdc2|dcdc3|ldo2perc|ldo3perc|ldoioperc|"
+                                        "dcdc2perc|dcdc3perc|ldo2map|ldo3map|ldoiomap|dcdc2map|dcdc3map|";
 enum class P137_subcommands_e : int8_t {
   invalid = -1,
   ldo2    = 0,
