@@ -12,3 +12,16 @@
 .. |P180_compileinfo| replace:: `.`
 .. |P180_usedlibraries| replace:: `.`
 
+.. |P182_name| replace:: :cyan:`HLK-LD2451 Radar Speed Sensor`
+.. |P182_type| replace:: :cyan:`Presence`
+.. |P182_typename| replace:: :cyan:`Presence - HLK-LD2451 Radar Speed Sensor`
+.. |P182_porttype| replace:: `Serial`
+.. |P182_status| replace:: `.`
+.. |P182_status_lb| replace:: `.`
+.. |P182_github| replace:: P182_LD2451.ino
+.. _P182_github: https://github.com/letscontrolit/ESPEasy/blob/mega/src/_P182_LD2451.ino
+.. |P182_usedby| replace:: `Hi-Link HLK-LD2451 24 GHz radar`
+.. |P182_shortinfo| replace:: `HLK-LD2451 target motion and vehicle-speed radar`
+.. |P182_maintainer| replace:: `thomastech`
+.. |P182_compileinfo| replace:: `ESP32 only`
+.. |P182_usedlibraries| replace:: `.`

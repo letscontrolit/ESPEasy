@@ -1,0 +1,817 @@
+.. include:: ../Plugin/_plugin_substitutions_p18x.repl
+.. _P182_page:
+
+|P182_typename|
+==================================================
+
+|P182_shortinfo|
+
+Plugin details
+--------------
+
+Type: |P182_type|
+
+Name: |P182_name|
+
+Status ESP32: |P182_status|
+
+Status ESP8266: |P182_status_lb|
+
+GitHub: |P182_github|_
+
+Maintainer: |P182_maintainer|
+
+Used libraries: |P182_usedlibraries|
+
+Description
+-----------
+
+The Hi-Link HLK-LD2451 is a 24 GHz FMCW moving-target radar intended primarily
+for vehicle and traffic applications. It reports target count, angle, distance,
+direction, speed and signal-to-noise ratio (SNR) over a TTL UART.
+
+P182 provides presence and motion data, raw and signed speed, target filtering,
+optional geometry speed correction and guarded access to the LD2451 persistent
+settings. Advanced features add vehicle-pass processing, pass-speed estimation,
+software distance/ROI filtering and vehicle counting.
+
+.. important::
+
+   **Application scope:** P182 was developed and field tested for measuring
+   vehicle traffic in a residential neighborhood environment. It has also been
+   successfully used to create a large radar speed sign using a custom two-digit
+   7-segment NeoPixel display. The plugin has not been tested in congested or
+   high-speed traffic environments, so performance in those applications is
+   currently unknown.
+
+Hardware
+--------
+
+The LD2451 uses a 5 V supply and 3.3 V UART logic levels.
+
+Connect:
+
+* LD2451 TX to the ESPEasy-selected RX GPIO.
+* LD2451 RX to the ESPEasy-selected TX GPIO.
+* GND to GND.
+* Supply the LD2451 from an appropriate 5 V source.
+
+Normal communication is fixed at 115200 baud, 8 data bits, no parity and 1 stop
+bit. P182 uses the ESPEasy Serial Helper for port and GPIO selection.
+
+The ESPEasy ``Serial Port`` selector is restricted to ``HW Serial`` and
+``I2C Serial``. ``USB HWCDC`` and ``S/W Serial`` are intentionally not offered.
+For a directly connected LD2451, use a hardware UART. ``I2C Serial`` may be used
+with an ESPEasy-supported I2C serial interface that provides reliable
+bidirectional operation at 115200 baud.
+
+Custom build
+------------
+
+Compatible devices
+^^^^^^^^^^^^^^^^^^
+
+P182 is for **ESP32 builds only**. It is not supported on ESP8266/ESP82xx. Use an
+ESP32 target supported by ESPEasy and a serial interface that supports reliable
+bidirectional operation at the LD2451's fixed 115200 baud rate.
+
+Plugin selection
+^^^^^^^^^^^^^^^^
+
+``USES_P182`` is required to include Plugin 182 in a custom ESPEasy build. Add
+this to ``src/Custom.h``::
+
+  #define USES_P182
+
+Advanced features
+^^^^^^^^^^^^^^^^^
+
+On normal ESP32 builds, P182 advanced features are enabled by default when
+``USES_P182`` is defined. Advanced features include vehicle-pass tracking,
+pass-speed estimation, software distance/ROI filtering and vehicle counting.
+
+When ``LIMIT_BUILD_SIZE`` is active, advanced features are omitted by default.
+They can be explicitly enabled in ``src/Custom.h``::
+
+  #define USES_P182
+  #define P182_ADVANCED_FEATURES 1
+
+To explicitly build P182 without the advanced features, use::
+
+  #define USES_P182
+  #define P182_ADVANCED_FEATURES 0
+
+``P182_ADVANCED_FEATURES`` is a numeric 0/1 feature switch. Defining it without
+a value is not the intended form. ``USES_P182`` remains the plugin-enable macro
+and is always required.
+
+Configuration
+-------------
+
+
+Operating mode
+^^^^^^^^^^^^^^
+
+``Continuous``
+  Default. Reports the currently selected target. When no valid target is
+  present, the normal target values return zero.
+
+``Captured``
+  Treats uninterrupted target activity as one detection episode. P182 retains
+  the highest selected-target speed seen during that episode together with the
+  Distance, Angle and SNR from the same sample.
+
+Captured mode does not assign persistent target IDs.
+
+Speed units
+^^^^^^^^^^^
+
+Select ``KPH`` or ``MPH`` for reported speed values. The default is ``KPH``.
+Distance and the LD2451 configuration fields remain in their documented native units.
+
+The LD2451 reports speed as integer km/h. MPH is converted from that value, so
+repeated steps such as 13.7, 14.3 or 18.6 MPH are normal and do not represent
+native 0.1 MPH radar resolution.
+
+Target selection
+^^^^^^^^^^^^^^^^
+
+``Nearest Target``
+  Default. Selects the valid target with the smallest reported distance.
+
+``Fastest Target``
+  Selects the valid target with the greatest speed magnitude.
+
+``Highest SNR Target``
+  Selects the valid target with the greatest SNR.
+
+``First Reported Target``
+  Selects the first valid target in the LD2451 frame.
+
+``Fastest Approaching Target``
+  Selects the fastest valid approaching target.
+
+``Fastest Receding Target``
+  Selects the fastest valid target moving away.
+
+Target filtering and ROI
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+Angle filter
+~~~~~~~~~~~~
+
+``Minimum target angle`` and ``Maximum target angle`` define a software filter.
+A target outside the configured angle range is ignored before target selection.
+The limits do not change the physical RF beam width. The default is -90 to +90
+degrees.
+
+Advanced distance filter
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Available only when ``P182_ADVANCED_FEATURES`` is ``1``.
+
+``Minimum target distance``
+  Range 0 through 100 meters. ``0`` disables the software minimum.
+
+``Maximum target distance``
+  Range 0 through 100 meters. ``0`` disables the software maximum. The LD2451
+  hardware maximum detection-distance setting still applies.
+
+In the advanced build, the angle and distance limits form one software region
+of interest (ROI). A target must satisfy both before it can be selected, used
+for geometry correction, included in vehicle-pass tracking or counted.
+
+Speed correction
+^^^^^^^^^^^^^^^^
+
+Geometry speed correction
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A radar measures the radial component of target speed. When the target path is
+laterally offset from the radar, the reported speed decreases as the target
+approaches the perpendicular crossing point. P182 can correct this cosine error
+using target Distance and the known perpendicular path offset.
+
+The correction is::
+
+  Corrected speed = Radar speed * R / sqrt(R^2 - D^2)
+
+where ``R`` is the LD2451 target distance and ``D`` is the perpendicular offset,
+both in meters.
+
+Correction affects Speed and SignedSpd only. Distance and Angle remain raw
+LD2451 values.
+
+For stability, correction is applied only when ``R > D`` and the correction
+factor is no greater than 2.0, corresponding to a derived geometry angle no
+greater than about 60 degrees. P182 does not use the LD2451-reported Angle for
+this calculation.
+
+When correction becomes invalid while the target is still present, Speed and
+SignedSpd hold their last valid corrected values. RawSpd and RawSignedSpd
+continue to update. ``GeomValid`` indicates whether the current selected
+target is providing a new valid corrected value.
+
+When the selected target disappears in Continuous mode, the held corrected
+speed is cleared and Speed/SignedSpd return to zero.
+
+Perpendicular offset to target path
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Range 0.0 through 25.0 meters with 0.1 m resolution. Enter the shortest
+perpendicular distance from the radar to the expected target path. It is always
+entered in meters regardless of the selected Speed Units.
+
+Advanced vehicle-pass processing
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+This section is available when ``P182_ADVANCED_FEATURES`` is ``1``.
+
+Pass completion timeout
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Range 500 through 5000 ms. Default 1000 ms.
+
+A vehicle pass remains active through brief missed detections. The pass is
+completed after no qualifying continuation has been seen for the configured
+timeout. A longer timeout tolerates more detection gaps but also increases the
+chance that closely spaced vehicles are treated as one pass.
+
+For residential traffic, start with 1000 ms. If one physical vehicle is being
+split into more than one pass because of brief detection gaps, increase the
+timeout experimentally in 500 ms steps: 1500, 2000, 2500 and, if necessary,
+3000 ms. Use the shortest value that reliably keeps one vehicle together as one
+pass. Higher timeout values keep an old pass active longer and can adversely
+affect count detection of fast-moving or closely spaced vehicles.
+
+P182 tracks only the target chosen by the configured Target Selection policy.
+When exactly one target remains after the software ROI filters, P182 treats it
+as the same active pass while it remains present. This avoids splitting one
+vehicle when the radar shifts its dominant reflection point. When multiple
+filtered targets are present, continuity is evaluated from distance, angle,
+direction and speed to maintain the active pass. This is intentionally simpler
+than persistent multi-target ID tracking.
+
+Pass-speed estimate
+~~~~~~~~~~~~~~~~~~~
+
+During one pass, P182 retains the three highest valid speed samples and updates
+the pass estimate from those samples as the vehicle is tracked. The final value
+is retained when the pass completes. This rejects a single high outlier while
+still representing the upper stable vehicle speed.
+
+* With three or more valid samples, the middle value of the three highest is
+  used.
+* With two valid samples, their average is used.
+* With one valid sample, that sample is used.
+* With geometry correction enabled, only samples with valid geometry correction
+  are eligible.
+* With geometry correction disabled, raw selected-target speed is eligible.
+* If no speed sample qualifies, the completed PeakSpd is 0.
+
+While a vehicle pass is active, ``PeakSpd`` and ``PeakSignedSpd`` show the
+developing estimate for that current pass. When the pass completes, the final
+estimate is retained until the next pass begins. ``PeakSignedSpd`` uses the
+direction at the start of the pass: positive for approaching and negative for
+receding.
+
+Vehicle counting
+~~~~~~~~~~~~~~~~
+
+When a new accepted vehicle pass begins, ``VehCnt`` increments exactly once.
+The pass direction is latched at the same time and increments either
+``ApproachCnt`` or ``RecedeCnt``. This makes the counters current from the first
+published event for the newly detected vehicle rather than waiting for pass
+completion. Counts are runtime values and reset when the ESP32/P182 restarts.
+Saving an enabled P182 task from the Device page preserves these counts across
+ESPEasy's immediate task reinitialization. Use ``ld2451,resetcounts`` to clear
+all three counts without restarting.
+
+Vehicle counting is intended primarily for residential applications where
+vehicle speed and traffic density are relatively low. It should not be treated
+as a precision traffic counter. Counts may be inaccurate in dense or high-speed
+traffic because P182 follows one selected target and infers pass continuity
+rather than maintaining persistent identities for multiple vehicles. Target
+selection, the software ROI and the Pass completion timeout can all influence
+count accuracy.
+
+``PassActive`` is 1 while a pass is being tracked, including the brief
+completion-timeout interval after a missed detection. Pass completion finalizes
+the retained peak-speed estimate and returns ``PassActive`` to 0; it does not
+increment the counters. For applications that record a completed vehicle speed,
+wait until ``PassActive`` returns to 0 before treating ``PeakSpd`` or
+``PeakSignedSpd`` as final.
+
+LD2451 radar settings
+^^^^^^^^^^^^^^^^^^^^^
+
+P182 reads the persistent settings from the physical LD2451 before presenting
+writable radar settings. Configuration communication uses bounded retries and
+verifies that normal target frames resume after configuration mode is closed.
+
+The fields use the sensor's native units:
+
+* Maximum detection distance: meters.
+* Radar direction: Away only, Approach only, or Both directions.
+* Minimum detection speed: km/h, always.
+* No-target delay: seconds.
+* Cumulative trigger count: count.
+* SNR sensitivity threshold: LD2451 threshold level.
+
+Modify sensor settings
+~~~~~~~~~~~~~~~~~~~~~~
+
+``Modify sensor settings`` is unchecked by default. Persistent LD2451 settings
+are written only when this box is explicitly selected. P182 writes only changed
+configuration groups, reads the settings back, exits configuration mode and
+verifies that normal radar frames resume.
+
+Maximum detection distance
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Range 10 through 100 meters.
+
+Radar direction
+~~~~~~~~~~~~~~~
+
+``Away only`` reports receding targets. ``Approach only`` reports approaching
+targets. ``Both directions`` reports both. P182 interprets the per-target
+protocol direction byte as 1 = approaching and 0 = receding.
+
+Minimum detection speed
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Range 0 through 120 km/h. This field always uses the LD2451 native km/h unit,
+even when task Speed Units is MPH.
+
+No-target delay
+~~~~~~~~~~~~~~~
+
+Range 0 through 255 seconds.
+
+The LD2451 uses this delay to hold its approaching-target alarm after a
+qualifying approaching target is no longer detected. While the delay is active,
+``ApproachAlarm`` and ``R_ApproachAlarm`` remain ``1`` and the LD2451 ``OT1``
+hardware output remains logic HIGH. If another qualifying approaching target is
+detected before the delay expires, the timer restarts. When the timer expires
+without another qualifying approach, the alarm becomes inactive and ``OT1``
+returns LOW.
+
+For example, with a No-target delay of 5 seconds, an approaching vehicle can
+leave the qualifying detection state while ``ApproachAlarm``,
+``R_ApproachAlarm`` and ``OT1`` remain active for up to another 5 seconds. If a
+new qualifying approaching detection occurs 3 seconds into that interval, the
+5-second delay restarts from that new detection.
+
+No-target delay is an **LD2451 alarm setting** and is separate from P182's
+``Pass completion timeout``. With No-target delay = 5 seconds and Pass completion
+timeout = 1000 ms, P182 can finish the tracked vehicle pass about 1 second after
+the last qualifying pass continuation while the LD2451 approach alarm and
+``OT1`` remain active for several additional seconds. Changing No-target delay
+does not change P182's vehicle-pass completion timeout.
+
+Cumulative trigger count
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Range 1 through 10 consecutive qualifying detections used by the LD2451 alarm
+logic.
+
+SNR sensitivity threshold
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The serial protocol provides ``0`` and explicit levels 3 through 8:
+
+``0``
+  Use the LD2451 internal default threshold, currently equivalent to level 4.
+
+``3``
+  Most sensitive selectable level. Weaker returns are more likely to be
+  accepted, but unwanted detections may also increase.
+
+``4``
+  Manufacturer default threshold level.
+
+``5`` through ``8``
+  Progressively less sensitive. Higher levels require a stronger target return;
+  level 8 is the least sensitive selectable level.
+
+This setting is different from the per-target SNR output, whose raw value can
+range much higher, including values up to 255.
+
+
+.. include:: DataAcquisition.repl
+
+Output values
+-------------
+
+P182 supports one through four active ESPEasy task-value slots, selected with
+the standard Output Data Type setting. The default is Quad with Speed, Distance,
+Angle and SNR; their default ESPEasy Value Names are ``Speed``, ``Dist``,
+``Angle`` and ``SNR``.
+
+Practical interpretation
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+The selectable values describe different stages of P182 processing. Use the
+following relationships when choosing values for Rules, controllers or external
+logging:
+
+* ``Speed`` is normally the best value for the operational vehicle speed. It is
+  the selected target's speed and includes geometry correction when that feature
+  is enabled. ``RawSpd`` is the uncorrected radial radar measurement and is
+  useful for comparison, diagnostics and geometry setup.
+* ``SignedSpd`` and ``RawSignedSpd`` contain the same speed magnitudes as their
+  unsigned counterparts but encode direction in the sign: positive means
+  approaching and negative means receding.
+* ``Dist``, ``Angle`` and ``SNR`` describe the target selected by the configured
+  Target Selection policy. In Captured mode they are retained from the same
+  sample that supplied the captured highest speed, so they should be interpreted
+  as properties of that captured sample rather than necessarily the live target.
+* ``TgtCnt`` is the number of targets reported by the physical LD2451 before P182
+  software filtering. ``FiltTgtCnt`` is the number remaining after P182's angle
+  filter and, in an advanced build, distance ROI. Neither value is a vehicle
+  counter.
+* ``Approach`` is a frame-level approach alarm. It can be 1 because of an
+  approaching target that is not the target selected for ``Speed``, ``Dist`` or
+  the other selected-target measurements.
+* ``GeomValid`` describes whether the current selected target is producing a new
+  valid geometry-corrected speed sample. When it is 0, a Continuous-mode
+  ``Speed`` value may still be holding the last valid corrected speed while the
+  target remains present.
+* In advanced builds, ``PeakSpd`` is a pass-speed estimate, not simply the single
+  highest sample. It develops while ``PassActive`` is 1 and becomes final when
+  ``PassActive`` returns to 0. ``VehCnt`` and its direction counters increment
+  when a new pass begins, not when the pass completes.
+
+Base outputs
+^^^^^^^^^^^^
+
+``Speed``
+  Speed magnitude of the target chosen by Target Selection, reported in the
+  configured KPH or MPH unit. In Continuous mode it follows the current selected
+  target. In Captured mode it retains the highest eligible selected-target speed
+  from the current or most recent uninterrupted detection episode. With geometry
+  correction enabled, this is the corrected speed; see ``GeomValid`` for whether
+  the current target is supplying a new valid corrected sample.
+
+``SignedSpd``
+  Same processed speed as ``Speed`` with direction encoded by sign. Positive
+  means approaching and negative means receding. When Continuous-mode geometry
+  correction is holding the last valid corrected speed, the held direction is
+  used with that speed.
+
+``Dist``
+  LD2451 distance for the selected snapshot, always in meters and not geometry
+  corrected. In Continuous mode this is the current selected target. In Captured
+  mode it is the distance from the sample retained with the captured highest
+  eligible speed.
+
+``Angle``
+  LD2451 horizontal angle for the selected snapshot, in degrees relative to the
+  radar boresight. It is not modified by geometry speed correction. In Captured
+  mode it is retained from the same sample as the captured speed.
+
+``SNR``
+  Raw unitless LD2451 per-target signal-to-noise indicator for the selected
+  snapshot. Higher values generally represent a stronger radar return. The value
+  is not documented as dB and should not be interpreted as a calibrated dB
+  measurement. In Captured mode it is retained with the captured speed sample.
+
+``TgtCnt``
+  Number of targets reported by the LD2451 in the current radar frame before P182
+  software filtering. This is a target-return count, not a vehicle-pass count.
+
+``Approach``
+  Frame-level approach alarm. ``1`` means at least one qualifying approaching
+  target is present in the radar data; ``0`` means the condition is not active.
+  Because it describes the frame as a whole, it may not describe the target
+  selected by P182 when multiple targets are present.
+
+``RawSpd``
+  Uncorrected LD2451 radial speed magnitude for the selected snapshot, converted
+  to the configured KPH or MPH unit. It bypasses P182 geometry correction and is
+  useful for comparing the physical radar measurement with ``Speed``.
+
+``RawSignedSpd``
+  Same uncorrected radial measurement as ``RawSpd`` with positive = approaching
+  and negative = receding. Its direction comes directly from the selected
+  snapshot rather than from any held geometry-corrected value.
+
+``FiltTgtCnt``
+  Number of currently reported targets that remain after P182 software filters.
+  In the base build only the configured angle range is applied. In the advanced
+  build the angle and distance limits form the combined ROI. This is not the
+  number of completed vehicle passes.
+
+``GeomValid``
+  ``1`` when geometry correction is enabled and valid for the current selected
+  target, so that target is supplying a new corrected speed sample. ``0`` means
+  geometry correction is disabled or the present geometry is not valid for a new
+  correction. In Continuous mode, ``Speed``/``SignedSpd`` can temporarily retain
+  the last valid corrected value while ``GeomValid`` is 0 and the target remains
+  present.
+
+Advanced outputs
+^^^^^^^^^^^^^^^^
+
+Available only when ``P182_ADVANCED_FEATURES`` is ``1``.
+
+``PeakSpd``
+  Vehicle-pass speed estimate in the configured KPH or MPH unit. During an active
+  pass, P182 retains the three highest eligible speed samples seen so far. With
+  three samples the estimate is the middle value of those three highest samples;
+  with two samples it is their average; with one sample it is that sample. This
+  rejects a single high outlier while preserving the upper stable speed of the
+  pass. With geometry correction enabled, only samples with valid correction are
+  eligible; otherwise raw selected-target speed samples are used. While
+  ``PassActive`` is 1 the value is still developing. When the pass completes,
+  the final estimate is retained until the next pass begins. Saving an enabled
+  P182 task from the Device page preserves the retained peak and any active pass
+  across ESPEasy's immediate task reinitialization.
+
+``PeakSignedSpd``
+  Same estimate as ``PeakSpd`` with the direction present when the pass began
+  encoded by sign. Positive means the pass began approaching and negative means
+  it began receding. The sign is latched for the pass and does not change if the
+  radar's reported direction later changes near the perpendicular crossing.
+
+``VehCnt``
+  Total accepted vehicle passes detected since startup or the last
+  ``ld2451,resetcounts`` command. It increments when a new pass begins. It is
+  intended as a residential, low-density traffic count and may not be accurate
+  in dense or high-speed traffic.
+
+``ApproachCnt``
+  Number of accepted passes whose direction was approaching when the pass began.
+  It increments at pass start and is a subset of ``VehCnt``.
+
+``RecedeCnt``
+  Number of accepted passes whose direction was receding when the pass began. It
+  increments at pass start and is a subset of ``VehCnt``.
+
+``PassActive``
+  ``1`` while P182 is tracking a vehicle pass and ``0`` otherwise. The value
+  remains 1 through short target losses until the configured Pass completion
+  timeout expires. A transition to 0 indicates that the retained Peak speed for
+  that pass has been finalized.
+
+Unit of Measure metadata
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+ESPEasy stores Unit of Measure metadata separately for each task-value slot.
+When a P182 output selection changes, or KPH/MPH changes for a speed slot, P182
+clears stale Unit of Measure metadata from the previous measurement.
+
+Generate Events only when changed
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+When enabled, event/controller data is sent only when one or more selected task
+values changes. Automatic publishing is limited to no faster than once every
+100 ms. UART frames continue to be processed at the faster plugin scheduler
+rate.
+
+Rules events and additional values
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Normal ESPEasy Rules events are generated only for measurements selected in an
+active Output Configuration task-value slot. For example, if ``VehCnt`` is
+selected, a rule can respond to the task named RADAR with::
+
+  On RADAR#VehCnt Do
+    // Actions
+  Endon
+
+Additional P182 values whose names begin with ``R_`` are available for template
+substitution and commands but do not generate Rules events by themselves. For
+example, ``[RADAR#R_VehCnt]`` can be read even when vehicle count is not one of
+the selected outputs, but ``On RADAR#R_VehCnt Do`` will not be triggered by
+P182. Select the corresponding normal output, such as ``VehCnt`` or ``PeakSpd``,
+when that measurement must trigger an ESPEasy Rule.
+
+=====================  ======================  ====================  =========================
+Value type             Example                 Rules event trigger   Template substitution
+=====================  ======================  ====================  =========================
+Selectable output      ``VehCnt``              Yes                   Yes
+Additional value       ``R_VehCnt``            No                    Yes
+=====================  ======================  ====================  =========================
+
+Additional values
+-----------------
+
+P182 exposes additional values through ``PLUGIN_GET_CONFIG_VALUE``. Every
+additional name begins with ``R_`` so it cannot collide with a selectable
+ESPEasy Value Name. These values remain accessible even when the corresponding
+measurement is not selected in an active normal task-value slot. Earlier
+development names are not retained as aliases.
+
+Additional values support template substitution and explicit value queries, but
+they do not generate Rules events by themselves. ``R_SpdUnit`` is a string; the
+other additional values are numeric text except for ``R_FWVer``.
+
+Base additional values
+^^^^^^^^^^^^^^^^^^^^^^
+
+``R_Speed``
+  Same processed selected-target speed represented by the selectable ``Speed``
+  output, in the configured speed unit.
+
+``R_SignedSpd``
+  Same processed speed as ``R_Speed`` with positive = approaching and negative =
+  receding.
+
+``R_SpdUnit``
+  Text name of the current Device Settings -> Speed units selection. Returns
+  exactly ``KPH`` or ``MPH``. This is useful when an external consumer reads
+  ``R_Speed``, ``R_SignedSpd``, ``R_RawSpd`` or the advanced Peak speed values
+  and also needs to know their unit.
+
+``R_RawSpd``
+  Uncorrected selected-snapshot radial speed magnitude in the configured KPH or
+  MPH unit.
+
+``R_RawSignedSpd``
+  Same uncorrected speed as ``R_RawSpd`` with positive = approaching and negative
+  = receding.
+
+``R_Dist``
+  Selected-snapshot distance in meters. Its Continuous/Captured behavior matches
+  the selectable ``Dist`` output.
+
+``R_Angle``
+  Selected-snapshot horizontal angle in degrees. Its Continuous/Captured behavior
+  matches the selectable ``Angle`` output.
+
+``R_SNR``
+  Selected-snapshot raw unitless LD2451 SNR indicator. It is not a dB value.
+
+``R_DirRaw``
+  Direction state for the active selected snapshot: ``1`` = approaching, ``0`` =
+  receding and ``-1`` = no valid selected snapshot.
+
+``R_Approaching``
+  ``1`` when the active selected snapshot is valid and approaching; otherwise
+  ``0``. Unlike ``R_ApproachAlarm``, this describes the selected snapshot.
+
+``R_TgtCnt``
+  Current LD2451-reported target count before P182 software filtering.
+
+``R_FiltTgtCnt``
+  Current target count after P182 angle filtering and, in an advanced build, the
+  distance ROI.
+
+``R_ApproachAlarm``
+  Frame-level approach alarm: ``1`` when active and ``0`` when inactive. It may
+  describe a different target than the one selected by Target Selection.
+
+``R_FWVer``
+  Firmware-version string read from the physical LD2451.
+
+``R_MaxDist``
+  Physical LD2451 maximum detection distance setting, in meters.
+
+``R_MinSpdKph``
+  Physical LD2451 minimum detection speed setting. This value is always in the
+  sensor's native km/h unit, regardless of ``R_SpdUnit``.
+
+``R_Dir``
+  Physical LD2451 radar direction setting: ``0`` = Away only, ``1`` = Approach
+  only and ``2`` = Both directions.
+
+``R_NoTgtDelay``
+  Physical LD2451 no-target delay setting, in seconds.
+
+``R_TriggerCnt``
+  Physical LD2451 cumulative trigger-count setting, in qualifying detections.
+
+``R_Sensitivity``
+  Physical LD2451 SNR sensitivity-threshold setting. This configuration level is
+  not the same value as per-target ``R_SNR``.
+
+``R_AngleMin``
+  P182 software minimum target angle, in degrees. Targets below this angle are
+  excluded before Target Selection.
+
+``R_AngleMax``
+  P182 software maximum target angle, in degrees. Targets above this angle are
+  excluded before Target Selection.
+
+``R_GeomCorr``
+  ``1`` when P182 geometry speed correction is enabled; otherwise ``0``.
+
+``R_PerpOffset``
+  Configured perpendicular offset from the radar to the expected target path, in
+  meters with 0.1 m resolution.
+
+``R_GeomValid``
+  Same geometry-correction validity state as the selectable ``GeomValid`` output.
+  ``1`` means the current selected target is supplying a new valid corrected
+  speed; ``0`` means it is not.
+
+``R_Mode``
+  P182 Operating mode as a numeric value: ``0`` = Continuous and ``1`` = Captured.
+
+``R_TgtSelect``
+  P182 Target Selection policy as a numeric value: ``0`` = Nearest, ``1`` =
+  Fastest, ``2`` = Highest SNR, ``3`` = First Reported, ``4`` = Fastest
+  Approaching and ``5`` = Fastest Receding.
+
+``R_ConfigValid``
+  ``1`` when P182 has a valid set of persistent configuration values read from
+  the physical LD2451; otherwise ``0``.
+
+``R_FrameAge``
+  Elapsed milliseconds since the last valid LD2451 target-data frame. Returns
+  ``-1`` until a valid frame has been received after startup. This is useful for
+  communication-health monitoring rather than target presence.
+
+Advanced additional values
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Available only when ``P182_ADVANCED_FEATURES`` is ``1``.
+
+``R_PeakSpd``
+  Same developing/final vehicle-pass speed estimate as selectable ``PeakSpd``, in
+  the configured speed unit. Treat the retained value as final after
+  ``R_PassActive`` becomes 0.
+
+``R_PeakSignedSpd``
+  Same estimate as ``R_PeakSpd`` with pass-start direction encoded by sign.
+
+``R_VehCnt``
+  Same total runtime accepted-pass count as ``VehCnt``. Counting is intended for
+  residential, relatively low-speed and low-density traffic and may be inaccurate
+  in dense or high-speed traffic.
+
+``R_ApproachCnt``
+  Same approaching-pass runtime count as ``ApproachCnt``.
+
+``R_RecedeCnt``
+  Same receding-pass runtime count as ``RecedeCnt``.
+
+``R_PassActive``
+  ``1`` while a vehicle pass is active, including the completion-timeout interval
+  after a brief target loss; ``0`` after the pass is finalized.
+
+``R_PassTimeout``
+  Configured Pass completion timeout in milliseconds. For residential counting,
+  start at 1000 ms and increase in 500 ms steps up to 3000 ms only if necessary
+  to avoid splitting one vehicle into multiple passes. Higher values can reduce
+  count accuracy for fast-moving or closely spaced vehicles.
+
+``R_DistMin``
+  Advanced software minimum target distance in meters. ``0`` disables the minimum
+  distance limit.
+
+``R_DistMax``
+  Advanced software maximum target distance in meters. ``0`` disables the
+  software maximum; the physical LD2451 maximum detection-distance setting still
+  applies.
+
+Commands
+--------
+
+``ld2451,logall``
+^^^^^^^^^^^^^^^^^
+
+Writes radar configuration, target state, geometry state and communication
+counters to the ESPEasy INFO log. Advanced builds also log pass/ROI settings,
+pass state, retained peak speed and vehicle counts.
+
+``ld2451,recoverbaud``
+^^^^^^^^^^^^^^^^^^^^^^
+
+Probes the documented LD2451 baud rates, changes a responding module back to
+115200, restarts it and verifies communication. Alternate-baud scanning is never
+performed during normal initialization.
+
+``ld2451,factoryreset``
+^^^^^^^^^^^^^^^^^^^^^^^
+
+Restores the physical LD2451 to factory settings and restarts it. This is a
+destructive command.
+
+``ld2451,resetcounts``
+^^^^^^^^^^^^^^^^^^^^^^
+
+Advanced build only. Resets ``VehCnt``, ``ApproachCnt`` and ``RecedeCnt`` to zero.
+It does not clear the current or retained ``PeakSpd`` result.
+
+Installation notes
+------------------
+
+For vehicle-speed measurement, point the radar along the target path as closely
+as practical. If it is laterally offset, enable geometry correction and enter
+the effective perpendicular path offset. Calibration with several constant-
+speed passes can improve this value because the radar's effective reflection
+point may differ from the physical center of a vehicle.
+
+Environmental reflections can create persistent or implausible targets. Narrow
+the software angle filter, and in an advanced build the distance ROI, to exclude
+regions that are not part of the intended roadway or target path.
+
+Change log
+----------
+
+.. versionchanged:: 2026-08-21
+   Initial P182 feature set, including optional advanced vehicle-pass tracking,
+   pass-speed estimation, software ROI filtering and vehicle counting.

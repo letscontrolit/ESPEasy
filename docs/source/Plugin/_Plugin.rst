@@ -80,7 +80,7 @@ Statistics
 
 (Added: 2022/07/11)
 
-A chart is shown with the recorded task values for all task values which have 
+A chart is shown with the recorded task values for all task values which have
 the "Stats" option is checked in the "Values" section at the bottom of the page.
 
 .. image:: Task_config_page_Statistics.png
@@ -510,7 +510,7 @@ There are different released versions of ESP Easy:
    ":ref:`P177_page`","|P177_status|","|P177_status_lb|","P177"
    ":ref:`P178_page`","|P178_status|","|P178_status_lb|","P178"
    ":ref:`P180_page`","|P180_status|","|P180_status_lb|","P180"
-
+   ":ref:`P182_page`","|P182_status|","|P182_status_lb|","P182"
 
 .. include:: <isonum.txt>
 .. include:: _plugin_sets_overview.repl
