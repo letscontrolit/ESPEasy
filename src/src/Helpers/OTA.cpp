@@ -69,19 +69,23 @@ void OTA_updateCredentials()
   uint32_t maxSketchSize{};
   bool     use2step{};
   // allow OTA to smaller version of ESPEasy/other firmware
+  static bool setupDone = false;
   if (Settings.AllowOTAUnlimited() || OTA_possible(maxSketchSize, use2step)) {
-    static bool setupDone = false;
     if (!setupDone) {
       httpUpdater.setup(
         &web_server,
         DEFAULT_ADMIN_USERNAME,
         SecuritySettings.getPassword());
       setupDone = true;
-    } else {
-      httpUpdater.updateCredentials(
-        DEFAULT_ADMIN_USERNAME,
-        SecuritySettings.getPassword());
     }
+  }
+  if (setupDone) {
+    // Old password can stay valid: 
+    // this can happen if "Allow OTA without size-check" is 
+    // switched off on a unit that is too small for a normal OTA
+    httpUpdater.updateCredentials(
+      DEFAULT_ADMIN_USERNAME,
+      SecuritySettings.getPassword());
   }
 }
 

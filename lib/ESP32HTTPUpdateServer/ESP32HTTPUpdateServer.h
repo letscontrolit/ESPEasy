@@ -121,6 +121,8 @@ public:
             if (!Update.begin(maxSketchSpace, U_FLASH)) {  //start with max available size
               _setUpdaterError();
             }
+          } else {
+            Update.abort();
           }
         } else if (_authenticated && upload.status == UPLOAD_FILE_WRITE && !_updaterError.length()) {
           if (_serial_output) {
