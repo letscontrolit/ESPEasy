@@ -81,7 +81,7 @@ bool P120_data_struct::read_sensor(struct EventStruct *event) {
 
     _aUsed++;
 
-    if ((_aMax < _aUsed) && (_aUsed < _aSize)) {
+    if (_aMax < _aUsed) { // Number of available measurements
       _aMax = _aUsed;
     }
 
@@ -180,7 +180,7 @@ bool P120_data_struct::get_XYZ(float& X, float& Y, float& Z) const
   Z = 0.0f;
 
   if (initialized()) {
-    for (uint8_t n = 0; n <= _aMax; n++) {
+    for (uint8_t n = 0; n < _aMax; n++) {
       X += _XA[n];
       Y += _YA[n];
       Z += _ZA[n];
