@@ -44,11 +44,11 @@ bool P128_data_struct::plugin_read(struct EventStruct *event) {
 
   if (loglevelActiveFor(LOG_LEVEL_INFO)) {
     addLogMove(LOG_LEVEL_INFO, strformat(
-      F("Lights: mode: %s lastmode: %s fadetime: %d fadedelay: %d"),
-      FsP(P128_modeType_toString(mode)),
-      FsP(P128_modeType_toString(savemode)),
-      (int)UserVar[event->BaseVarIndex + 2],
-      (int)UserVar[event->BaseVarIndex + 3]));
+                 F("Lights: mode: %s lastmode: %s fadetime: %d fadedelay: %d"),
+                 FsP(P128_modeType_toString(mode)),
+                 FsP(P128_modeType_toString(savemode)),
+                 (int)UserVar[event->BaseVarIndex + 2],
+                 (int)UserVar[event->BaseVarIndex + 3]));
   }
   # endif // ifndef LIMIT_BUILD_SIZE
   return true;
@@ -132,8 +132,8 @@ enum class neopixelfx_subcommands_e {
   twinkle,
   twinklefade,
   wipe
-};
 
+};
 
 bool P128_data_struct::plugin_write(struct EventStruct *event,
                                     const String      & string) {
@@ -163,7 +163,8 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
 
       success = true;
 
-      switch (subcommands_e) {
+      switch (subcommands_e)
+      {
         case neopixelfx_subcommands_e::fadetime:
         {
           fadetime = str3i;
@@ -770,7 +771,7 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
 
 void P128_data_struct::rgb2colorStr() {
   colorStr = formatToHex_no_prefix(
-    (rgb.R << 16) | (rgb.G << 8) | rgb.B, 
+    (rgb.R << 16) | (rgb.G << 8) | rgb.B,
     6);
 }
 
@@ -778,7 +779,8 @@ bool P128_data_struct::plugin_fifty_per_second(struct EventStruct *event) {
   counter20ms++;
   lastmode = mode;
 
-  switch (mode) {
+  switch (mode)
+  {
     case P128_modetype::Fade:
       fade();
       break;
@@ -858,8 +860,8 @@ bool P128_data_struct::plugin_fifty_per_second(struct EventStruct *event) {
   if (mode != lastmode) {
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
       addLogMove(LOG_LEVEL_INFO, concat(
-        F("NeoPixelBus: Mode Change: "), 
-        P128_modeType_toString(mode)));
+                   F("NeoPixelBus: Mode Change: "),
+                   P128_modeType_toString(mode)));
     }
     NeoPixelSendStatus(event);
   }
@@ -868,8 +870,8 @@ bool P128_data_struct::plugin_fifty_per_second(struct EventStruct *event) {
 
 void P128_data_struct::fade(void) {
   for (int pixel = 0; pixel < pixelCount; pixel++) {
-    int32_t  counter  = 20 * (counter20ms - starttime[pixel]);
-    float progress = (float)counter / (float)fadetime;
+    int32_t counter  = 20 * (counter20ms - starttime[pixel]);
+    float   progress = (float)counter / (float)fadetime;
     progress = constrain(progress, 0.0f, 1.0f);
 
     # if defined(RGBW) || defined(GRBW)
@@ -965,6 +967,7 @@ void P128_data_struct::dualwipe(void) {
 }
 
 # if P128_ENABLE_FAKETV
+
 void P128_data_struct::faketv(void) {
   if (counter20ms >= ftv_holdTime) {
     difference = abs(endpixel - startpixel);
@@ -1033,8 +1036,8 @@ void P128_data_struct::faketv(void) {
  * Cycles a rainbow over the entire string of LEDs.
  */
 void P128_data_struct::rainbow(void) {
-  const int32_t  counter  = 20 * (counter20ms - starttimerb);
-  const float progress = (float)counter / (float)fadetime;
+  const int32_t counter  = 20 * (counter20ms - starttimerb);
+  const float   progress = (float)counter / (float)fadetime;
 
   if (fadeIn == true) {
     Plugin_128_pixels->SetBrightness(progress * maxBright); // Safety check
@@ -1043,11 +1046,11 @@ void P128_data_struct::rainbow(void) {
 
   for (int i = 0; i < pixelCount; i++) {
     const uint32_t color = Wheel(((i * 256 / pixelCount) + counter20ms * rainbowspeed / 10) & 255);
-    Plugin_128_pixels->SetPixelColor(i, 
-      RgbColor(
-        (color >> 16), // r
-        (color >> 8),  // g
-        (color)));     // b
+    Plugin_128_pixels->SetPixelColor(i,
+                                     RgbColor(
+                                       (color >> 16), // r
+                                       (color >> 8),  // g
+                                       (color)));     // b
   }
   mode = (rainbowspeed == 0) ? P128_modetype::On : P128_modetype::Rainbow;
 }
@@ -1465,9 +1468,7 @@ void P128_data_struct::Plugin_128_simpleclock() {
   }
 }
 
-uint32_t P128_data_struct::rgbStr2Num(const String& rgbStr) {
-  return static_cast<uint32_t>(strtoul(rgbStr.c_str(), NULL, 16));
-}
+uint32_t P128_data_struct::rgbStr2Num(const String& rgbStr) { return static_cast<uint32_t>(strtoul(rgbStr.c_str(), NULL, 16)); }
 
 RgbColor P128_data_struct::rgbStr2RgbColor(const String& str)
 {
@@ -1555,20 +1556,20 @@ void P128_data_struct::NeoPixelSendStatus(struct EventStruct *eventSource) {
   {
     KeyValueWriter_JSON writer(true, &status);
 
-    writer.write({F("plugin"),     128});    
-    writer.write({F("mode"),       P128_modeType_toString(mode)});
-    writer.write({F("lastmode"),   P128_modeType_toString(savemode)});
-    writer.write({F("fadetime"),   static_cast<int>(fadetime)});
-    writer.write({F("fadedelay"),  static_cast<int>(fadedelay)});
-    writer.write({F("dim"),        static_cast<int>(Plugin_128_pixels->GetBrightness())});
-    writer.write({F("rgb"),        colorStr});
-    writer.write({F("hue"),        static_cast<int>(hsbColor.H * 360.0f)});
-    writer.write({F("saturation"), static_cast<int>(hsbColor.S * 100.0f)});
-    writer.write({F("brightness"), static_cast<int>(hsbColor.B * 100.0f)});
-    writer.write({F("bgcolor"),    backgroundcolorStr});
-    writer.write({F("count"),      static_cast<int>(count)});
-    writer.write({F("speed"),      static_cast<int>(speed)});
-    writer.write({F("pixelcount"), static_cast<int>(pixelCount)});
+    writer.write({ F("plugin"),     128 });
+    writer.write({ F("mode"),       P128_modeType_toString(mode) });
+    writer.write({ F("lastmode"),   P128_modeType_toString(savemode) });
+    writer.write({ F("fadetime"),   static_cast<int>(fadetime) });
+    writer.write({ F("fadedelay"),  static_cast<int>(fadedelay) });
+    writer.write({ F("dim"),        static_cast<int>(Plugin_128_pixels->GetBrightness()) });
+    writer.write({ F("rgb"),        colorStr });
+    writer.write({ F("hue"),        static_cast<int>(hsbColor.H * 360.0f) });
+    writer.write({ F("saturation"), static_cast<int>(hsbColor.S * 100.0f) });
+    writer.write({ F("brightness"), static_cast<int>(hsbColor.B * 100.0f) });
+    writer.write({ F("bgcolor"),    backgroundcolorStr });
+    writer.write({ F("count"),      static_cast<int>(count) });
+    writer.write({ F("speed"),      static_cast<int>(speed) });
+    writer.write({ F("pixelcount"), static_cast<int>(pixelCount) });
   }
   statusSize = status.get().length();
   SendStatus(eventSource, status.get());
@@ -1576,7 +1577,8 @@ void P128_data_struct::NeoPixelSendStatus(struct EventStruct *eventSource) {
 }
 
 const __FlashStringHelper * P128_data_struct::P128_modeType_toString(P128_modetype modeType) {
-  switch (modeType) {
+  switch (modeType)
+  {
     case P128_modetype::Off: return F("off");
     case P128_modetype::On: return F("on");
     case P128_modetype::Fade: return F("fade");

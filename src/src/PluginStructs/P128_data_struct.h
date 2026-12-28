@@ -2219,7 +2219,12 @@ const uint8_t PROGMEM ftv_colors[] = {
 # define P128_CONFIG_MAX_BRIGHT PCONFIG(1)
 
 # define P128_SPEED_MAX  50
-# define P128_ARRAY_SIZE 300 // Max LED Count
+# ifdef ESP8266
+#  define P128_ARRAY_SIZE 300 // Max LED Count
+# endif
+# ifdef ESP32
+#  define P128_ARRAY_SIZE 999 // Max LED Count
+# endif
 
 // # define P128_USES_GRB // Different type of pixel?
 
@@ -2249,7 +2254,7 @@ const uint8_t PROGMEM ftv_colors[] = {
 // # define BRG   //A three element color in the order of Blue, Red, and then Green.
 // # define RBG   //A three element color in the order of Red, Blue, and then Green.
 
-# define NEOPIXEL_LIB NeoPixelBrightnessBus   // Neopixel library type
+# define NEOPIXEL_LIB NeoPixelBrightnessBus        // Neopixel library type
 # if defined(ESP32)
 #  define P128_METHOD NeoWs2812xMethod             // Automatic method, user selected pin
 # endif // if defined(ESP32)
@@ -2282,13 +2287,28 @@ const uint8_t PROGMEM ftv_colors[] = {
 # endif // if P128_ENABLE_FAKETV
 
 enum class P128_modetype {
-  Off, On, Fade, ColorFade, Rainbow, Kitt, Comet,
-  Theatre, Scan, Dualscan, Twinkle, TwinkleFade, Sparkle, Fire,
-  FireFlicker, Wipe, Dualwipe,
+  Off,
+  On,
+  Fade,
+  ColorFade,
+  Rainbow,
+  Kitt,
+  Comet,
+  Theatre,
+  Scan,
+  Dualscan,
+  Twinkle,
+  TwinkleFade,
+  Sparkle,
+  Fire,
+  FireFlicker,
+  Wipe,
+  Dualwipe,
   # if P128_ENABLE_FAKETV
   FakeTV,
   # endif // if P128_ENABLE_FAKETV
   SimpleClock
+
 };
 
 struct P128_data_struct : public PluginTaskData_base {
@@ -2395,10 +2415,10 @@ private:
   uint8_t sparking   = 120;
   uint8_t brightness = 31;
 
-  uint32_t counter20ms          = 0;
+  uint32_t counter20ms                = 0;
   uint32_t starttime[P128_ARRAY_SIZE] = { 0 };
-  uint32_t starttimerb          = 0;
-  uint32_t maxtime              = 0;
+  uint32_t starttimerb                = 0;
+  uint32_t maxtime                    = 0;
 
   P128_modetype mode     = P128_modetype::Off;
   P128_modetype savemode = P128_modetype::Off;
@@ -2454,6 +2474,7 @@ private:
   void             hex2rrggbb(const String& hexcolor);
   void             hex2rgb_pixel(const String& hexcolor);
   void             NeoPixelSendStatus(struct EventStruct *eventSource);
+
 };
 #endif // ifdef USES_P128
 
