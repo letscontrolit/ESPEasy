@@ -363,9 +363,7 @@ bool C018_init(struct EventStruct *event) {
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
       String log = F("OTAA: AppEUI: ");
       log += AppEUI;
-      log += F(" AppKey: ");
-      log += AppKey;
-      log += F(" DevEUI: ");
+      log += F(" AppKey: *** DevEUI: ");
       log += customConfig->DeviceEUI;
 
       addLogMove(LOG_LEVEL_INFO, log);

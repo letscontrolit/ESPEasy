@@ -470,8 +470,8 @@ boolean Plugin_076(uint8_t function, struct EventStruct *event, String& string)
         }
       }
 
-      // Set Multipliers
-      ESPEASY_RULES_FLOAT_TYPE hlwMultipliers[3];
+      // Set Multipliers, always stored as double, see Plugin076_LoadMultipliers()
+      double hlwMultipliers[3]{};
       hlwMultipliers[0] = getFormItemFloat(F("currmult"));
       hlwMultipliers[1] = getFormItemFloat(F("voltmult"));
       hlwMultipliers[2] = getFormItemFloat(F("powmult"));

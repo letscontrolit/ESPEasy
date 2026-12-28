@@ -370,7 +370,7 @@ void P097_got_T4() {
 }
 
 void P097_got_T5() {
-  P097_got_Touched(6);
+  P097_got_Touched(5);
 }
 
 void P097_got_T6() {

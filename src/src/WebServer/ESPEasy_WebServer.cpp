@@ -303,6 +303,7 @@ static void WebServerInit()
   web_server.on(F("/log"),           handle_log);
   web_server.on(F("/logjson"),       handle_log_JSON); // Also part of WEBSERVER_NEW_UI
   #endif // ifdef WEBSERVER_LOG
+  web_server.on(F("/logout"),        handle_logout);
 #if FEATURE_NOTIFIER
   web_server.on(F("/notifications"), handle_notifications);
 #endif // if FEATURE_NOTIFIER
@@ -399,6 +400,8 @@ static void WebServerInit()
   if (Settings.UseSSDP)
   {
     web_server.on(F("/description.xml"), HTTP_GET, []() {
+      if (!clientIPallowed()) { return; }
+
       # ifdef MUSTFIX_CLIENT_TIMEOUT_IN_SECONDS
 
       // See: https://github.com/espressif/arduino-esp32/pull/6676

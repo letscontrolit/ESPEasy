@@ -40,15 +40,21 @@ bool clientIPallowed()
     // FIXME TD-er: Must see what's going on here, why the client doesn't send remote IP for some reason
     return true;
   }
-  if (ESPEasy::net::ipInAllowedSubnet(remoteIP)) {
+  const bool blockedByInterface = ESPEasy::net::ipBlockedByNetworkInterface(remoteIP, web_server.client().localIP());
+
+  if (!blockedByInterface && ESPEasy::net::ipInAllowedSubnet(remoteIP)) {
     return true;
   }
   String response = concat(F("IP blocked: "), formatIP(remoteIP));
   web_server.send(403, F("text/html"), response);
 
   if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
-    response += F(" Allowed: ");
-    response += ESPEasy::net::describeAllowedIPrange(remoteIP);
+    if (blockedByInterface) {
+      response += F(" Web access blocked on network interface");
+    } else {
+      response += F(" Allowed: ");
+      response += ESPEasy::net::describeAllowedIPrange(remoteIP);
+    }
     addLogMove(LOG_LEVEL_ERROR, response);
   }
   return false;
@@ -72,6 +78,30 @@ void addIPaccessControlSelect(const String& name, int choice)
 
 
 
+// Client that was just logged out, cleared after the next successful login from this IP
+static bool      loggedOut = false;
+static IPAddress loggedOutClientIP;
+
+static bool validCredentials()
+{
+  const String www_username = F(DEFAULT_ADMIN_USERNAME);
+
+  return web_server.authenticate(www_username.c_str(), SecuritySettings.Password);
+}
+
+static void requestLogin(const String& authFailMsg)
+{
+#ifdef CORE_PRE_2_5_0
+
+  // See https://github.com/esp8266/Arduino/issues/4717
+  HTTPAuthMethod mode = BASIC_AUTH;
+#else // ifdef CORE_PRE_2_5_0
+  HTTPAuthMethod mode = DIGEST_AUTH;
+#endif // ifdef CORE_PRE_2_5_0
+  const String message = F("Login Required (default user: " DEFAULT_ADMIN_USERNAME ")");
+  web_server.requestAuthentication(mode, message.c_str(), authFailMsg);
+}
+
 // ********************************************************************************
 // Login state check
 // ********************************************************************************
@@ -81,9 +111,10 @@ bool isLoggedIn(bool mustProvideLogin)
 
   if (!SecuritySettings.hasAdminPassword()) { return true; }
 
-  const String www_username = F(DEFAULT_ADMIN_USERNAME);
-
-  if (web_server.authenticate(www_username.c_str(), SecuritySettings.Password)) {
+  if (validCredentials()) {
+    if (loggedOut && (web_server.client().remoteIP() == loggedOutClientIP)) {
+      loggedOut = false;
+    }
     return true;
   }
 
@@ -98,16 +129,7 @@ bool isLoggedIn(bool mustProvideLogin)
   // Digest Auth Method with Custom realm and empty Failure Response
   // return server.requestAuthentication(DIGEST_AUTH, www_realm);
   // Digest Auth Method with Custom realm and Failure Response
-
-#ifdef CORE_PRE_2_5_0
-
-  // See https://github.com/esp8266/Arduino/issues/4717
-  HTTPAuthMethod mode = BASIC_AUTH;
-#else // ifdef CORE_PRE_2_5_0
-  HTTPAuthMethod mode = DIGEST_AUTH;
-#endif // ifdef CORE_PRE_2_5_0
-  const String message = F("Login Required (default user: " DEFAULT_ADMIN_USERNAME ")");
-  web_server.requestAuthentication(mode, message.c_str());
+  requestLogin(EMPTY_STRING);
 
   if (Settings.UseRules)
   {
@@ -118,4 +140,40 @@ bool isLoggedIn(bool mustProvideLogin)
   }
 
   return false;
+}
+
+// ********************************************************************************
+// Logout page
+// The browser keeps sending the credentials until these are rejected.
+// So reject valid credentials once, using the same realm as used for the login.
+// ********************************************************************************
+void handle_logout()
+{
+  if (!clientIPallowed()) { return; }
+
+  const bool hasPassword = SecuritySettings.hasAdminPassword();
+
+  if (hasPassword) {
+    const IPAddress remoteIP = web_server.client().remoteIP();
+    const bool loginAgain    = loggedOut && (remoteIP == loggedOutClientIP);
+    const bool valid         = validCredentials();
+
+    if (!valid || !loginAgain) {
+      if (valid) {
+        loggedOut         = true;
+        loggedOutClientIP = remoteIP;
+      }
+
+      // Don't use isLoggedIn() here, as that will also generate the event Login#Failed
+      // The message is shown when the user cancels the login dialog of the browser.
+      requestLogin(F("<html><body><h1>Logged out</h1><a href='/'>Login</a></body></html>"));
+      return;
+    }
+
+    // Logged in again, using the login dialog shown by the logout
+    loggedOut = false;
+  }
+
+  web_server.sendHeader(F("Location"), F("/"), true);
+  web_server.send(302, F("text/plain"), EMPTY_STRING);
 }
