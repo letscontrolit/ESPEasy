@@ -597,7 +597,7 @@ bool P139_data_struct::plugin_write(struct EventStruct *event,
 
       case P139_subcommands_e::percentage:
 
-        if ((event->Par3 >= 0) && (event->Par3 <= P139_CONST_100_PERCENT) && !empty3 && empty4) {
+        if ((event->Par3 >= 0) && (event->Par3 <= P139_CONST_100_PERCENT) && !empty3 && !empty4) {
           for (int s = 0; s < AXP2101_settings_count && !success; ++s) {
             const AXP2101_registers_e reg = AXP2101_intToRegister(s);
 
