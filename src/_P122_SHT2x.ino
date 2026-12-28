@@ -218,11 +218,12 @@ boolean Plugin_122(uint8_t function, struct EventStruct *event, String& string)
           UserVar.setFloat(event->TaskIndex, 0, P122_data->getTemperature());
           UserVar.setFloat(event->TaskIndex, 1, P122_data->getHumidity());
           P122_data->startMeasurements(); // getting ready for another read cycle
+          success = true;                 // Only send values when there are new values
         }
       }
 
       #ifndef BUILD_NO_DEBUG
-      if (loglevelActiveFor(LOG_LEVEL_INFO))
+      if (success && loglevelActiveFor(LOG_LEVEL_INFO))
       {
         addLog(LOG_LEVEL_INFO,
                strformat(F("P122: Temperature: %s Humidity: %s"),
@@ -231,7 +232,6 @@ boolean Plugin_122(uint8_t function, struct EventStruct *event, String& string)
                          ));
       }
       #endif // ifndef BUILD_NO_DEBUG
-      success = true;
       break;
     }
 
