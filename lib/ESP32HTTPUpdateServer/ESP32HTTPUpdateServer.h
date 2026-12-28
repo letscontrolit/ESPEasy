@@ -18,11 +18,6 @@ static const char serverIndex[] PROGMEM =
          <input type='file' accept='.bin,.bin.gz' name='firmware'>
          <input type='submit' value='Update Firmware'>
      </form>
-     <form method='POST' action='' enctype='multipart/form-data'>
-         FileSystem:<br>
-         <input type='file' accept='.bin,.bin.gz,.image' name='filesystem'>
-         <input type='submit' value='Update FileSystem'>
-     </form>
      </body>
      </html>)";
 static const char successResponse[] PROGMEM = "<META http-equiv=\"refresh\" content=\"15;URL=/\">Update Success! Rebooting...";
@@ -121,17 +116,13 @@ public:
           if (_serial_output) {
             Serial.printf("Update: %s\n", upload.filename.c_str());
           }
-          if (upload.name == "filesystem") {
-            if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASHFS)) {  //Instead of SPIFFS.totalBytes(). Fix https://github.com/espressif/arduino-esp32/issues/9967
-              if (_serial_output) {
-                Update.printError(Serial);
-              }
-            }
-          } else {
+          if (upload.name == "firmware") {
             uint32_t maxSketchSpace = ESP.getFreeSketchSpace() & 0xFFFFF000;
             if (!Update.begin(maxSketchSpace, U_FLASH)) {  //start with max available size
               _setUpdaterError();
             }
+          } else {
+            Update.abort();
           }
         } else if (_authenticated && upload.status == UPLOAD_FILE_WRITE && !_updaterError.length()) {
           if (_serial_output) {
