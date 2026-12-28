@@ -1011,6 +1011,8 @@ bool ESPEasy_time::ExtRTC_get(uint32_t& unixtime)
   const uint8_t i2cBus = 0;
   #endif // if FEATURE_I2C_MULTIPLE
 
+  const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
+
   switch (Settings.ExtTimeSource()) {
     case ExtTimeSource_e::None:
       return false;
@@ -1136,6 +1138,8 @@ bool ESPEasy_time::ExtRTC_set(uint32_t unixtime)
   #else
   const uint8_t i2cBus = 0;
   #endif // if FEATURE_I2C_MULTIPLE
+
+  const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
 
   switch (Settings.ExtTimeSource()) {
     case ExtTimeSource_e::None:

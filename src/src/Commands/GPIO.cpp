@@ -1232,6 +1232,10 @@ bool getGPIOPinStateValues(String& str) {
     #endif // if FEATURE_PINSTATE_EXTENDED
 
     if (validArgument) {
+      #if FEATURE_I2C_MULTIPLE
+      const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
+      #endif // if FEATURE_I2C_MULTIPLE
+
       switch (device[0]) {
         case 'g':
         {

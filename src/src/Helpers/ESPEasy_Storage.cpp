@@ -767,11 +767,11 @@ int getPartionCount(uint8_t pType, uint8_t pSubType) {
 
 #endif // ifdef ESP32
 
- #ifdef ESP8266
+#ifdef ESP8266
 static bool clearPartition(ESP8266_partition_type ptype) {
   uint32_t address;
   int32_t  size;
-  int32_t  sector = getPartitionInfo(ESP8266_partition_type::rf_cal, address, size);
+  int32_t  sector = getPartitionInfo(ptype, address, size);
 
   while (size > 0) {
     if (!ESP.flashEraseSector(sector)) { return false; }

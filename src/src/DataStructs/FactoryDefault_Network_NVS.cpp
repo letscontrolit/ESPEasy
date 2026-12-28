@@ -7,10 +7,10 @@
 
 // Max. 15 char keys for ESPEasy Factory Default marked keys
 # define FACTORY_DEFAULT_NVS_WIFI_IP_KEY       "WiFI_IP"
-# ifdef FEATURE_ETHERNET
+# if FEATURE_ETHERNET
 #  define FACTORY_DEFAULT_NVS_ETH_IP_KEY       "ETH_IP"
 #  define FACTORY_DEFAULT_NVS_ETH_HW_CONF_KEY  "ETH_HW_CONF"
-# endif // ifdef FEATURE_ETHERNET
+# endif // if FEATURE_ETHERNET
 
 bool FactoryDefault_Network_NVS::applyToSettings_from_NVS(ESPEasy_NVS_Helper& preferences)
 {
@@ -24,7 +24,7 @@ bool FactoryDefault_Network_NVS::applyToSettings_from_NVS(ESPEasy_NVS_Helper& pr
     memcpy(write + offset, IP_data, sizeof(IP_data));
     res = true;
   }
-# ifdef FEATURE_ETHERNET
+# if FEATURE_ETHERNET
 
   if (preferences.getPreference(F(FACTORY_DEFAULT_NVS_ETH_IP_KEY), IP_data, sizeof(IP_data))) {
     constexpr unsigned int offset = offsetof(SettingsStruct, ETH_IP);
@@ -49,7 +49,7 @@ bool FactoryDefault_Network_NVS::applyToSettings_from_NVS(ESPEasy_NVS_Helper& pr
     Settings.NetworkMedium  = static_cast<ESPEasy::net::NetworkMedium_t>(bits.NetworkMedium);
     res                     = true;
   }
-# endif // ifdef FEATURE_ETHERNET
+# endif // if FEATURE_ETHERNET
   return res;
 }
 
@@ -62,7 +62,7 @@ void FactoryDefault_Network_NVS::fromSettings_to_NVS(ESPEasy_NVS_Helper& prefere
     memcpy(IP_data, read + offset, sizeof(IP_data));
     preferences.setPreference(F(FACTORY_DEFAULT_NVS_WIFI_IP_KEY), IP_data, sizeof(IP_data));
   }
-# ifdef FEATURE_ETHERNET
+# if FEATURE_ETHERNET
   {
     constexpr unsigned int offset = offsetof(SettingsStruct, ETH_IP);
     memcpy(IP_data, read + offset, sizeof(IP_data));
@@ -78,16 +78,16 @@ void FactoryDefault_Network_NVS::fromSettings_to_NVS(ESPEasy_NVS_Helper& prefere
     bits.NetworkMedium  = static_cast<uint8_t>(Settings.NetworkMedium);
     preferences.setPreference(F(FACTORY_DEFAULT_NVS_ETH_HW_CONF_KEY), ETH_HW_conf);
   }
-# endif // ifdef FEATURE_ETHERNET
+# endif // if FEATURE_ETHERNET
 }
 
 void FactoryDefault_Network_NVS::clear_from_NVS(ESPEasy_NVS_Helper& preferences)
 {
   preferences.remove(F(FACTORY_DEFAULT_NVS_WIFI_IP_KEY));
-# ifdef FEATURE_ETHERNET
+# if FEATURE_ETHERNET
   preferences.remove(F(FACTORY_DEFAULT_NVS_ETH_IP_KEY));
   preferences.remove(F(FACTORY_DEFAULT_NVS_ETH_HW_CONF_KEY));
-# endif // ifdef FEATURE_ETHERNET
+# endif // if FEATURE_ETHERNET
 }
 
 #endif  // ifdef ESP32
