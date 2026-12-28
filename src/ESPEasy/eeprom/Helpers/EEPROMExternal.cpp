@@ -4,6 +4,7 @@
 # include "../../../ESPEasy_common.h"
 # include "../../../src/DataStructs/TimingStats.h"
 # include "../../../src/Globals/Settings.h"
+# include "../../../src/Helpers/Hardware_I2C.h"
 # include "../../../src/Helpers/I2C_access.h"
 # include "../../../src/Helpers/StringConverter.h"
 
@@ -92,14 +93,19 @@ bool validateEEPROMExternalParameters(bool force) {
                                                                                              // result
     return EEPROMParamsOkState;
   }
-  const uint16_t eepromVersionParam{};
-  EEPROMExternal->get(EEPROM_PARAMS_VERSION_ADDRESS, eepromVersionParam);
-
-  EEPROMParamsOkTimer.setNow();
+  uint16_t eepromVersionParam{};
   EEPROMParamsOkState = false;
 
-  if (EEPROM_PARAMS_CURRENT_VERSION == eepromVersionParam) {
-    EEPROMParamsOkState = true;
+  const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
+
+  if (selectEEPROMI2CBusAndMultiplexer()) {
+    EEPROMExternal->get(EEPROM_PARAMS_VERSION_ADDRESS, eepromVersionParam);
+
+    EEPROMParamsOkTimer.setNow();
+
+    if (EEPROM_PARAMS_CURRENT_VERSION == eepromVersionParam) {
+      EEPROMParamsOkState = true;
+    }
   }
 
   return EEPROMParamsOkState;
@@ -110,7 +116,11 @@ bool validateEEPROMExternalParameters(bool force) {
  * - Version
  */
 void updateEEPROMExternalParameters() {
-  const uint16_t eepromVersionParam{};
+  uint16_t eepromVersionParam{};
+
+  const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
+
+  if (!selectEEPROMI2CBusAndMultiplexer()) { return; }
 
   EEPROMExternal->get(EEPROM_PARAMS_VERSION_ADDRESS, eepromVersionParam);
 
@@ -144,8 +154,13 @@ uint8_t checkEEPROMEnabled() {
  */
 EEPROMExternal_WriteProtect_e checkEEPROMExternalWriteProtected(bool forced) {
   if ((nullptr != EEPROMExternal) && ((EEPROMExternal_WriteProtect_e::Undefined == EEPROMExternalWriteProtect) || forced)) {
-    const uint32_t addr     = random(0, getEEPROMSize(static_cast<EEPROMExternal_Type_e>(Settings.EEPROMExternalType())) / 2);
-    const uint8_t  original = EEPROMExternal->read(addr);
+    const uint32_t addr = random(0, getEEPROMSize(static_cast<EEPROMExternal_Type_e>(Settings.EEPROMExternalType())) / 2);
+
+    const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
+
+    if (!selectEEPROMI2CBusAndMultiplexer()) { return EEPROMExternal_WriteProtect_e::Undefined; }
+
+    const uint8_t original = EEPROMExternal->read(addr);
     # ifndef BUILD_NO_DEBUG
 
     if (loglevelActiveFor(LOG_LEVEL_DEBUG)) {
@@ -374,11 +389,19 @@ bool writeEEPROMSlot(uint32_t                 slot,
   const uint32_t addr = getEEPROMAddressForSlot(slot);
 
   if ((addr != std::numeric_limits<uint32_t>::max()) && !isEEPROMExternalWriteProtected()) {
-    double oldData{};
+    const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
+    double  oldData{};
+    uint8_t eeprom{};
     {
       START_TIMER;
-      EEPROMExternal->get(addr, oldData);
+      eeprom = selectEEPROMI2CBusAndMultiplexer();
+
+      if (eeprom) {
+        EEPROMExternal->get(addr, oldData);
+      }
       STOP_TIMER(READ_EEPROM_SLOT);
+
+      if (!eeprom) { return false; }
     }
 
     if (!essentiallyEqual(oldData, data)) {
@@ -401,7 +424,11 @@ ESPEASY_RULES_FLOAT_TYPE readEEPROMSlot(uint32_t slot) {
 
   if (addr != std::numeric_limits<uint32_t>::max()) {
     START_TIMER;
-    EEPROMExternal->get(addr, res);
+    const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
+
+    if (selectEEPROMI2CBusAndMultiplexer()) {
+      EEPROMExternal->get(addr, res);
+    }
     STOP_TIMER(READ_EEPROM_SLOT);
   }
   return res;
