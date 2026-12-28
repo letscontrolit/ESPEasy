@@ -112,7 +112,9 @@ bool P162_data_struct::plugin_write(struct EventStruct *event,
       release_hw_shutdown();
       success = hw_reset();        // if the reset pin is configured
 
-      if (!success) {
+      if (success) {
+        updateUserVars(event);
+      } else {
         _pot0_value = P162_RESET_VALUE;
         _pot1_value = P162_RESET_VALUE;
         updateUserVars(event);
