@@ -10,14 +10,13 @@
 P128_data_struct::P128_data_struct(int8_t   _gpioPin,
                                    uint16_t _pixelCount,
                                    uint8_t  _maxBright)
-  : gpioPin(_gpioPin), pixelCount(_pixelCount), maxBright(_maxBright)
+  : gpioPin(_gpioPin), pixelCount(constrain(_pixelCount, 1, ARRAYSIZE)), maxBright(_maxBright)
 {
    # ifdef ESP8266
-  Plugin_128_pixels = new (std::nothrow) NEOPIXEL_LIB<FEATURE, METHOD>(min(pixelCount, static_cast<uint16_t>(ARRAYSIZE)));
+  Plugin_128_pixels = new (std::nothrow) NEOPIXEL_LIB<FEATURE, METHOD>(pixelCount);
   # endif // ifdef ESP8266
   # ifdef ESP32
-  Plugin_128_pixels = new (std::nothrow) NEOPIXEL_LIB<FEATURE, METHOD>(min(pixelCount, static_cast<uint16_t>(ARRAYSIZE)),
-                                                                       _gpioPin);
+  Plugin_128_pixels = new (std::nothrow) NEOPIXEL_LIB<FEATURE, METHOD>(pixelCount, _gpioPin);
   # endif // ifdef ESP32
 
   if (nullptr != Plugin_128_pixels) {
@@ -179,7 +178,7 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
 
         case neopixelfx_subcommands_e::speed:
         {
-          defaultspeed = str3i;
+          defaultspeed = constrain(str3i, -SPEED_MAX, SPEED_MAX);
           speed        = defaultspeed;
           break;
         }
@@ -192,7 +191,7 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
 
         case neopixelfx_subcommands_e::count:
         {
-          count = str3i;
+          count = constrain(str3i, 1, INT8_MAX); // 0 would cause a division by zero
           break;
         }
 
@@ -455,7 +454,7 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
 
           count = str5.isEmpty()
           ? count
-          : str5i;
+          : constrain(str5i, 1, INT8_MAX);
 
           speed = str6.isEmpty()
           ? defaultspeed
@@ -551,7 +550,7 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
 
           count = str4.isEmpty()
           ? count
-          : str4i;
+          : constrain(str4i, 1, INT8_MAX);
 
           speed = str5.isEmpty()
           ? defaultspeed
@@ -751,13 +750,14 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
     }
     NeoPixelSendStatus(event);
 
-    if (speed == 0) {
-      mode = P128_modetype::On; // speed = 0 = stop mode
-    }
-
     // avoid invalid values
     if ((speed > SPEED_MAX) || (speed < -SPEED_MAX)) {
       speed = defaultspeed;
+    }
+
+    // Must be checked after replacing an invalid speed, as defaultspeed can also be 0
+    if (speed == 0) {
+      mode = P128_modetype::On; // speed = 0 = stop mode
     }
 
     if (fadetime <= 0) {
@@ -1107,7 +1107,8 @@ void P128_data_struct::kitt(void) {
 
     Plugin_128_pixels->SetPixelColor(pos, rgb);
 
-    _counter_mode_step = (_counter_mode_step + 1) % ((pixelCount * 2) - 2);
+    // With a single pixel there is nothing to move
+    _counter_mode_step = (pixelCount > 1) ? (_counter_mode_step + 1) % ((pixelCount * 2) - 2) : 0;
   }
 }
 

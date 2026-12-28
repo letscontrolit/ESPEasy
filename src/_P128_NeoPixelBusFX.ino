@@ -213,7 +213,7 @@ boolean Plugin_128(uint8_t function, struct EventStruct *event, String& string)
       addPinSelect(PinSelectPurpose::Generic_output, F("taskdevicepin1"), PIN(0));
       # endif // ifdef ESP32
 
-      addFormNumericBox(F("Led Count"),      F("ledcnt"),    P128_CONFIG_LED_COUNT,  1, 999);
+      addFormNumericBox(F("Led Count"),      F("ledcnt"),    P128_CONFIG_LED_COUNT,  1, ARRAYSIZE);
 
       if (P128_CONFIG_MAX_BRIGHT == 0) { P128_CONFIG_MAX_BRIGHT = 255; } // Set to default for existing installations
       addFormNumericBox(F("Max brightness"), F("maxbright"), P128_CONFIG_MAX_BRIGHT, 1, 255);
@@ -224,7 +224,7 @@ boolean Plugin_128(uint8_t function, struct EventStruct *event, String& string)
 
     case PLUGIN_WEBFORM_SAVE:
     {
-      P128_CONFIG_LED_COUNT  = getFormItemInt(F("ledcnt"));
+      P128_CONFIG_LED_COUNT  = constrain(getFormItemInt(F("ledcnt")), 1, ARRAYSIZE);
       P128_CONFIG_MAX_BRIGHT = getFormItemInt(F("maxbright"));
 
       # ifdef ESP32
