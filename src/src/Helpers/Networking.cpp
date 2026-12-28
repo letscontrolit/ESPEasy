@@ -96,7 +96,7 @@ void etharp_gratuitous_r(struct netif *netif)     { tcpip_callback_with_block((t
 /*********************************************************************************************\
    Send UDP message to specific unit (unit 255=broadcast)
 \*********************************************************************************************/
-static void sendUDP(uint8_t unit, const uint8_t *data, uint8_t size)
+static void sendUDP(uint8_t unit, const uint8_t *data, size_t size)
 {
   if (!NetworkConnected(10)) {
     return;
@@ -132,7 +132,7 @@ static void sendUDP(uint8_t unit, const uint8_t *data, uint8_t size)
 /*********************************************************************************************\
    Send event using UDP message
 \*********************************************************************************************/
-void SendUDPCommand(uint8_t destUnit, const char *data, uint8_t dataLength)
+void SendUDPCommand(uint8_t destUnit, const char *data, size_t dataLength)
 {
   if (!NetworkConnected(10)) {
     return;
