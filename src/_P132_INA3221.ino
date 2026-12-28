@@ -7,6 +7,8 @@
 
 /**
  * Changelog:
+ * 2026-12-09 alexbn71: Check the conversion ready flag only once on PLUGIN_READ: reading it clears it,
+ *                      so with averaging the other values were not updated
  * 2025-12-25 tonhuisman: Add P132_EXTENDED to also implement support for INA219, INA226, INA228, INA230, INA231 and INA260
  *                        INA230/INA231 are sometimes recognized as INA226
  *                        Without P132_EXTENDED set the original code is used (default for ESP8266).
@@ -408,6 +410,11 @@ boolean Plugin_132(uint8_t function, struct EventStruct *event, String& string)
       const P132_DeviceType deviceType = static_cast<P132_DeviceType>(P132_INA_TYPE);
       const size_t optionCount         = P132_DeviceTypeToMaxValues(deviceType);
 
+      // Reading the conversion ready flag also clears it, so check it only once, for all values.
+      // Checking it again before each value usually finds it cleared, and that value is not updated.
+      // On the INA3221 it is a single flag for all 3 channels.
+      const bool conversionReady = P132_data->conversionFinished(0);
+
       for (uint8_t r = 0; r < min(optionCount, (size_t)VARS_PER_TASK); ++r) {
         // VALUES 1..4
         const uint8_t reg = static_cast<uint8_t>(PCONFIG(P132_CONFIG_BASE + r));
@@ -419,7 +426,7 @@ boolean Plugin_132(uint8_t function, struct EventStruct *event, String& string)
           channel = 2;
         }
 
-        if (P132_data->conversionFinished(channel)) {
+        if (conversionReady) {
           switch (reg) {
             case 0: // Current
             case 2: // Current
