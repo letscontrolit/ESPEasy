@@ -46,55 +46,83 @@ P134_data_struct::~P134_data_struct() {
 }
 
 /*****************************************************
+* loop
+*****************************************************/
+void P134_data_struct::loop() {
+  if (!isInitialized()) {
+    return;
+  }
+
+  // The sensor sends a 4-byte frame every 100..300 msec. Reading it here, instead of
+  // in plugin_read(), keeps the receive buffer empty: a full buffer drops the new
+  // frames and leaves only old ones to read.
+  // available() can be expensive on some serial ports, so it is called again only
+  // when the bytes it reported have been read.
+  // A frame that is not complete yet stays in _data, the next call goes on with it.
+  int available = P134_Serial->available();
+
+  while (available > 0) {
+    processByte(P134_Serial->read());
+    --available;
+
+    if (available == 0) {
+      available = P134_Serial->available();
+    }
+  }
+}
+
+void P134_data_struct::processByte(uint8_t c) {
+  if (_pos >= P134_DISTANCE_DATA_SIZE) {
+    _pos = 0; // Should not happen, but never write outside _data
+  }
+
+  if ((_pos == 0) && (c != P134_SERIAL_HEAD_DATA)) {
+    return; // Wait for the start of a frame
+  }
+  _data[_pos++] = c;
+
+  if (_pos < P134_DISTANCE_DATA_SIZE) {
+    return; // Frame not complete yet
+  }
+
+  // A complete frame: the next byte starts a new one
+  _pos           = 0;
+  _lastFrameTime = millis(); // Also for a checksum error: the sensor is sending
+  _frameReceived = true;
+
+  if (((_data[0] + _data[1] + _data[2]) & 0xFF) != _data[3]) {
+    _status = A02YYUW_status_e::STATUS_ERROR_CHECK_SUM;
+    return;
+  }
+
+  const uint16_t distance = getUint16FromBigEndianByteStream(&_data[1]);
+
+  if (distance < P134_MIN_DISTANCE) {
+    _status = A02YYUW_status_e::STATUS_ERROR_MIN_LIMIT;
+  }
+  else if (distance > P134_MAX_DISTANCE) {
+    _status = A02YYUW_status_e::STATUS_ERROR_MAX_LIMIT;
+  } else {
+    _status   = A02YYUW_status_e::STATUS_OK;
+    _distance = distance;
+  }
+}
+
+/*****************************************************
 * plugin_read
 *****************************************************/
 bool P134_data_struct::plugin_read(struct EventStruct *event)           {
   bool success = false;
 
   if (isInitialized()) {
-    uint8_t  data[P134_DISTANCE_DATA_SIZE] = { 0 };
-    int16_t  i                             = 0;
-    uint16_t measuredDistance              = P134_MIN_DISTANCE;
-    A02YYUW_status_e measurementStatus;
-    P134_Serial->flush();
+    loop(); // Also use the bytes received since the last call
 
-    while (!P134_Serial->available() && i < P134_SERIAL_AVAILABLE_CHECK_CYCLES) {
-      i++;
-      // FIXME TD-er: Why making such a lousy check for data holding up everything running on the ESP node.
-      // Repeat after me: "Thou shall not use delay()!"
-      delay(P134_SERIAL_AVAILABLE_CHECK_DELAY);
-    }
-    i = 0;
+    uint16_t measuredDistance          = _distance;
+    A02YYUW_status_e measurementStatus = _status;
 
-    while (P134_Serial->available() && i < P134_DISTANCE_DATA_SIZE) {
-      // FIXME TD-er: This does not have a timeout => Will crash the node when only data is received != P134_SERIAL_HEAD_DATA
-      // Reading bytes should be done from the PLUGIN_TEN_PER_SECOND or something similar.
-      data[i] = P134_Serial->read();
-      i++;
-
-      if (data[0] != P134_SERIAL_HEAD_DATA) {
-        i = 0;
-      }
-    }
-
-    if (i != P134_DISTANCE_DATA_SIZE) {
+    // No recent frame: the sensor is not sending (disconnected, no power)
+    if (!_frameReceived || (timePassedSince(_lastFrameTime) > P134_MAX_FRAME_AGE)) {
       measurementStatus = A02YYUW_status_e::STATUS_ERROR_SERIAL;
-    } else {
-      if (!(((data[0] + data[1] + data[2]) & 0xFF) == data[3])) {
-        measurementStatus = A02YYUW_status_e::STATUS_ERROR_CHECK_SUM;
-      } else {
-        // TODO TD-er: Use getUint16FromBigEndianByteStream
-        measuredDistance = ((data[1] << 8) + data[2]);
-
-        if (measuredDistance < P134_MIN_DISTANCE) {
-          measurementStatus = A02YYUW_status_e::STATUS_ERROR_MIN_LIMIT;
-        }
-        else if (measuredDistance > P134_MAX_DISTANCE) {
-          measurementStatus = A02YYUW_status_e::STATUS_ERROR_MAX_LIMIT;
-        } else {
-          measurementStatus = A02YYUW_status_e::STATUS_OK;
-        }
-      }
     }
 
     if (measurementStatus == A02YYUW_status_e::STATUS_OK) {

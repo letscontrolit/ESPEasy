@@ -6,6 +6,8 @@
 // #######################################################################################################
 
 /**
+ * 2026-12-09 alexbn71  : Read the serial data from PLUGIN_TEN_PER_SECOND, without delay(), and report
+ *                        the latest frame on PLUGIN_READ instead of the oldest one still buffered
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery
  * 2022-09-10 tonhuisman: Remove TESTING tag, code improvements
  * 2022-08-01 tonhuisman: Implement P134_data_struct to enable multi-instance use, set TESTING tag
@@ -84,6 +86,18 @@ boolean Plugin_134(uint8_t function, struct EventStruct *event, String& string)
       P134_data_struct *P134_data = static_cast<P134_data_struct *>(getPluginTaskData(event->TaskIndex));
 
       success = (nullptr != P134_data) && P134_data->isInitialized();
+
+      break;
+    }
+
+    case PLUGIN_TEN_PER_SECOND:
+    {
+      P134_data_struct *P134_data = static_cast<P134_data_struct *>(getPluginTaskData(event->TaskIndex));
+
+      if (nullptr != P134_data) {
+        P134_data->loop();
+        success = true;
+      }
 
       break;
     }
