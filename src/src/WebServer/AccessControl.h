@@ -25,5 +25,10 @@ void addIPaccessControlSelect(const String& name, int choice);
 // ********************************************************************************
 bool isLoggedIn(bool mustProvideLogin = true);
 
+// ********************************************************************************
+// Logout page, makes the browser forget the login credentials
+// ********************************************************************************
+void handle_logout();
+
 
 #endif
