@@ -98,10 +98,10 @@ struct P099_data_struct : public PluginTaskData_base
                                     uint16_t y,
                                     String & selectedObjectName,
                                     int    & selectedObjectIndex,
-                                    uint8_t  checkObjectCount);
+                                    int      checkObjectCount);
   bool setTouchObjectState(const String& touchObject,
                            bool          state,
-                           uint8_t       checkObjectCount);
+                           int           checkObjectCount);
   void scaleRawToCalibrated(uint16_t& x,
                             uint16_t& y);
 
