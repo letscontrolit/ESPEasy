@@ -70,10 +70,18 @@ void OTA_updateCredentials()
   bool     use2step{};
   // allow OTA to smaller version of ESPEasy/other firmware
   if (Settings.AllowOTAUnlimited() || OTA_possible(maxSketchSize, use2step)) {
-    httpUpdater.setup(
-      &web_server,
-      DEFAULT_ADMIN_USERNAME,
-      SecuritySettings.getPassword());
+    static bool setupDone = false;
+    if (!setupDone) {
+      httpUpdater.setup(
+        &web_server,
+        DEFAULT_ADMIN_USERNAME,
+        SecuritySettings.getPassword());
+      setupDone = true;
+    } else {
+      httpUpdater.updateCredentials(
+        DEFAULT_ADMIN_USERNAME,
+        SecuritySettings.getPassword());
+    }
   }
 }
 
