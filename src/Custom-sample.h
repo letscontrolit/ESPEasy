@@ -350,6 +350,7 @@
 #define MENU_INDEX_RULES_VISIBLE         false
 #define MENU_INDEX_NOTIFICATIONS_VISIBLE false
 #define MENU_INDEX_TOOLS_VISIBLE         false
+#define MENU_INDEX_LOGOUT_VISIBLE        false
 */
 
 #define MAIN_PAGE_SHOW_SYSINFO_BUTTON    true
