@@ -6,6 +6,7 @@
 // #######################################################################################################
 
 /** Changelog:
+ * 2026-12-28 tonhuisman: Release the SHDN pin at startup, on reset, and when setting a value. Fix showing Initial shutdown W1 setting
  * 2025-08-13 tonhuisman: Enable use of secondary SPI bus
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery
  * 2024-04-16 tonhuisman: Add Send values on change option, so Interval can be set to 0, and the data will be sent when changed
@@ -97,7 +98,7 @@ boolean Plugin_162(uint8_t function, struct EventStruct *event, String& string)
 
       addFormNumericBox(F("Initial value W1"), F("iw1"), P162_INIT_W1, 0, 255);
       addUnit(F("0..255"));
-      addFormCheckBox(F("Initial shutdown W1"), F("sw1"), P162_SHUTDOWN_W0);
+      addFormCheckBox(F("Initial shutdown W1"), F("sw1"), P162_SHUTDOWN_W1);
 
       addFormSeparator(2);
 
