@@ -1065,7 +1065,7 @@ Changed: 2023-11-18: Single-word commands split into 2 words: ``Provision,<subcm
 
 Once the Firmware download & install is finished the outcome is completed by a generated event (gets the download filename as an argument):
 
-* ``ProvisionFirmware#Success=<FirmwareBinary.bin>`` When download and install where successful
+* ``ProvisionFirmware#Success=<FirmwareBinary.bin>`` When download and install were successful
 * ``ProvisionFirmware#Failed=<FirmwareBinary.bin>`` When something went wrong during download or install
 
 These events can be handled in rules, an provisioning support script could look like this:

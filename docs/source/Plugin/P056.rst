@@ -54,7 +54,7 @@ See: :ref:`SerialHelper_page`
 Device Settings
 ~~~~~~~~~~~~~~~
 
-* **Sleep time**: Numeric value to set the sleep time between measurements. The laser used in the sensor has an approximated life time of 8000 hours of on-time. When enabled continuously, this number will be reached in about 333 days, so less than a year! To prolong the lifetime, a sleep interval can be configured, during which the laser will be turned on, and then turned off for ``<sleeptime>*60-30`` seconds. Range = 0 (continuous) or 1 .. 30 seconds.
+* **Sleep time**: Numeric value to set the sleep time between measurements. The laser used in the sensor has an approximate life time of 8000 hours of on-time. When enabled continuously, this number will be reached in about 333 days, so less than a year! To prolong the lifetime, a sleep interval can be configured, during which the laser will be turned on, and then turned off for ``<sleeptime>*60-30`` seconds. Range = 0 (continuous) or 1 .. 30 seconds.
 
 This setting is only available if the optional **ESP TX GPIO** pin is configured correctly, as it involves sending a command to the sensor.
 
