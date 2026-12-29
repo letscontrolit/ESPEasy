@@ -48,14 +48,14 @@ The output of another plugin is used as measurement input. This input is compare
 If it is below the setpoint the Output should be switched off (becomes inactive). 
 If the Input is close to the Setpoint the controller might switch very rapidly between on and off (flip-flopping). This may destroy the relay or pump. A margin between switch on and switch off level is used to prevent this flip-flopping. 
 When the Input value stays between these two levels the output will not be changed. This margin is called Hysteresis. 
-The Hysteresis can be symmetrical around the Setpoint: Switching on above (Setpoint + 0.5*Hysteresis) and switching off below (Setpoint - 0.5*Hystersis).
-With an asymmetrical Hysteresis the output is switched on above the Setpoint and switched of below (Setpoint - Hysteresis).
+The Hysteresis can be symmetrical around the Setpoint: Switching on above (Setpoint + 0.5*Hysteresis) and switching off below (Setpoint - 0.5*Hysteresis).
+With an asymmetrical Hysteresis the output is switched on above the Setpoint and switched off below (Setpoint - Hysteresis).
 
 In case of symmetrical hysteresis there is an exception in hysteresis handling: If the Hysteresis is set to 0, the output state will become active if the measured value goes *below* Setpoint, and the output state will become inactive if the measured value reaches ``Setpoint + 1.0``.
 It is strongly advised to use a proper non-zero Hysteresis tuned to the behavior of the control process and not to rely on this exception.
 
 To facilitate various applications the direction of the input comparator can be inverted.
-Combining symmetrical hysteresis and invert output this results in the following overview:
+Combining symmetrical hysteresis and invert output results in the following overview:
 
 .. image:: P021_control.png
   :alt: Control algorithm overview
@@ -152,7 +152,7 @@ Sensor
 
 * **Forced circulation time**:sup:`1)` Output will be active for this duration once it is forced active. See State control extension. Time is either in [seconds] or in [minutes].
 
-* **Symetrical hysteresis**:sup:`1)` If checked the Hysteresis is symerical around the Setpoint. Otherwise it is asymertical. See basic control algorithm.
+* **Symetrical hysteresis**:sup:`1)` If checked the Hysteresis is symmetrical around the Setpoint. Otherwise it is asymmetrical. See basic control algorithm.
 
 * **Extend at end**:sup:`1)` If checked the extension period is started after demand dropt, otherwise the extension period timing is started when the Output is switched to active.
 

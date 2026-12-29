@@ -171,7 +171,7 @@ Formula
 
 ESP Easy can use a simple formula to change the task value before it is processed further.
 
-A few samples will be provided here. Remember that this is just a simple build-in 'calculator' with only the basic stuff like add, subtract, multiply, divide.
+A few samples will be provided here. Remember that this is just a simple built-in 'calculator' with only the basic stuff like add, subtract, multiply, divide.
 
 On a successful "task run", the new task values will be processed by the formula.
 To refer to the new task value, use ``%value%`` in the formula.

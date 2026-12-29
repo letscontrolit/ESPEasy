@@ -220,7 +220,7 @@ Or, when the On/Off button option is checked (as in the screenshot)::
 
 As you see, multiple events are sent when holding the pen on the touch area, that may require some careful planning while handling the event actions, as they can be fired up to 10 times per second!
 
-When configuring a touchobject as an On/Off button, less events will be sent, as some 'debouncing' is built in (currently fixed at 150 msec), so a 'toggle' of the button requires a good press before it is registered.
+When configuring a touchobject as an On/Off button, fewer events will be sent, as some 'debouncing' is built in (currently fixed at 150 msec), so a 'toggle' of the button requires a good press before it is registered.
 And in that configuration, only an On  or Off event is sent (or inverted when that checkbox is on). The X, Y and Z values can be read from the values as usual.
 
 The screen, with its content, is defined like this (the content shown is drawn on the display from a Raspberry Pi using a Python script, collecting data from Zevercloud and some Domoticz data)

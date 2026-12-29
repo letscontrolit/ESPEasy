@@ -228,7 +228,7 @@ The ``[30]`` is the set debounce time in ms.
 
 The ``{1}`` indicate that it was once not possible to timely complete the debounce in step 0. 
 This means, that the debounce time was over, before the pulse check processing could start because of other blocking ESPEasy processes. 
-This counter sums up these occurrences since last reset, thus showing, how often this happened. 
+This counter sums up these occurrences since last reset, thus showing how often this happened. 
 Values > 0 here, in combination with significant overdue time for step 0 (see next) may explain missing pulses.
 
 ``[20|3|2|1]`` these are the maximum overdue times in milliseconds for each of the processing steps (0-3) that happened since last reset.

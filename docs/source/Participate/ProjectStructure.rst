@@ -156,7 +156,7 @@ Please note that the performance of 14MB SPIFFS (16M flash ESP8266 modules) is r
 All file access takes a lot longer and since the settings are also read from flash, the entire node will perform slower.
 See `Arduino issue - SPIFFS file access slow on 16/14M flash config <https://github.com/esp8266/Arduino/issues/5932>`_
 
-If these speed issues will be fixed, it is very likely the SPIFFS must then be re-partitioned, thus losing all data in the SPIFFS.
+If these speed issues are fixed, it is very likely the SPIFFS must then be re-partitioned, thus losing all data in the SPIFFS.
 
 Special memory partitioning:
 
