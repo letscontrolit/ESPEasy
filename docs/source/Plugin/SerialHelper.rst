@@ -43,7 +43,7 @@ Using ESP8266
 
 Use of Software Serial on ESP32-C3 should be considered as an absolute last resort as it will hardly send without bit errors.
 
-Software Serial on ESP32-S3 does seem to work prefectly fine upto 28800 baud.
+Software Serial on ESP32-S3 does seem to work perfectly fine upto 28800 baud.
 
 
 Using ESP32

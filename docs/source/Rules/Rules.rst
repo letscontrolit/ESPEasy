@@ -933,7 +933,7 @@ Transformation
 ^^^^^^^^^^^^^^
 
 * Transformations are case sensitive. (``M`` differs from ``m``, capital is more verbose).
-* Transformations can not be used on "Plugin" calls, like ``[Plugin#GPIO#Pinstate#N]``, since these already use multiple occurences of ``#``.
+* Transformations can not be used on "Plugin" calls, like ``[Plugin#GPIO#Pinstate#N]``, since these already use multiple occurrences of ``#``.
 * Most transformations work on "binary" values (logic values 0 or 1).
 * A "binary" transformation can be "inverted" by adding a leading ``!``.
 * A "binary" value is considered 0 when its string value is "0" or empty, otherwise it is an 1. (float values are rounded).
@@ -2947,7 +2947,7 @@ Register power used for a heater
 
 As a variation on the running time, we can also measure the time and calculate the total power used, as long as the used device-power is known. Parts from the above example have been re-used.
 
-This example uses a ``Generic - Dummy Device``, so the values can also be viewed on the Devices page. This has name: Power, output data type: Dual (or Triple or Quad, must be able to store decimals!), value names: Seconds (0 decimmals) and PowerUsed (4 decimals).
+This example uses a ``Generic - Dummy Device``, so the values can also be viewed on the Devices page. This has name: Power, output data type: Dual (or Triple or Quad, must be able to store decimals!), value names: Seconds (0 decimals) and PowerUsed (4 decimals).
 
 The time is counted while GPIO-14 (D5 on a Wemos or NodeMCU ESP8266) has a low state, and power is calculated once the power goes off. The not-On state will need a pull-up resistor to pull the level to 3V3!
 

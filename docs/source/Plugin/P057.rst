@@ -65,7 +65,7 @@ Device Settings
 7-Seg. Clock
 ~~~~~~~~~~~~
 
-* **Clock Type**: Select wether the time should be automatically displayed, in either 24h or 12h format, or ``none``, so other information can be shown, using the commands below.
+* **Clock Type**: Select whether the time should be automatically displayed, in either 24h or 12h format, or ``none``, so other information can be shown, using the commands below.
 
 * **Seg. for Xx:xx**: Choose the segment to be used for the 10-hour digit. Usually 0.
 

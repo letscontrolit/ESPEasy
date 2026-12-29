@@ -30,7 +30,7 @@ Append Unit Number to hostname
 
 A flag to indicate how the hostname must be generated from *Unit Name* and *Unit Number*.
 
-N.B. currently it is used in all occurences where a hostname is needed, but this appeared to be not working well for some MQTT brokers.
+N.B. currently it is used in all occurrences where a hostname is needed, but this appeared to be not working well for some MQTT brokers.
 So expect it to be changed later to split this flag for every occasion where a hostname is needed.
 
 

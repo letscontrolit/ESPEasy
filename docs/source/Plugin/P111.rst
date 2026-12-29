@@ -39,7 +39,7 @@ Settings
 
 **Enabled**: Allows to enable/disable the device.
 
-This device is connected via SPI, so the SPI interface should be enabled on the Hardware tab. There, also the common SPI pin numbers are shown. CS and other optional pin configurations are to be set in the device cconfiguration.
+This device is connected via SPI, so the SPI interface should be enabled on the Hardware tab. There, also the common SPI pin numbers are shown. CS and other optional pin configurations are to be set in the device configuration.
 
 The MFRC522 needs at least the CS pin configured, the RST (Reset) pin is optional.
 

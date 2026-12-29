@@ -30,7 +30,7 @@ I2C CO2 sensor with altitude correction. Though the sensor also supports a seria
 
 Usable measured values will be in the range 400..5000, outside that range the measurements are unreliable (and probably unrealistic).
 
-NB: During power-on of the sensor, the reported values are completely out of range, > 15000, so these values are ignored. This will stabilize within a few minutes, and acceptable measurments will be reported.
+NB: During power-on of the sensor, the reported values are completely out of range, > 15000, so these values are ignored. This will stabilize within a few minutes, and acceptable measurements will be reported.
 
 If the measured values returned are > 10000, this is reported in the log (Info level), and most likely the sensor needs to be cleaned, when not in the initialization phase.
 

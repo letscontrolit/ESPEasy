@@ -78,7 +78,7 @@ before WiFi connection is made or during lost connection.
 .. note::
   Be careful when setting the timeout too high.
   For almost all controllers, sending data is a blocking call, so it may halt execution of other code on the node.
-  With timouts longer than 2 seconds, the ESP may reboot as the software watchdog may step in.
+  With timeouts longer than 2 seconds, the ESP may reboot as the software watchdog may step in.
 
 TLS configuration
 -----------------

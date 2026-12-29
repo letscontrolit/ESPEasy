@@ -250,7 +250,7 @@ Font overview:
 
 .. spacer
 
-* **Layout**: Determines wether the standard layout should be used, or the Upper/Lower part of a double-height font.
+* **Layout**: Determines whether the standard layout should be used, or the Upper/Lower part of a double-height font.
 
 Available options:
 

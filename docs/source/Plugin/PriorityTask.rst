@@ -56,7 +56,7 @@ Disable a Priority task
 
 * **Send the command to disable the priority task**: To disable a priority task, a separate command is introduced: ``disableprioritytask,<task>`` that takes 1 required argument, the name or number of a task that is a Priority task. This will disable the Priority task state in memory, **but not save that state!**
 
-* **Open the Device configuration**: To complete disabling of the former Priority task, open the device confguration page for that task. You will notice that the Enabled checkbox is still disabled (can't be clicked to change state). To complete this, the page should be saved using the Submit button. When the page is reloaded, also the task will be **Disabled** automatically! If so desired, instead of saving the page, the task can immediately be deleted by use of the Delete button.
+* **Open the Device configuration**: To complete disabling of the former Priority task, open the device configuration page for that task. You will notice that the Enabled checkbox is still disabled (can't be clicked to change state). To complete this, the page should be saved using the Submit button. When the page is reloaded, also the task will be **Disabled** automatically! If so desired, instead of saving the page, the task can immediately be deleted by use of the Delete button.
 
 * **Procedure completed**: The Priority task is now disabled (or removed), and the settings are updated. After another reboot, the startup log will provide the matching information:
 

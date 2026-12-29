@@ -27,7 +27,7 @@ Description
 -----------
 
 This plugin supports the dust sensor used in the Ikea Vindriktning. The PM1006K sensor uses a serial protocol to communicate with the controller. The Vindriktning contains a controller that sets up the sensor and reads the value regularly. 
-This plugin is intended to eavedrop this communication. All sensor reading results are copied to the plugin.
+This plugin is intended to eavesdrop this communication. All sensor reading results are copied to the plugin.
 
 Note: The current plugin does not support direct communication with the PM1006(K) sensor. However, the plugin can be extended later to also support standalone control of this device.
 

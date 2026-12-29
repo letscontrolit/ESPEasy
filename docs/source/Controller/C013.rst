@@ -86,7 +86,7 @@ Prerequisites
 How to share a plugin
 ^^^^^^^^^^^^^^^^^^^^^
 
-* Check to see if all nodes can see eachother. This will be visible on the main page showing a list of all nodes.
+* Check to see if all nodes can see each other. This will be visible on the main page showing a list of all nodes.
 * Enable p2p networking controller on receiving node
 * Make sure the receiving node has the spot free which is being used on the 'sending' node (For example slot 12)
 * Enable p2p networking controller on sending node

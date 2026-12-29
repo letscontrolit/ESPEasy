@@ -45,7 +45,7 @@ Sensor
 
 **GPIO -> CS**: The GPIO pin that is to be used for controlling the ``CS`` signal of the board. Each SPI device should have its own CS pin, the other SPI signals can be shared among devices.
 
-.. note:: Not all boards that claim to support SPI connections actually do. This may be caused by substandard production methods, or by ommitting parts to reduce cost. Usually, the same board also supports being connected via I2C, and that has worked reliably on all tests.
+.. note:: Not all boards that claim to support SPI connections actually do. This may be caused by substandard production methods, or by omitting parts to reduce cost. Usually, the same board also supports being connected via I2C, and that has worked reliably on all tests.
 
 .. include:: P120_P125_common.repl
 

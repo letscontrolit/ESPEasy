@@ -48,14 +48,14 @@ The output of another plugin is used as measurement input. This input is compare
 If it is below the setpoint the Output should be switched off (becomes inactive). 
 If the Input is close to the Setpoint the controller might switch very rapidly between on and off (flip-flopping). This may destroy the relay or pump. A margin between switch on and switch off level is used to prevent this flip-flopping. 
 When the Input value stays between these two levels the output will not be changed. This margin is called Hysteresis. 
-The Hysteresis can be symetrical around the Setpoint: Switching on above (Setpoint + 0.5*Hysteresis) and switching off below (Setpoint - 0.5*Hystersis).
-With an asymetrical Hysteresis the output is switched on above the Setpoint and switched of below (Setpoint - Hysteresis).
+The Hysteresis can be symmetrical around the Setpoint: Switching on above (Setpoint + 0.5*Hysteresis) and switching off below (Setpoint - 0.5*Hystersis).
+With an asymmetrical Hysteresis the output is switched on above the Setpoint and switched of below (Setpoint - Hysteresis).
 
-In case of symetrical hysteresis there is an exception in hysteresis handling: If the Hysteresis is set to 0, the output state will become active if the measured value goes *below* Setpoint, and the output state will become inactive if the measured value reaches ``Setpoint + 1.0``.
+In case of symmetrical hysteresis there is an exception in hysteresis handling: If the Hysteresis is set to 0, the output state will become active if the measured value goes *below* Setpoint, and the output state will become inactive if the measured value reaches ``Setpoint + 1.0``.
 It is strongly advised to use a proper non-zero Hysteresis tuned to the behavior of the control process and not to rely on this exception.
 
 To facilitate various applications the direction of the input comparator can be inverted.
-Combining symetrical hystersis and invert output this results in the following overview:
+Combining symmetrical hysteresis and invert output this results in the following overview:
 
 .. image:: P021_control.png
   :alt: Control algorithm overview
@@ -66,7 +66,7 @@ State control extension
 To provide additional control features the controller can be in one of several States. Based upon the input value and some timers the controller can change the State. The output of the controller directly depends on the State.
 The following states exist:
 
-* **Idle** : The Output is swiched to inactive (off). There is no reason to switch it active (on).
+* **Idle** : The Output is switched to inactive (off). There is no reason to switch it active (on).
 * **Active** : The basic comparator algorithm decides the Output must be switched to active. There is a demand based upon the measured Input value.
 * **Extend** : The Output was switched on for a too short period. It will be kept running for a minimum time even while the comparator algorithm has no demand.
 * **Force** : The output is forced on for a minimum amount of time to keep the system in condition. The State will be set to Forced when the Output is inactive for a too long time.
@@ -81,7 +81,7 @@ It may be useful to manipulate the local controller from a Home Automation contr
 
 * **Setpoint** : This command changes the actual Setpoint for the local control algorithm. 
 * **Hysteresis** : This command changes the actual Hysteresis for the local control algorithm.
-* **Remote** : This command can override the basic control algorithm. It can be used to force the Output to on. Usecase is a floor heating pump that should be switched on as soon as the central heating system is swiched on.
+* **Remote** : This command can override the basic control algorithm. It can be used to force the Output to on. Usecase is a floor heating pump that should be switched on as soon as the central heating system is switched on.
 
 Operation modes
 ^^^^^^^^^^^^^^^
@@ -100,7 +100,7 @@ Backwards compatibility
 
 This plugin is extended with new state control features. New settings are added such that existing users should not need to modify their settings when upgrading to a newer ESPeasy version. 
 As a result some of the added settings may seem a bit strange as they must default to the original behavior. 
-To achieve this behavior CLASSIC control mode with symetrical Hysteresis is selected as default.
+To achieve this behavior CLASSIC control mode with symmetrical Hysteresis is selected as default.
 
 Configuration
 -------------
@@ -136,7 +136,7 @@ Sensor
 
 * **Save 'Set Level' after change via config command** Via the config command, the **Set Level** value can be changed. To avoid wearing out the flash memory of the device by too often saving these settings, the default is now off, for existing tasks (after upgrade of ESPEasy), the old behavior of saving after each change is still active. The user should decide if saving the setting is actually required, or if that can be attained by carefully planning a save command or via a manual save.
 
-* **Auto-save interval** Here a time in minutes can be set after which any changed 'Set Level' via the ``config,task,<taskname>,SetLevel,<value>`` command will be saved. This *requires* that the above setting **Save 'Set Level' after change via config command** is **disabled**! When used, a setting of ca. 30 minutes, or even longer when the Set Level is changed often, seems apropriate, unless the unit often reboots, but then that cause should be investigated and solved. The timer, when activated, should survive a warm reboot.
+* **Auto-save interval** Here a time in minutes can be set after which any changed 'Set Level' via the ``config,task,<taskname>,SetLevel,<value>`` command will be saved. This *requires* that the above setting **Save 'Set Level' after change via config command** is **disabled**! When used, a setting of ca. 30 minutes, or even longer when the Set Level is changed often, seems appropriate, unless the unit often reboots, but then that cause should be investigated and solved. The timer, when activated, should survive a warm reboot.
 
 .. warning:: Saving settings too often will cause damage to the Flash memory of the unit!
 
@@ -152,7 +152,7 @@ Sensor
 
 * **Forced circulation time**:sup:`1)` Output will be active for this duration once it is forced active. See State control extension. Time is either in [seconds] or in [minutes].
 
-* **Symetrical hysteress**:sup:`1)` If checked the Hysteresis is symerical around the Setpoint. Otherwise it is asymertical. See basic control algorithm.
+* **Symetrical hysteresis**:sup:`1)` If checked the Hysteresis is symerical around the Setpoint. Otherwise it is asymertical. See basic control algorithm.
 
 * **Extend at end**:sup:`1)` If checked the extension period is started after demand dropt, otherwise the extension period timing is started when the Output is switched to active.
 
@@ -197,7 +197,7 @@ The circulation pump consumes quite some electricity, so I only want to switch i
 
 * Water temperature floor inlet
 
-* Water termperature floor outlet
+* Water temperature floor outlet
 
 It has one output to control the pump.
 
@@ -240,7 +240,7 @@ My settings:
 
 * **Forced circulation time** 5 min
 
-* **Symetrical hysteress** false
+* **Symetrical hysteresis** false
 
 * **Extend at end** true
 

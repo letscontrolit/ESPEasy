@@ -54,7 +54,7 @@ Available options:
   :alt: Read mode options
 
 * **Dual mode, read alternating UV/Ambient** Read both UV and Ambient alternating, and apply separate settings for Gain and Resolution when switching the measuring mode. Calculates both the UVIndex and Lux values.
-* **UV reading only** Read only UV, and calculate the UVIndex from it (according to manufacurer specification).
+* **UV reading only** Read only UV, and calculate the UVIndex from it (according to manufacturer specification).
 * **Ambient reading only** Read Ambient light sensor value (ALS), and calculate the Lux value from that.
 
 When selecting a different Read mode, the settings will be saved and the page reloaded, as the available options change when choosing a different option.

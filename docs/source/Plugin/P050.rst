@@ -147,7 +147,7 @@ Example for a **Transformation into the CIE-XYZ color space**:
   - R', G' and B' are the responses from the sensor's Raw RGB output channels
   - | M | is the transformation matrix based on your sensor calibration
 
-* Conversions from CIE-XYZ color space into RGB (e.g. sRGB, Adobe RGB (1998), ...) or other color spaces are easyly to manage (see chapter "Conversions from CIE-XYZ color space into other color spaces")
+* Conversions from CIE-XYZ color space into RGB (e.g. sRGB, Adobe RGB (1998), ...) or other color spaces are easily to manage (see chapter "Conversions from CIE-XYZ color space into other color spaces")
 
 .. image:: P050_TCS34725_6.png
 
@@ -436,7 +436,7 @@ You have to **setup and** to **calculate** a transformation matrix **fitting to 
 Conversions from CIE-XYZ color space into other color spaces
 ------------------------------------------------------------
 
-Conversions from CIE-XYZ color space into RGB (e.g. sRGB, Adobe RGB (1998), ...) or other color spaces are easyly to manage:
+Conversions from CIE-XYZ color space into RGB (e.g. sRGB, Adobe RGB (1998), ...) or other color spaces are easily to manage:
 
 .. image:: P050_TCS34725_6.png
 

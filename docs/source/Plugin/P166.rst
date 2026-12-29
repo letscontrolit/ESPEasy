@@ -61,7 +61,7 @@ Device Settings
 
 Available options:
 
-* *0-5V*: The maximum available voltage is 5V. When not using a voltage > 5V, this would be the apropriate settings, both for accuracy, and to avoid the risk of applying up to 10V to an input that might not be able to handle that.
+* *0-5V*: The maximum available voltage is 5V. When not using a voltage > 5V, this would be the appropriate settings, both for accuracy, and to avoid the risk of applying up to 10V to an input that might not be able to handle that.
 
 * *0-10V*: (Preconfigured default) The maximum available voltage is 10V.
 
