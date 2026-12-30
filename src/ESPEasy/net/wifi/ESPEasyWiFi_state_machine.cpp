@@ -101,7 +101,7 @@ void ESPEasyWiFi_t::loop_internal()
       auto wifi_STA_data = getWiFi_STA_NWPluginData_static_runtime();
 
       if (wifi_STA_data && wifi_STA_data->waitingForDHCP() &&
-          (wifi_STA_data->_waitDHCP_sec < NETWORK_DHCP_RESTART_INTERFACE_SEC)) {
+          !NetworkDHCPrestartNeeded(wifi_STA_data->_waitDHCP_sec)) {
         // Connected to AP, keep connection while NetworkDHCPWatchdog() retries DHCP
         _state_timeout.setMillisFromNow(1000);
         return;
