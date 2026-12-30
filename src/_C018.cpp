@@ -99,7 +99,7 @@ bool CPlugin_018(CPlugin::Function function, struct EventStruct *event, String& 
         delete C018_data;
         C018_data = nullptr;
       }
-      exit_c018_delay_queue();
+      exit_c018_delay_queue(event->ControllerIndex);
       break;
     }
 
