@@ -863,6 +863,21 @@ void P145_data_struct::calibrate(float currentRcal)
 
 /**************************************************************************/
 
+/* @brief Release the heater pin when the task is stopped, so the heater won't stay switched on
+ */
+
+/**************************************************************************/
+P145_data_struct::~P145_data_struct()
+{
+  if (validGpio(lastHeaterPin))
+  {
+    digitalWrite(lastHeaterPin, P145_HEATER_OFF);
+    pinMode(lastHeaterPin, INPUT);
+  }
+}
+
+/**************************************************************************/
+
 /* @brief Evaluate the heater control algorithm
    @return void
    @note Heater control switches the heater pin depending on a statemachine
@@ -885,7 +900,7 @@ void P145_data_struct::heaterControl(void)
   {
     if (validGpio(lastHeaterPin))     // Disable last used pin
     {
-      pinMode(heaterPin, INPUT);      // Safe value when pin is not ours?
+      pinMode(lastHeaterPin, INPUT);  // Safe value when pin is not ours?
     }
 
     if (validGpio(heaterPin))         // Enable new pin
