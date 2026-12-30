@@ -1,0 +1,13 @@
+.. |P192_name| replace:: :cyan:`MCP23S17 (SPI)`
+.. |P192_type| replace:: :cyan:`Switch input`
+.. |P192_typename| replace:: :cyan:`Switch input - MCP23S17 (SPI)`
+.. |P192_porttype| replace:: `.`
+.. |P192_status| replace:: :yellow:`MAX`
+.. |P192_status_lb| replace:: :yellow:`CUSTOM`
+.. |P192_github| replace:: P192_MCP23S17.ino
+.. _P192_github: https://github.com/letscontrolit/ESPEasy/blob/mega/src/_P192_MCP23S17.ino
+.. |P192_usedby| replace:: `.`
+.. |P192_shortinfo| replace:: `Switch input and I/O expander using MCP23S17 via SPI`
+.. |P192_maintainer| replace:: `tonhuisman`
+.. |P192_compileinfo| replace:: `.`
+.. |P192_usedlibraries| replace:: `.`

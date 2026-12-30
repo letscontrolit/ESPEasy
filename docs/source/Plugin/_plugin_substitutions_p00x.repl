@@ -130,9 +130,9 @@
 .. |P008_compileinfo| replace:: `.`
 .. |P008_usedlibraries| replace:: `.`
 
-.. |P009_name| replace:: :cyan:`MCP23017`
+.. |P009_name| replace:: :cyan:`MCP23017 (I2C)`
 .. |P009_type| replace:: :cyan:`Switch Input`
-.. |P009_typename| replace:: :cyan:`Switch Input - MCP23017`
+.. |P009_typename| replace:: :cyan:`Switch Input - MCP23017 (I2C)`
 .. |P009_porttype| replace:: `.`
 .. |P009_status| replace:: :green:`NORMAL`
 .. |P009_status_lb| replace:: :green:`NORMAL`

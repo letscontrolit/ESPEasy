@@ -48,7 +48,13 @@ When multiple I2C Buses are configured (ESP32 only), we need some configuration 
 
 When using multiple PCF and/or MCP GPIO extenders, they must all be connected to this I2C Bus, and any Device Tasks should also use the same I2C Bus.
 
-NB: If only 1 I2C Bus is configured, this section isn't shown.
+NB: If only 1 I2C Bus is configured, the I2C Bus selector isn't shown.
+
+Added: 2026-12-30
+
+When plugin :ref:`P192_page` is included in the build, the ``CS`` pin for the MCP23S17 GPIO Extenders can be configured here, and, when multiple SPI buses are configured (ESP32 only), also the SPI Bus. All MCP23S17 chips must be connected to this SPI Bus, share this ``CS`` pin, and have a unique hardware address. For this to work, SPI should also be enabled on the Interfaces page.
+
+NB: This section is only shown if multiple I2C Buses are configured, or when plugin P192 is included in the build.
 
 --------------------
 External I2C EEPROM
