@@ -95,7 +95,7 @@ boolean                    Plugin_013(uint8_t function, struct EventStruct *even
 
     case PLUGIN_GET_DEVICEVTYPE:
     {
-      event->sensorType = static_cast<Sensor_VType>(P013_OPERATINGMODE == OPMODE_COMBINED ? 2 : 1);
+      event->sensorType = P013_OPERATINGMODE == OPMODE_COMBINED ? Sensor_VType::SENSOR_TYPE_SWITCH : Sensor_VType::SENSOR_TYPE_SINGLE;
       event->idx        = P013_OPERATINGMODE == OPMODE_COMBINED ? 2 : 1;
       success           = true;
       break;
