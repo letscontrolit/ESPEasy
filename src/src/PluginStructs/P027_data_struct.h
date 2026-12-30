@@ -51,8 +51,9 @@ public:
 
   // **************************************************************************/
   // Configure INA219 to Active working mode, keeping current configuration
+  // Returns false when the sensor can not be read
   // **************************************************************************/
-  void setActiveMode();
+  bool setActiveMode();
   # endif // if P027_FEATURE_POWERDOWN
 
 private:
@@ -60,35 +61,37 @@ private:
   // **************************************************************************/
   // Gets the raw bus voltage (16-bit signed integer, so +-32767)
   // **************************************************************************/
-  int16_t getBusVoltage_raw();
+  int16_t getBusVoltage_raw(bool& is_ok);
 
   // **************************************************************************/
   // Gets the raw shunt voltage (16-bit signed integer, so +-32767)
   // **************************************************************************/
-  int16_t getShuntVoltage_raw();
+  int16_t getShuntVoltage_raw(bool& is_ok);
 
   // **************************************************************************/
   // Gets the raw current value (16-bit signed integer, so +-32767)
   // **************************************************************************/
-  int16_t getCurrent_raw();
+  int16_t getCurrent_raw(bool& is_ok);
 
 public:
+
+  // For all getters: is_ok is set to false when reading fails, and left unchanged on success
 
   // **************************************************************************/
   // Gets the shunt voltage in mV (so +-327mV)
   // **************************************************************************/
-  float getShuntVoltage_mV();
+  float getShuntVoltage_mV(bool& is_ok);
 
   // **************************************************************************/
   // Gets the shunt voltage in volts
   // **************************************************************************/
-  float getBusVoltage_V();
+  float getBusVoltage_V(bool& is_ok);
 
   // **************************************************************************/
   // Gets the current value in mA, taking into account the
   //            config settings and current LSB
   // **************************************************************************/
-  float getCurrent_mA();
+  float getCurrent_mA(bool& is_ok);
 
 private:
 
@@ -100,8 +103,9 @@ private:
 
   // **************************************************************************/
   // Reads a 16 bit values over I2C
+  // Returns false when reading fails, value is unchanged then
   // **************************************************************************/
-  void wireReadRegister(uint8_t   reg,
+  bool wireReadRegister(uint8_t   reg,
                         uint16_t *value);
 
 
