@@ -150,6 +150,9 @@ void NWPluginData_static_runtime::clear(networkIndex_t networkIndex)
 
   _connectionFailures = 0;
   _waitDHCP_sec       = 0;
+#ifdef ESP8266
+  _associated = false;
+#endif // ifdef ESP8266
 
   _useStaticIP = false;
   _ip          = INADDR_NONE;
@@ -208,12 +211,16 @@ bool NWPluginData_static_runtime::operational() const
 
 bool NWPluginData_static_runtime::waitingForDHCP() const
 {
-  // N.B. On ESP8266 connected() is only true when it also has an IP, so check _connectedStats
-  return !_isAP && !_useStaticIP && _connectedStats.isOn() && !hasIP()
+  if (_isAP || _useStaticIP || hasIP()) { return false; }
 #ifdef ESP32
-         && NWPlugin::isFlagSet(NWPlugin::NetforkFlags::DHCP_client, _netif)
+  return _connectedStats.isOn() && NWPlugin::isFlagSet(NWPlugin::NetforkFlags::DHCP_client, _netif);
 #endif // ifdef ESP32
-  ;
+#ifdef ESP8266
+
+  // N.B. On ESP8266 connected() is only true when it also has an IP,
+  // and processEvents() updates _connectedStats accordingly.
+  return _associated;
+#endif // ifdef ESP8266
 }
 
 void NWPluginData_static_runtime::processEvents()

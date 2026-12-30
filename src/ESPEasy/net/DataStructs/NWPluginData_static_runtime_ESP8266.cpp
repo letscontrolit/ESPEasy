@@ -80,6 +80,7 @@ void NWPluginData_static_runtime::mark_lost_IP()
 
 void NWPluginData_static_runtime::mark_begin_establish_connection()
 {
+  _associated = false;
   _connectedStats.setOff();
   _operationalStats.setOff();
 
@@ -102,6 +103,7 @@ void NWPluginData_static_runtime::mark_begin_establish_connection()
 
 void NWPluginData_static_runtime::mark_connected()
 {
+  _associated = true;
   _establishConnectStats.setOff();
   _connectedStats.forceSet(true);
   if (_useStaticIP) {
@@ -129,6 +131,7 @@ void NWPluginData_static_runtime::log_connected()
 
 void NWPluginData_static_runtime::mark_disconnected()
 {
+  _associated = false;
   _establishConnectStats.setOff();
   _connectedStats.setOff();
   _operationalStats.setOff();

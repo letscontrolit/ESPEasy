@@ -383,6 +383,13 @@ void ESPEasyWiFi_t::setState(WiFi_STA_State_e newState, uint32_t timeout) {
       //    Scheduler.setNetworkExitTimer(0, NETWORK_INDEX_WIFI_STA);
       WifiDisconnect();
       setSTA(false);
+# ifdef ESP8266
+
+      // The disconnect event may be missed when WiFi is turned off
+      if (wifi_STA_data) {
+        wifi_STA_data->mark_disconnected();
+      }
+# endif // ifdef ESP8266
       break;
 
     case WiFi_STA_State_e::TimeOut:
