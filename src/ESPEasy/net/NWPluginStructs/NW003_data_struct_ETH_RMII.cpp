@@ -359,9 +359,7 @@ bool NW003_data_struct_ETH_RMII::init(EventStruct *event)
     }
   }
 
-  ETHConnectRelaxed();
-
-  return true;
+  return ETHConnectRelaxed();
 }
 
 bool                          NW003_data_struct_ETH_RMII::exit(EventStruct *event)         { return true; }

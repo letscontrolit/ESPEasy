@@ -305,9 +305,7 @@ bool NW004_data_struct_ETH_SPI::init(EventStruct *event)
     }
   }
 
-  ETHConnectRelaxed();
-
-  return true;
+  return ETHConnectRelaxed();
 }
 
 bool                          NW004_data_struct_ETH_SPI::exit(EventStruct *event)         { return true; }
