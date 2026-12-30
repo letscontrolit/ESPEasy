@@ -40,13 +40,13 @@ Configuration
 Motor Control
 ^^^^^^^^^^^^^
 
-* **GPIO -> Motor Fwd**: Select the GPIO that is connected to the Motor Forward connection.
+* **GPIO -> Motor Fwd / Step**: Select the GPIO that is connected to the Motor Forward connection, or the Step input of a stepper driver when using *Step/Direction*.
 
 * **Motor Fwd Inverted**: Some motors need the signal to be inverted. This checkbox provides that option.
 
-* **GPIO -> Motor Rev**: Select the GPIO that is connected to the Motor Reverse connection.
+* **GPIO -> Motor Rev / Direction**: Select the GPIO that is connected to the Motor Reverse connection, or the Direction input of a stepper driver when using *Step/Direction*.
 
-* **Motor Fwd Inverted**: Some motors need the signal to be inverted. This checkbox provides that option.
+* **Motor Rev Inverted**: Some motors need the signal to be inverted. This checkbox provides that option. When using *Step/Direction* this reverses the direction of the motor.
 
 * **Motor Control**: Select the type of motor control:
 
@@ -57,6 +57,15 @@ Available options:
 * *No PWM*: The motor is controlled by applying a High level (or Low when the matching Inverted option is checked) to the Forward or Reverse GPIO pin.
 
 * *PWM*: The motor is controlled by applying a PWM signal with the set frequency and duty-cycle (next options). **Attention** Check the documentation if the motor can be controlled via PWM, as in some cases this can cause damage to the motor or electronics involved!
+
+* *Step/Direction*: (Enabled by default on ESP32 only. For ESP8266 this requires a custom build with ``P098_FEATURE_STEP_DIR`` set to 1.) For stepper motor drivers with a Step and Direction input, like TMC2209, DRV8825, A4988 and similar. The Motor Fwd GPIO provides the Step signal, the Motor Rev GPIO is the Direction: low for forward, high for reverse (or the opposite when Motor Rev Inverted is checked).
+
+  * The **PWM Frequency** sets the speed, in (micro)steps per second. On ESP8266 this is limited to 100 - 40000 Hz.
+  * **PWM Duty Cycle**, **PWM Soft Start/Stop** and **Virtual speed** are not used.
+  * Without an encoder, the position is computed from the step frequency and the elapsed time, and a timer ends the Step signal after the requested number of steps. On ESP32 this is accurate to about 1 step at moderate speeds. On ESP8266 the timer has a resolution of 1 msec, so at higher speeds some extra steps can be made, these are included in the reported position.
+  * With an encoder, the position is counted in encoder pulse changes, and is checked 50 times per second.
+  * There is no acceleration, so the frequency must be low enough for the motor to start without missing steps.
+  * The Enable input of the driver is not controlled by this plugin. It can be connected to a fixed level, or to another GPIO that is controlled from rules.
 
 .. ..spacer
 
@@ -123,6 +132,13 @@ Events
 
 Change log
 ----------
+
+.. versionchanged:: 2.0
+  ...
+
+  |added| 2026-12-29: Motor Control option *Step/Direction*.
+
+  |fixed| 2026-12-29: The configured PWM Frequency was not used, the frequency was always 1000 Hz.
 
 .. versionadded:: 2.0
   ...

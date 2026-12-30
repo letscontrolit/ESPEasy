@@ -97,7 +97,7 @@
 .. |P098_typename| replace:: :cyan:`Motor - PWM Motor`
 .. |P098_porttype| replace:: `.`
 .. |P098_status| replace:: :yellow:`COLLECTION A` :yellow:`COLLECTION D`
-.. |P098_status_lb| replace:: :yellow:`COLLECTION A` :yellow:`COLLECTION D`
+.. |P098_status_lb| replace:: :yellow:`COLLECTION D`
 .. |P098_github| replace:: _P098_PWM_motor.ino
 .. _P098_github: https://github.com/letscontrolit/ESPEasy/blob/mega/src/_P098_PWM_motor.ino
 .. |P098_usedby| replace:: `.`
