@@ -6,6 +6,8 @@
 // #######################################################################################################
 
 /** Changelog:
+ * 2026-12-29 tonhuisman: Add Motor Control option Step/Direction, for stepper drivers like TMC2209 and DRV8825
+ *                        Fix: Configured PWM Frequency was not used, always using 1000 Hz
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery (not supported PWM Motor)
  *                        Correct plugin banner (line 5)
  */
@@ -93,8 +95,13 @@ boolean Plugin_098(uint8_t function, struct EventStruct *event, String& string)
     case PLUGIN_WEBFORM_SHOW_GPIO_DESCR:
     {
       const __FlashStringHelper *labels[] = {
+        # if P098_FEATURE_STEP_DIR
+        F("M Fwd/Stp"),
+        F("M Rev/Dir"),
+        # else // if P098_FEATURE_STEP_DIR
         F("M Fwd"),
         F("M Rev"),
+        # endif // if P098_FEATURE_STEP_DIR
         F("Enc"),
         # ifdef ESP32
         #if SOC_ADC_SUPPORTED
@@ -177,7 +184,11 @@ boolean Plugin_098(uint8_t function, struct EventStruct *event, String& string)
 
       // We load/save the TaskDevicePin ourselves to allow to combine the pin specific configuration be shown along with the pin selection.
       addFormPinSelect(PinSelectPurpose::Generic_output,
+                       # if P098_FEATURE_STEP_DIR
+                       formatGpioName_output(F("Motor Fwd / Step")),
+                       # else // if P098_FEATURE_STEP_DIR
                        formatGpioName_output(F("Motor Fwd")),
+                       # endif // if P098_FEATURE_STEP_DIR
                        F("taskdevicepin1"),
                        CONFIG_PIN1);
       addFormCheckBox(F("Motor Fwd Inverted"), F("fwd_inv"), bitRead(P098_FLAGS, P098_FLAGBIT_MOTOR_FWD_INVERTED));
@@ -185,7 +196,11 @@ boolean Plugin_098(uint8_t function, struct EventStruct *event, String& string)
       addFormSeparator(2);
 
       addFormPinSelect(PinSelectPurpose::Generic_output,
+                       # if P098_FEATURE_STEP_DIR
+                       formatGpioName_output(F("Motor Rev / Direction")),
+                       # else // if P098_FEATURE_STEP_DIR
                        formatGpioName_output(F("Motor Rev")),
+                       # endif // if P098_FEATURE_STEP_DIR
                        F("taskdevicepin2"),
                        CONFIG_PIN2);
       addFormCheckBox(F("Motor Rev Inverted"), F("rev_inv"), bitRead(P098_FLAGS, P098_FLAGBIT_MOTOR_REV_INVERTED));
@@ -203,6 +218,9 @@ boolean Plugin_098(uint8_t function, struct EventStruct *event, String& string)
         }
         const FormSelectorOptions selector(P098_PWM_MODE_TYPES, options, optionValues);
         selector.addFormSelector(F("Motor Control"), F("motor_contr"), P098_MOTOR_CONTROL);
+        # if P098_FEATURE_STEP_DIR
+        addFormNote(F("Step/Direction: PWM Frequency sets the steps/sec. Duty Cycle, Soft Start/Stop and Virtual speed are not used."));
+        # endif // if P098_FEATURE_STEP_DIR
       }
       addFormNumericBox(F("PWM Frequency"), F("pwm_freq"), P098_PWM_FREQ, 50, 100000);
       addUnit(F("Hz"));
@@ -337,6 +355,7 @@ boolean Plugin_098(uint8_t function, struct EventStruct *event, String& string)
       config.PWM_mode           = static_cast<P098_config_struct::PWM_mode_type>(P098_MOTOR_CONTROL);
       config.pwm_soft_startstop = bitRead(P098_FLAGS, P098_FLAGBIT_PWM_SOFT_STARTSTOP);
       config.pwm_duty_cycle     = P098_PWM_DUTY;
+      config.pwm_freq           = P098_PWM_FREQ;
 
       initPluginTaskData(event->TaskIndex, new (std::nothrow) P098_data_struct(config));
       P098_data_struct *P098_data =
