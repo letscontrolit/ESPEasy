@@ -25,9 +25,12 @@ const __FlashStringHelper * Command_Rules_Execute(struct EventStruct *event, con
 
 String Command_Rules_UseRules(command_case_data& data)
 {
-  return Command_GetORSetBool(data, F("Rules:"),
-                              (bool *)&Settings.UseRules,
-                              1);
+  bool useRules    = Settings.UseRules; // Workaround for converting Settings.UseRules to a bit-field
+  const String res = Command_GetORSetBool(data, F("Rules:"),
+                                          &useRules,
+                                          1);
+  Settings.UseRules = useRules;
+  return res;
 }
 
 const __FlashStringHelper * Command_Rules_Async_Events(struct EventStruct *event, const char *Line)
