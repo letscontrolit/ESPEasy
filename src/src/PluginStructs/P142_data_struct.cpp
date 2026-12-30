@@ -8,8 +8,8 @@ const __FlashStringHelper* Plugin_142_valuename(uint8_t value_nr,
     F("Angle"), F("angle"),              /*** And the order has to match for this list, P142_output_options and getOutputValue() ***/
     F("Magnitude"), F("magnitude"),
     F("Rpm"), F("rpm"),
-    F("ReadAngle"), F("readangle"),
     F("RawAngle"), F("rawangle"),
+    F("ReadAngle"), F("readangle"),
     F("Automatic Gain Control"), F("agc"),
     F("Has magnet"), F("hasmagnet"),
   };
