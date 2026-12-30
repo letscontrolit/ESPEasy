@@ -5,6 +5,10 @@
 #include "../DataStructs/PinMode.h"
 #include "../DataTypes/PluginID.h"
 
+#ifdef USES_P192
+# include "../ESPEasyCore/ESPEasyGPIO_SMCP.h"
+#endif // ifdef USES_P192
+
 // MCP registers
 #define MCP23017_IODIRA 0x00   //!< I/O direction register A
 #define MCP23017_GPPUA  0x0C   //!< Pullup resistor register A
@@ -70,7 +74,7 @@ void GPIO_PCF_WriteAllPins(uint8_t Par1, uint8_t Par2);
 
 void GPIO_Monitor10xSec();
 
-// prefix should be either "GPIO", "PCF", "MCP"
+// prefix should be either "GPIO", "PCF", "MCP", "SMCP"
 void sendMonitorEvent(const __FlashStringHelper * prefix, int port, int8_t state);
 
 bool checkValidPortRange(pluginID_t pluginID, int port);

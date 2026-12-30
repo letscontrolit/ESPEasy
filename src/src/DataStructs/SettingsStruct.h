@@ -306,6 +306,14 @@ class SettingsStruct_tmpl
   inline void Use_mDNS(bool value) { VariousBits_3.Use_mDNS = value; }
 #endif
 
+#ifdef USES_P192
+  // SPI bus and CS pin for MCP23S17 direct I/O, CS pin is stored + 1, so the default (0) is 'not configured'
+  inline uint8_t getSPIBusForMCP() const { return VariousBits_3.MCP_SPI_bus; }
+  inline void    setSPIBusForMCP(uint8_t spi_bus) { VariousBits_3.MCP_SPI_bus = spi_bus; }
+  inline int8_t  getSPI_CS_pin_MCP() const { return static_cast<int8_t>(static_cast<int>(VariousBits_3.MCP_SPI_CS_pin) - 1); }
+  inline void    setSPI_CS_pin_MCP(int8_t pin) { VariousBits_3.MCP_SPI_CS_pin = (pin < 0) ? 0 : (pin + 1); }
+#endif // ifdef USES_P192
+
 
   ExtTimeSource_e ExtTimeSource() const;
   void ExtTimeSource(ExtTimeSource_e value);
@@ -595,19 +603,11 @@ public:
       uint32_t wakeOnHigh_ckd                   : 1; // Bit 0
       uint32_t diableWakePulls                  : 1; // Bit 1
       uint32_t Use_mDNS                         : 1; // Bit 2
-      uint32_t unused_03                        : 1; // Bit 3
-      uint32_t unused_04                        : 1; // Bit 4
+      uint32_t MCP_SPI_bus                      : 2; // Bit 3..4, SPI bus for MCP23S17 direct I/O
       uint32_t unused_05                        : 1; // Bit 5
       uint32_t unused_06                        : 1; // Bit 6
       uint32_t unused_07                        : 1; // Bit 7
-      uint32_t unused_08                        : 1; // Bit 8
-      uint32_t unused_09                        : 1; // Bit 9
-      uint32_t unused_10                        : 1; // Bit 10
-      uint32_t unused_11                        : 1; // Bit 11
-      uint32_t unused_12                        : 1; // Bit 12
-      uint32_t unused_13                        : 1; // Bit 13
-      uint32_t unused_14                        : 1; // Bit 14
-      uint32_t unused_15                        : 1; // Bit 15
+      uint32_t MCP_SPI_CS_pin                   : 8; // Bit 8..15, CS pin + 1 for MCP23S17 direct I/O, 0 = not configured
       uint32_t unused_16                        : 1; // Bit 16
       uint32_t unused_17                        : 1; // Bit 17
       uint32_t unused_18                        : 1; // Bit 18

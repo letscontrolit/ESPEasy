@@ -236,6 +236,9 @@ const __FlashStringHelper* getConflictingUse_flashstr(int gpio, PinSelectPurpose
 #if FEATURE_SD
   bool includeSDCard = true;
 #endif
+#ifdef USES_P192
+  bool includeMCP_SPI_CS = true;
+#endif
 #endif
   bool includeSerial    = Settings.UseSerial; // Only need to check if Serial Port Console is enabled
   bool includeStatusLed = true;
@@ -278,6 +281,11 @@ const __FlashStringHelper* getConflictingUse_flashstr(int gpio, PinSelectPurpose
       includeSDCard = false;
       break;
 #endif // if FEATURE_SD
+#ifdef USES_P192
+    case PinSelectPurpose::MCP_SPI_CS:
+      includeMCP_SPI_CS = false;
+      break;
+#endif // ifdef USES_P192
     case PinSelectPurpose::Status_led:
       includeStatusLed = false;
       break;
@@ -375,6 +383,10 @@ const __FlashStringHelper* getConflictingUse_flashstr(int gpio, PinSelectPurpose
 
   if (validGpio(gpio) && (Settings.Pin_sd_cs == gpio) && includeSDCard) { return F("SD-Card CS"); }
 #endif // if FEATURE_SD
+#ifdef USES_P192
+
+  if (validGpio(gpio) && (Settings.getSPI_CS_pin_MCP() == gpio) && includeMCP_SPI_CS) { return F("MCP23S17 CS"); }
+#endif // ifdef USES_P192
 
 #ifdef ESP32P4
 # ifdef BOARD_HAS_SDIO_ESP_HOSTED
@@ -484,6 +496,10 @@ String getConflictingUse_fromPeriman(int gpio, PinSelectPurpose purpose, bool ig
       case PinSelectPurpose::SD_Card:
         break;
 # endif // if FEATURE_SD
+# ifdef USES_P192
+      case PinSelectPurpose::MCP_SPI_CS:
+        break;
+# endif // ifdef USES_P192
       case PinSelectPurpose::Status_led:
 # if SOC_LEDC_SUPPORTED
 

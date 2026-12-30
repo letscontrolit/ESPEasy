@@ -470,6 +470,12 @@ void GPIO_Monitor10xSec()
           eventString  = F("PCF");
           break;
 #endif // ifdef USES_P019
+#ifdef USES_P192
+        case PLUGIN_SMCP_INT:
+          currentState = GPIO_SMCP_Read(gpioPort);
+          eventString  = F("SMCP");
+          break;
+#endif // ifdef USES_P192
         default:
           caseFound = false;
           break;
@@ -499,7 +505,7 @@ void GPIO_Monitor10xSec()
   }
 }
 
-// prefix should be either "GPIO", "PCF", "MCP"
+// prefix should be either "GPIO", "PCF", "MCP", "SMCP"
 void sendMonitorEvent(const __FlashStringHelper *prefix, int port, int8_t state)
 {
   String eventString = prefix;
@@ -520,6 +526,9 @@ bool checkValidPortRange(pluginID_t pluginID, int port)
 
     case PLUGIN_MCP_INT:
     case PLUGIN_PCF_INT:
+#ifdef USES_P192
+    case PLUGIN_SMCP_INT:
+#endif // ifdef USES_P192
       return port >= 1 && port <= 128;
   }
   return false;
@@ -567,6 +576,11 @@ bool GPIO_Write(pluginID_t pluginID, int port, uint8_t value, uint8_t pinMode)
       GPIO_PCF_Write(port, value);
 #endif // ifdef USES_P019
       break;
+#ifdef USES_P192
+    case PLUGIN_SMCP_INT:
+      GPIO_SMCP_Write(port, value);
+      break;
+#endif // ifdef USES_P192
     default:
       success = false;
   }
@@ -596,6 +610,11 @@ bool GPIO_Read(pluginID_t pluginID, int port, int8_t& value)
       value = GPIO_PCF_Read(port);
 #endif // ifdef USES_P019
       break;
+#ifdef USES_P192
+    case PLUGIN_SMCP_INT:
+      value = GPIO_SMCP_Read(port);
+      break;
+#endif // ifdef USES_P192
     default:
       success = false;
   }

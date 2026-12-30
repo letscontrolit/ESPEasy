@@ -44,6 +44,9 @@ enum class PinSelectPurpose : uint8_t {
   #if FEATURE_SD
   SD_Card,
   #endif
+  #ifdef USES_P192
+  MCP_SPI_CS,
+  #endif
   Status_led,
   Reset_pin,
 };

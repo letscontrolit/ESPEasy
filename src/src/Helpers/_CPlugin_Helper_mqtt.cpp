@@ -67,9 +67,9 @@ bool MQTT_handle_topic_commands(struct EventStruct *event,
         const taskVarIndex_t taskVarIndex = static_cast<taskVarIndex_t>(valueNr);
 
         if (validDeviceIndex(deviceIndex) && validTaskVarIndex(taskVarIndex) && Settings.TaskDeviceEnabled[taskIndex]) {
-          # if defined(USES_P001) || defined(USES_P009) || defined(USES_P019) || defined(USES_P033) || defined(USES_P086)
+          # if defined(USES_P001) || defined(USES_P009) || defined(USES_P019) || defined(USES_P033) || defined(USES_P086) || defined(USES_P192)
           const int pluginID = Device[deviceIndex].Number;
-          # endif // if defined(USES_P001) || defined(USES_P009) || defined(USES_P010) || defined(USES_P033) || defined(USES_P086)
+          # endif // if defined(USES_P001) || defined(USES_P009) || defined(USES_P010) || defined(USES_P033) || defined(USES_P086) || defined(USES_P192)
           # ifdef USES_P001
 
           if (!handled && (pluginID == 1) && validGpio(Settings.TaskDevicePin[0][taskIndex])) { // Plugin 1 Switch, uses 1st GPIO only
@@ -87,9 +87,9 @@ bool MQTT_handle_topic_commands(struct EventStruct *event,
             handled = true;
           }
           # endif // ifdef USES_P001
-          # if defined(USES_P009) || defined(USES_P019)
+          # if defined(USES_P009) || defined(USES_P019) || defined(USES_P192)
 
-          if (!handled && ((pluginID == 9) || (pluginID == 19))) { // Plugin 9 MCP23017, Plugin 19 PCF8574
+          if (!handled && ((pluginID == 9) || (pluginID == 19) || (pluginID == 192))) { // Plugin 9 MCP23017, 19 PCF8574, 192 MCP23S17
             EventStruct TempEvent(taskIndex);
             const bool  inverted = Settings.TaskDevicePin1Inversed[taskIndex];
             uint32_t    value{};
@@ -98,11 +98,12 @@ bool MQTT_handle_topic_commands(struct EventStruct *event,
             if (inverted) {
               value = (0 == value) ? 1u : 0u;
             }
-            cmd = strformat((pluginID == 9) ? F("mcpgpio,%d,%d") : F("pcfgpio,%d,%d"),
+            cmd = strformat((pluginID == 9) ? F("mcpgpio,%d,%d") :
+                            (pluginID == 19) ? F("pcfgpio,%d,%d") : F("smcpgpio,%d,%d"),
                             Settings.TaskDevicePort[taskIndex], value);
             handled = true;
           }
-          # endif // if defined(USES_P009) || defined(USES_P019)
+          # endif // if defined(USES_P009) || defined(USES_P019) || defined(USES_P192)
           # ifdef USES_P033
 
           if (!handled && ((pluginID == 33) || // Plugin 33 Dummy Device,

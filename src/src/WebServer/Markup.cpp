@@ -128,6 +128,9 @@ void addPinSelector_Item(PinSelectPurpose purpose, const String& gpio_label, int
       #if FEATURE_SD
       bool includeSDCard = true;
       #endif // if FEATURE_SD
+      #ifdef USES_P192
+      bool includeMCP_SPI_CS = true;
+      #endif // ifdef USES_P192
       // bool includeStatusLed = true; // Added as place-holders, see below
       // bool includeResetPin = true;
 
@@ -209,6 +212,14 @@ void addPinSelector_Item(PinSelectPurpose purpose, const String& gpio_label, int
           }
           break;
         #endif
+        #ifdef USES_P192
+        case PinSelectPurpose::MCP_SPI_CS:
+          includeMCP_SPI_CS = false;
+          if (!output) {
+            return;
+          }
+          break;
+        #endif // ifdef USES_P192
         
         case PinSelectPurpose::Status_led:
           // includeStatusLed = false; // Placeholder, see below
@@ -261,6 +272,12 @@ void addPinSelector_Item(PinSelectPurpose purpose, const String& gpio_label, int
         disabled = true;
       }
       #endif
+
+      #ifdef USES_P192
+      if (includeMCP_SPI_CS && (Settings.getSPI_CS_pin_MCP() == gpio)) {
+        disabled = true;
+      }
+      #endif // ifdef USES_P192
     }
   }
 

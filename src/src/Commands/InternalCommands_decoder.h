@@ -202,6 +202,17 @@ enum class ESPEasy_cmd_e : uint8_t {
 #if FEATURE_SERVO
   servo,
 #endif // #if FEATURE_SERVO
+#ifdef USES_P192
+  smcpgpio,
+  smcpgpiorange,
+  smcpgpiopattern,
+  smcpgpiotoggle,
+  smcplongpulse,
+  smcplongpulse_ms,
+  smcpmode,
+  smcpmoderange,
+  smcppulse,
+#endif // #ifdef USES_P192
   status,
   subnet,
 #if FEATURE_MQTT

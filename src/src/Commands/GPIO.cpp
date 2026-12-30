@@ -56,6 +56,11 @@ static bool mcpgpio_plugin_range_helper(uint8_t pin1, uint8_t pin2, uint16_t &re
 #ifdef USES_P019
 static bool pcfgpio_plugin_range_helper(uint8_t pin1, uint8_t pin2, uint16_t &result);
 #endif
+#ifdef USES_P192
+static bool smcpgpio_range_pattern_helper(struct EventStruct *event, const char* Line, bool isWritePattern);
+static bool setSMCPMode(uint8_t pin, uint8_t mode);
+static bool smcpgpio_plugin_range_helper(uint8_t pin1, uint8_t pin2, uint16_t &result);
+#endif
 
 
 /*************************************************************************/
@@ -321,6 +326,13 @@ const __FlashStringHelper * Command_GPIO_Status(struct EventStruct *event, const
       sendStatusFlag = value == -1;
       break;
 #endif
+#ifdef USES_P192
+    case 's': // smcp
+      pluginID       = PLUGIN_SMCP;
+      value          = GPIO_SMCP_Read(event->Par2);
+      sendStatusFlag = value == -1;
+      break;
+#endif
     default:
       addLog(LOG_LEVEL_ERROR, F("Plugin not included in build"));
       return return_command_failed_flashstr();
@@ -451,6 +463,13 @@ const __FlashStringHelper * Command_GPIO_Pulse(struct EventStruct *event, const 
       logPrefix = F("MCP");
       success   = true;
       break;
+#ifdef USES_P192
+    case 's': // smcp
+      pluginID  = PLUGIN_SMCP;
+      logPrefix = F("SMCP");
+      success   = true;
+      break;
+#endif
   }
 
   if (success && checkValidPortRange(pluginID, event->Par1))
@@ -564,6 +583,12 @@ const __FlashStringHelper * Command_GPIO(struct EventStruct *event, const char *
         case PLUGIN_PCF_INT:
           // PCF8574 specific: only can read 0/low state, so we must send 1
           state = 1;
+          break;
+#endif
+#ifdef USES_P192
+        case PLUGIN_SMCP_INT:
+          setSMCPInputAndPullupMode(event->Par1, true);
+          GPIO_Read(pluginID, event->Par1, state);
           break;
 #endif
         default:
@@ -716,6 +741,11 @@ const __FlashStringHelper * getPluginIDAndPrefix(char selection, pluginID_t& plu
       pluginID  = PLUGIN_PCF;
       return F("PCF");
 #endif
+#ifdef USES_P192
+    case 's': // smcp & smcplongpulse
+      pluginID  = PLUGIN_SMCP;
+      return F("SMCP");
+#endif
     default:
       break;
   }
@@ -758,6 +788,11 @@ range_pattern_helper_data range_helper_shared(pluginID_t plugin, uint8_t pin1, u
     case PLUGIN_MCP_INT:
       data.logPrefix = F("MCP");
       break;
+#ifdef USES_P192
+    case PLUGIN_SMCP_INT:
+      data.logPrefix = F("SMCP");
+      break;
+#endif
   }
 
   if ((pin2 < pin1) ||
@@ -1037,6 +1072,114 @@ bool pcfgpio_range_pattern_helper(struct EventStruct *event, const char *Line, b
 }
 #endif
 
+#ifdef USES_P192
+// See description at Command_GPIO_McpGPIOPattern
+const __FlashStringHelper * Command_GPIO_SmcpGPIOPattern(struct EventStruct *event, const char *Line)
+{
+  return return_command_boolean_result_flashstr(smcpgpio_range_pattern_helper(event, Line, true));
+}
+
+// See description at Command_GPIO_McpGPIORange
+const __FlashStringHelper * Command_GPIO_SmcpGPIORange(struct EventStruct *event, const char *Line)
+{
+  return return_command_boolean_result_flashstr(smcpgpio_range_pattern_helper(event, Line, false));
+}
+
+bool smcpgpio_range_pattern_helper(struct EventStruct *event, const char *Line, bool isWritePattern)
+{
+  const range_pattern_helper_data data = range_pattern_helper_shared(PLUGIN_SMCP, event, Line, isWritePattern);
+
+  if (!data.valid) {
+    return false;
+  }
+
+  bool success = true;
+
+  for (uint8_t i = 0; i < data.numBytes; ++i) {
+    const uint8_t bankIndex    = ((data.firstPin - 1) / 8) + i;
+    const uint8_t unit         = bankIndex / 2;
+    const uint8_t bank         = bankIndex % 2;
+    const uint8_t currentMask  = (data.mask  >> (8 * i)) & 0xFF;
+    const uint8_t currentWrite = (data.write >> (8 * i)) & 0xFF;
+    uint8_t latch{};
+    uint8_t ioMode{};
+    bool    onLine = false;
+
+    if (currentMask == 0) { continue; }
+
+    if (GPIO_SMCP_ReadRegister(unit, MCP23S17_OLATA + bank, latch) &&
+        GPIO_SMCP_ReadRegister(unit, MCP23S17_IODIRA + bank, ioMode)) {
+      latch   = (latch & ~currentMask) | (currentWrite & currentMask);
+      ioMode &= ~currentMask; // set type to output only for the pins of the mask
+
+      // Set the output latch before changing to output, to avoid a glitch
+      onLine = GPIO_SMCP_WriteRegister(unit, MCP23S17_OLATA + bank, latch) &&
+               GPIO_SMCP_WriteRegister(unit, MCP23S17_IODIRA + bank, ioMode);
+    }
+    success &= onLine;
+
+    const uint8_t mode = onLine ? PIN_MODE_OUTPUT : PIN_MODE_OFFLINE;
+
+    for (uint8_t j = 0; j < 8; ++j) {
+      if (bitRead(currentMask, j)) { // only for the pins in the mask
+        const uint8_t  currentPin = data.firstPin + j + 8 * i;
+        const uint32_t key        = createKey(PLUGIN_SMCP, currentPin);
+        const int8_t   state      = onLine ? bitRead(latch, j) : -1;
+
+        createAndSetPortStatus_Mode_State(key, mode, state);
+        const String log = concat(
+          data.logPrefix,
+          strformat(F(": port#%d: set to %d"), currentPin, state));
+        addLog(LOG_LEVEL_INFO, log);
+        SendStatusOnlyIfNeeded(event, SEARCH_PIN_STATE, key, log, 0);
+      }
+    }
+  }
+  return success;
+}
+
+bool setSMCPMode(uint8_t pin, uint8_t mode)
+{
+  switch (mode) {
+    case PIN_MODE_OUTPUT:
+      return setSMCPOutputMode(pin);
+    case PIN_MODE_INPUT_PULLUP:
+      return setSMCPInputAndPullupMode(pin, true);
+    case PIN_MODE_INPUT:
+      return setSMCPInputAndPullupMode(pin, false);
+  }
+  return false;
+}
+
+bool smcpgpio_plugin_range_helper(uint8_t pin1, uint8_t pin2, uint16_t& result)
+{
+  const range_pattern_helper_data data = range_helper_shared(PLUGIN_SMCP, pin1, pin2);
+
+  if (!data.valid) {
+    return false;
+  }
+
+  bool     success    = false;
+  uint32_t tempResult = 0;
+
+  for (uint8_t i = 0; i < data.numBytes; ++i) {
+    const uint8_t bankIndex = ((data.firstPin - 1) / 8) + i;
+    uint8_t readValue{};
+
+    if (GPIO_SMCP_ReadRegister(bankIndex / 2, MCP23S17_GPIOA + (bankIndex % 2), readValue)) {
+      success     = true; // One valid address
+      tempResult |= (static_cast<uint32_t>(readValue) << (8 * i));
+    }
+  }
+
+  tempResult  = tempResult >> data.deltaStart;
+  tempResult &= ((1 << data.numBits) - 1);
+  result      = static_cast<uint16_t>(tempResult);
+
+  return success;
+}
+#endif // ifdef USES_P192
+
 bool setGPIOMode(uint8_t pin, uint8_t mode)
 {
   if (!checkValidPortRange(PLUGIN_GPIO, pin)) {
@@ -1170,6 +1313,11 @@ bool gpio_mode_range_helper(uint8_t pin, uint8_t pinMode, struct EventStruct *ev
           /* setSuccess = */ setMCPMode(pin, mode);
           break;
 #endif
+#ifdef USES_P192
+        case PLUGIN_SMCP_INT:
+          /* setSuccess = */ setSMCPMode(pin, mode);
+          break;
+#endif
         default:
           addLog(LOG_LEVEL_ERROR, F("Plugin not included in build"));
           return false;
@@ -1212,7 +1360,7 @@ bool gpio_mode_range_helper(uint8_t pin, uint8_t pinMode, struct EventStruct *ev
 }
 
 bool getGPIOPinStateValues(String& str) {
-  // parseString(string, 1) = device (gpio,mcpgpio,pcfgpio) that can be shortened to g, m or p
+  // parseString(string, 1) = device (gpio,mcpgpio,pcfgpio,smcpgpio) that can be shortened to g, m, p or s
   // parseString(string, 2) = command (pinstate,pinrange)
   // parseString(string, 3) = gpio 1st number or a range separated by '-'
   bool   success = false;
@@ -1285,6 +1433,19 @@ bool getGPIOPinStateValues(String& str) {
           success   = true;
           break;
 #endif
+
+#ifdef USES_P192
+        case 's':
+          #if FEATURE_PINSTATE_EXTENDED
+          pluginID  = PLUGIN_SMCP;
+          #endif // if FEATURE_PINSTATE_EXTENDED
+          str       = GPIO_SMCP_Read(par1);
+          #ifndef BUILD_NO_DEBUG
+          logPrefix = F("SMCP");
+          #endif
+          success   = true;
+          break;
+#endif
         default:
         {
           #if FEATURE_PINSTATE_EXTENDED
@@ -1306,7 +1467,11 @@ bool getGPIOPinStateValues(String& str) {
       if (pluginID != INVALID_PLUGIN_ID) {
         const uint32_t key       = createKey(pluginID, par1);
         const auto it            = globalMapPortStatus.find(key);
-        const bool notGpioMcpPcf = ((pluginID != PLUGIN_GPIO) && (pluginID != PLUGIN_MCP) && (pluginID != PLUGIN_PCF));
+        const bool notGpioMcpPcf = ((pluginID != PLUGIN_GPIO) && (pluginID != PLUGIN_MCP) && (pluginID != PLUGIN_PCF)
+                                    #ifdef USES_P192
+                                    && (pluginID != PLUGIN_SMCP)
+                                    #endif // ifdef USES_P192
+                                    );
 
         if (it != globalMapPortStatus.end() && ((it->second.mode == PIN_MODE_PWM) || (it->second.mode == PIN_MODE_SERVO) || notGpioMcpPcf)) {
           // For GPIO/MCP/PCF PWM or SERVO mode get the last set duty cycle or for other plugins get the PWM/SERVO or pinstate
@@ -1359,6 +1524,17 @@ bool getGPIOPinStateValues(String& str) {
           uint16_t tempValue = 0;
           logPrefix = F("PCF");
           success   = pcfgpio_plugin_range_helper(par1, par2, tempValue);
+          str       = String(tempValue);
+          break;
+        }
+#endif
+
+#ifdef USES_P192
+        case 's':
+        {
+          uint16_t tempValue = 0;
+          logPrefix = F("SMCP");
+          success   = smcpgpio_plugin_range_helper(par1, par2, tempValue);
           str       = String(tempValue);
           break;
         }

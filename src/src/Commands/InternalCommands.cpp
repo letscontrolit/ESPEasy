@@ -417,6 +417,17 @@ bool InternalCommands::executeInternalCommand()
     case ESPEasy_cmd_e::sendtohttps:                COMMAND_CASE(Command_HTTP_SendToHTTPS, 3);          // HTTP.h
 # endif // if FEATURE_HTTP_TLS
 #endif // FEATURE_SEND_TO_HTTP
+#ifdef USES_P192
+    case ESPEasy_cmd_e::smcpgpio:                   COMMAND_CASE(Command_GPIO,                  2);    // Gpio.h
+    case ESPEasy_cmd_e::smcpgpiorange:              COMMAND_CASE(Command_GPIO_SmcpGPIORange,   -1);    // Gpio.h
+    case ESPEasy_cmd_e::smcpgpiopattern:            COMMAND_CASE(Command_GPIO_SmcpGPIOPattern, -1);    // Gpio.h
+    case ESPEasy_cmd_e::smcpgpiotoggle:             COMMAND_CASE(Command_GPIO_Toggle,           1);    // Gpio.h
+    case ESPEasy_cmd_e::smcplongpulse:              COMMAND_CASE(Command_GPIO_LongPulse,        3);    // Gpio.h
+    case ESPEasy_cmd_e::smcplongpulse_ms:           COMMAND_CASE(Command_GPIO_LongPulse_Ms,     3);    // Gpio.h
+    case ESPEasy_cmd_e::smcpmode:                   COMMAND_CASE(Command_GPIO_Mode,             2);    // Gpio.h
+    case ESPEasy_cmd_e::smcpmoderange:              COMMAND_CASE(Command_GPIO_ModeRange,        3);    // Gpio.h
+    case ESPEasy_cmd_e::smcppulse:                  COMMAND_CASE(Command_GPIO_Pulse,            3);    // Gpio.h
+#endif // ifdef USES_P192
     case ESPEasy_cmd_e::sendtoudp:                  COMMAND_CASE(Command_UDP_SendToUPD,   3);           // UDP.h
     case ESPEasy_cmd_e::sendtoudpmix:               COMMAND_CASE(Command_UDP_SendToUPDMix, 3);          // UDP.h
 #ifndef BUILD_NO_DIAGNOSTIC_COMMANDS
