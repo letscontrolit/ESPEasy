@@ -7,33 +7,37 @@ P060_data_struct::P060_data_struct(uint8_t i2c_addr) : i2cAddress(i2c_addr) {}
 
 void P060_data_struct::overSampleRead()
 {
-  Oversampling.add(readMCP3221());
+  uint16_t value{};
+
+  if (readMCP3221(value)) {
+    Oversampling.add(value);
+  }
 }
 
-float P060_data_struct::getValue()
+bool P060_data_struct::getValue(float& value)
 {
-  float value{};
-  if (!Oversampling.get(value)) {
-    value = readMCP3221();
+  if (Oversampling.get(value)) {
+    return true;
   }
-  return value;
+  uint16_t rawValue{};
+
+  if (readMCP3221(rawValue)) {
+    value = rawValue;
+    return true;
+  }
+  return false;
 }
 
-uint16_t P060_data_struct::readMCP3221()
+bool P060_data_struct::readMCP3221(uint16_t& value)
 {
-  uint16_t value;
-
-  Wire.requestFrom(i2cAddress, (uint8_t)2);
-
-  if (Wire.available() == 2)
-  {
-    value = (Wire.read() << 8) | Wire.read();
+  if (Wire.requestFrom(i2cAddress, (uint8_t)2) != 2) {
+    return false;
   }
-  else {
-    value = 9999;
-  }
+  const uint8_t msb = Wire.read();
+  const uint8_t lsb = Wire.read();
 
-  return value;
+  value = (msb << 8) | lsb;
+  return true;
 }
 
 #endif // ifdef USES_P060
