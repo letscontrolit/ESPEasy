@@ -310,18 +310,12 @@ boolean Plugin_090(uint8_t function, struct EventStruct *event, String& string)
         const taskIndex_t TaskIndex = P090_TEMPERATURE_TASK_INDEX;
 
         if (validTaskIndex(TaskIndex)) {
-          float temperature = UserVar.getFloat(TaskIndex, P090_TEMPERATURE_TASK_VALUE); // in degrees C
-          // convert to celsius if required
-          # ifndef BUILD_NO_DEBUG
-          char temp('C');
-          # endif // ifndef BUILD_NO_DEBUG
+          float temperature = UserVar.getFloat(TaskIndex, P090_TEMPERATURE_TASK_VALUE); // in degrees C or F
 
+          // convert to celsius if required
           if (P090_TEMPERATURE_SCALE)
           {
-            temperature = CelsiusToFahrenheit(temperature);
-            # ifndef BUILD_NO_DEBUG
-            temp = 'F';
-            # endif // ifndef BUILD_NO_DEBUG
+            temperature = (temperature - 32.0f) / 1.8f;
           }
 
           const taskIndex_t TaskIndex2 = P090_HUMIDITY_TASK_INDEX;
@@ -332,8 +326,8 @@ boolean Plugin_090(uint8_t function, struct EventStruct *event, String& string)
             # ifndef BUILD_NO_DEBUG
 
             if (loglevelActiveFor(LOG_LEVEL_DEBUG)) {
-              addLogMove(LOG_LEVEL_DEBUG, strformat(F("CCS811 : Compensating for Temperature: %s%c & Humidity: %s%%"),
-                                                    toString(temperature).c_str(), temp, toString(humidity).c_str()));
+              addLogMove(LOG_LEVEL_DEBUG, strformat(F("CCS811 : Compensating for Temperature: %sC & Humidity: %s%%"),
+                                                    toString(temperature).c_str(), toString(humidity).c_str()));
             }
             # endif // ifndef BUILD_NO_DEBUG
 

@@ -32,6 +32,7 @@ bool CPluginCall(CPlugin::Function Function, struct EventStruct *event, String& 
   #endif // ifdef USE_SECOND_HEAP
 
   struct EventStruct TempEvent;
+  TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
 
   if (event == 0) {
     event = &TempEvent;

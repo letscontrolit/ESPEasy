@@ -3,6 +3,7 @@
 
 # include "../../../src/DataStructs/TimingStats.h"
 # include "../../../src/Globals/Settings.h"
+# include "../../../src/Helpers/Hardware_I2C.h"
 # include "../../../src/Helpers/I2C_access.h"
 # include "../../../ESPEasy_common.h"
 # include "../../../src/Helpers/StringConverter.h"
@@ -168,6 +169,8 @@ bool writeRTCSRAMSlot(uint32_t                slot,
 {
   const uint32_t addr = getRTCSRAMAddressForSlot(slot);
 
+  const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
+
   if ((addr != std::numeric_limits<uint32_t>::max()) && (selectRTCSRAMI2CBus() > 0)) {
     const ExtTimeSource_e type = Settings.ExtTimeSource();
     uint8_t _b[sizeof_rtcsram_slot]{};
@@ -244,6 +247,8 @@ bool writeRTCSRAMSlot(uint32_t                slot,
  */
 SRAM_STORAGE_FLOAT_TYPE readRTCSRAMSlot(uint32_t slot) {
   const uint32_t addr = getRTCSRAMAddressForSlot(slot);
+
+  const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
 
   if ((addr != std::numeric_limits<uint32_t>::max()) && (selectRTCSRAMI2CBus() > 0)) {
     const ExtTimeSource_e type = Settings.ExtTimeSource();

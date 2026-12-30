@@ -51,7 +51,7 @@ void checkUDP();
 /*********************************************************************************************\
    Send event using UDP message to specific unit
 \*********************************************************************************************/
-void SendUDPCommand(uint8_t destUnit, const char *data, uint8_t dataLength);
+void SendUDPCommand(uint8_t destUnit, const char *data, size_t dataLength);
 
 /*********************************************************************************************\
    Get formatted IP address for unit

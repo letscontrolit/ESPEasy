@@ -417,7 +417,9 @@ void NodesHandler::updateThisNode() {
 
   thisNode.unit  = Settings.Unit;
   thisNode.build = Settings.Build;
-  memcpy(thisNode.nodeName, Settings.getName().c_str(), 25);
+
+  // A name of exactly 25 characters is sent without terminating 0, the receiver does handle this.
+  strncpy(reinterpret_cast<char *>(thisNode.nodeName), Settings.getName().c_str(), sizeof(thisNode.nodeName));
   thisNode.nodeType = NODE_TYPE_ID;
 
   thisNode.webgui_portnumber = Settings.WebserverPort;

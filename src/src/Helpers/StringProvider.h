@@ -180,6 +180,9 @@ struct LabelType {
 #if FEATURE_USE_IPV6
     ENABLE_IPV6,
 #endif
+# if FEATURE_MQTT
+    MQTT_CLIENT_CONNECTED,
+#endif
 
     BUILD_DESC,
     BUILD_ORIGIN,
@@ -237,7 +240,9 @@ struct LabelType {
     SKETCH_FREE,
     FS_SIZE,
     FS_FREE,
+# ifndef NO_HTTP_UPDATER
     MAX_OTA_SKETCH_SIZE,
+#endif
 #ifdef ESP8266
     OTA_2STEP,
     OTA_POSSIBLE,
@@ -274,6 +279,7 @@ struct LabelType {
   };
 };
 
+bool isRestrictedInfo(LabelType::Enum label);
 
 #if FEATURE_ETHERNET
 String getEthSpeed();

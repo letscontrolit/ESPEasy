@@ -26,7 +26,8 @@ static bool validTaskIndexVar(struct EventStruct *event, taskIndex_t& taskIndex)
 {
   if (event == nullptr) { return false; }
 
-  if (event->Par1 <= 0) { return false; }
+  // Check the range before the cast, as taskIndex_t is only 8 bit
+  if ((event->Par1 <= 0) || (event->Par1 > static_cast<int>(TASKS_MAX))) { return false; }
   const taskIndex_t tmp_taskIndex = static_cast<taskIndex_t>(event->Par1 - 1);
 
   if (!validTaskIndex(tmp_taskIndex)) { return false; }

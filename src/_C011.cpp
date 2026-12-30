@@ -170,6 +170,10 @@ bool CPlugin_011(CPlugin::Function function, struct EventStruct *event, String& 
           }
 
           int httpmethod    = getFormItemInt(F("P011httpmethod"), choice);
+
+          if ((httpmethod < 0) || (httpmethod >= static_cast<int>(NR_ELEMENTS(methods)))) {
+            httpmethod = choice;
+          }
           String httpuri    = webArg(F("P011httpuri"));
           String httpheader = webArg(F("P011httpheader"));
           String httpbody   = webArg(F("P011httpbody"));
@@ -189,6 +193,10 @@ bool CPlugin_011(CPlugin::Function function, struct EventStruct *event, String& 
 
     case CPlugin::Function::CPLUGIN_PROTOCOL_SEND:
     {
+      if (C011_DelayHandler == nullptr) {
+        break;
+      }
+
       if (C011_DelayHandler->queueFull(event->ControllerIndex)) {
         break;
       }

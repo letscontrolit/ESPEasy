@@ -166,6 +166,7 @@ bool captivePortal() {
    for (ESPEasy::net::networkIndex_t x = 0; x < NETWORK_MAX; ++x) {
     if (Settings.getNetworkEnabled(x)) {
       struct EventStruct TempEvent;
+      TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
       TempEvent.NetworkIndex = x;
       String str;
 
@@ -302,6 +303,7 @@ static void WebServerInit()
   web_server.on(F("/log"),           handle_log);
   web_server.on(F("/logjson"),       handle_log_JSON); // Also part of WEBSERVER_NEW_UI
   #endif // ifdef WEBSERVER_LOG
+  web_server.on(F("/logout"),        handle_logout);
 #if FEATURE_NOTIFIER
   web_server.on(F("/notifications"), handle_notifications);
 #endif // if FEATURE_NOTIFIER
@@ -377,22 +379,17 @@ static void WebServerInit()
 
   // List of headers to be recorded
   // "If-None-Match" is used to see whether we need to serve a static file, or simply can reply with a 304 (not modified)
-  const char *headerkeys[]        = { "If-None-Match" };
+  // FIXME TD-er: ETAG_HEADER "If-None-Match" is not yet present on ESP8266 SDK 2.7.4
+  #if defined(CORE_POST_3_0_0) || defined(ESP32)
+  const char *headerkeys[] = { "Origin", "Host" };
+  #else
+  const char *headerkeys[] = { "If-None-Match", "Origin", "Host" };
+  #endif
   constexpr size_t headerkeyssize = NR_ELEMENTS(headerkeys);
   web_server.collectHeaders(headerkeys, headerkeyssize);
-  #if defined(ESP8266) || defined(ESP32)
-  {
-    # ifndef NO_HTTP_UPDATER
-    uint32_t maxSketchSize;
-    bool     use2step;
-
-    // allow OTA to smaller version of ESPEasy/other firmware
-    if (Settings.AllowOTAUnlimited() || OTA_possible(maxSketchSize, use2step)) {
-      httpUpdater.setup(&web_server);
-    }
-    # endif // ifndef NO_HTTP_UPDATER
-  }
-  #endif    // if defined(ESP8266)
+  #ifndef NO_HTTP_UPDATER
+  OTA_updateCredentials();
+  #endif
 
   #if defined(ESP8266)
   web_server.enableCORS(true);
@@ -403,6 +400,8 @@ static void WebServerInit()
   if (Settings.UseSSDP)
   {
     web_server.on(F("/description.xml"), HTTP_GET, []() {
+      if (!clientIPallowed()) { return; }
+
       # ifdef MUSTFIX_CLIENT_TIMEOUT_IN_SECONDS
 
       // See: https://github.com/espressif/arduino-esp32/pull/6676
@@ -811,57 +810,7 @@ void addTaskValueSelect(const String& name, int choice, taskIndex_t TaskIndex)
   }
 }
 
-// ********************************************************************************
-// Login state check
-// ********************************************************************************
-bool isLoggedIn(bool mustProvideLogin)
-{
-  if (!clientIPallowed()) { return false; }
 
-  if (SecuritySettings.Password[0] == 0) { return true; }
-
-  if (!mustProvideLogin) {
-    return false;
-  }
-
-  {
-    String www_username = F(DEFAULT_ADMIN_USERNAME);
-
-    if (!web_server.authenticate(www_username.c_str(), SecuritySettings.Password))
-
-    // Basic Auth Method with Custom realm and Failure Response
-    // return server.requestAuthentication(BASIC_AUTH, www_realm, authFailResponse);
-    // Digest Auth Method with realm="Login Required" and empty Failure Response
-    // return server.requestAuthentication(DIGEST_AUTH);
-    // Digest Auth Method with Custom realm and empty Failure Response
-    // return server.requestAuthentication(DIGEST_AUTH, www_realm);
-    // Digest Auth Method with Custom realm and Failure Response
-    {
-#ifdef CORE_PRE_2_5_0
-
-      // See https://github.com/esp8266/Arduino/issues/4717
-      HTTPAuthMethod mode = BASIC_AUTH;
-#else // ifdef CORE_PRE_2_5_0
-      HTTPAuthMethod mode = DIGEST_AUTH;
-#endif // ifdef CORE_PRE_2_5_0
-      String message = F("Login Required (default user: ");
-      message += www_username;
-      message += ')';
-      web_server.requestAuthentication(mode, message.c_str());
-
-      if (Settings.UseRules)
-      {
-        String event = F("Login#Failed");
-
-        // TD-er: Do not add to the eventQueue, but execute right now.
-        rulesProcessing(event);
-      }
-
-      return false;
-    }
-  }
-  return true;
-}
 
 bool startStream_send_stdTemplate(uint8_t newNavIndex)
 {

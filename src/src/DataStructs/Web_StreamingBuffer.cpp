@@ -222,7 +222,7 @@ void Web_StreamingBuffer::startStream(bool allowOriginAll,
   buf.reserve(CHUNKED_BUFFER_SIZE);
   web_server.client().setNoDelay(true);
 #ifdef ESP32
-  web_server.client().setSSE(false);
+  web_server.enableSSE(false);
 #endif
   
   if (beforeTXRam < 3000) {

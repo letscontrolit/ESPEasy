@@ -98,6 +98,7 @@ String P037_data_struct::getFullMQTTTopic(uint8_t taskValueIndex) const {
     topic = globalTopicPrefix;
     topic.trim();
     topic += mqttTopics[taskValueIndex];
+    parseSystemVariables(topic, false);
     topic.trim();
   }
   return topic;

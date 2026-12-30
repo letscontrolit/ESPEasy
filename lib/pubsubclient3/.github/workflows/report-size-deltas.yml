@@ -5,6 +5,10 @@ on:
   push:
     paths:
       - ".github/workflows/report-size-deltas.yml"
+  pull_request:
+    paths:
+      - ".github/workflows/compile-examples.yml"
+      - 'src/**'
   schedule:
     # Run at the minimum interval allowed by GitHub Actions.
     # Note: GitHub Actions periodically has outages which result in workflow failures.

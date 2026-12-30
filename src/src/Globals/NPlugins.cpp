@@ -27,6 +27,7 @@ bool NPluginCall(NPlugin::Function Function, struct EventStruct *event)
   #endif
   int x;
   struct EventStruct TempEvent;
+  TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
 
   if (event == 0) {
     event = &TempEvent;

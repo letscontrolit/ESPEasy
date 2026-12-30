@@ -22,9 +22,12 @@ P098_data_struct::P098_data_struct(const P098_config_struct& config) : _config(c
 
 P098_data_struct::~P098_data_struct() {
   if (initialized) {
-    detachInterrupt(digitalPinToInterrupt(_config.limitA.gpio));
-    detachInterrupt(digitalPinToInterrupt(_config.limitB.gpio));
-    detachInterrupt(digitalPinToInterrupt(_config.encoder.gpio));
+    // Optional pins can be set to 'None', only detach from the pins that were attached in begin()
+    for (const int gpio : { _config.limitA.gpio, _config.limitB.gpio, _config.encoder.gpio }) {
+      if (checkValidPortRange(PLUGIN_GPIO, gpio)) {
+        detachInterrupt(digitalPinToInterrupt(gpio));
+      }
+    }
   }
 }
 
@@ -246,7 +249,8 @@ void P098_data_struct::updatePosition()
 
   uint64_t time = getMicros64();
 
-  uint64_t steps = ((time-lastVirtualSpeedApplied_us)*((uint64_t)_config.virtualSpeed))/1000ul;
+  // Must be signed, as direction can be negative
+  const int64_t steps = static_cast<int64_t>(((time-lastVirtualSpeedApplied_us)*((uint64_t)_config.virtualSpeed))/1000ul);
   if(_config.PWM_mode == P098_config_struct::PWM_mode_type::NoPWM) {
     position += direction*steps;
   } else {

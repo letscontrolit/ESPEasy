@@ -6,7 +6,7 @@
 int Plugin_132_QueryVType(uint8_t value_nr) {
   if (value_nr < 6u) {
     const bool odd = value_nr % 2;
-    return static_cast<int>(odd ? Sensor_VType::SENSOR_TYPE_CURRENT_ONLY : Sensor_VType::SENSOR_TYPE_VOLTAGE_ONLY);
+    return static_cast<int>(odd ? Sensor_VType::SENSOR_TYPE_VOLTAGE_ONLY : Sensor_VType::SENSOR_TYPE_CURRENT_ONLY);
   }
   return static_cast<int>(Sensor_VType::SENSOR_TYPE_POWER_USG_ONLY);
 }
@@ -88,7 +88,7 @@ P132_data_struct::P132_data_struct(struct EventStruct *event) {
   if (P132_DeviceType::Ina231 == _deviceType) { altType = P132_DeviceType::Ina226; }
 
   _i2c_address = P132_I2C_ADDR;
-  INA          = new INA_Class(16); // Max 16 addresses can be used, trade-off: INA3221 uses 3 slots...
+  INA          = new (std::nothrow) INA_Class(16); // Max 16 addresses can be used, trade-off: INA3221 uses 3 slots...
 
   if (nullptr == INA) {
     addLog(LOG_LEVEL_ERROR, F("INA Class initialization failed"));
@@ -305,7 +305,7 @@ void P132_data_struct::setCalibration(struct EventStruct *event) {
   if (P132_DeviceType::Ina219 != _deviceType) { // Averaging set via conversion
     INA->setAveraging(getAverageBitsToFactor(P132_GET_AVERAGE, _deviceType), _device);
   }
-  const uint8_t convB = 0 == P132_GET_CFG_VERSION ? P132_GET_CONVERSION_S : P132_GET_V2_CONVERSION_S;
+  const uint8_t convB = 0 == P132_GET_CFG_VERSION ? P132_GET_CONVERSION_B : P132_GET_V2_CONVERSION_B;
   const uint8_t convS = 0 == P132_GET_CFG_VERSION ? P132_GET_CONVERSION_S : P132_GET_V2_CONVERSION_S;
   INA->setBusConversion(getConversionBitsToFactor(convB, _deviceType), _device);
   INA->setShuntConversion(getConversionBitsToFactor(convS, _deviceType), _device);

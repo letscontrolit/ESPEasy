@@ -42,6 +42,7 @@
 # define PN532_RESPONSE_INLISTPASSIVETARGET  (0x4B)
 # define PN532_MIFARE_ISO14443A              (0x00)
 # define PN532_COMMAND_POWERDOWN             (0x16)
+# define PN532_MAX_UID_LENGTH                10 // A tag can have a UID of 4, 7 or 10 bytes
 
 // This plugin uses PLUGIN_TASKTIMER_IN to perform stages at specific intervals
 // The PLUGIN_TEN_PER_SECOND etc. are too generic for this
@@ -305,7 +306,7 @@ bool P017_handle_timer_in(struct EventStruct *event)
       DIRECT_pinWrite(P017_DEBUG_LOGIC_ANALYZER_PIN, 1);
       # endif // ifdef P017_DEBUG_LOGIC_ANALYZER_PIN
 
-      uint8_t uid[] = { 0, 0, 0, 0, 0, 0, 0 };
+      uint8_t uid[PN532_MAX_UID_LENGTH] = { 0 };
       uint8_t uidLength;
       const uint8_t error = Plugin_017_readPassiveTargetID(uid, &uidLength);
 
@@ -574,7 +575,11 @@ uint8_t Plugin_017_readPassiveTargetID(uint8_t *uid, uint8_t *uidLength)
   /* Card appears to be Mifare Classic */
   *uidLength = Plugin_017_pn532_packetbuffer[5];
 
-  for (uint8_t i = 0; i < Plugin_017_pn532_packetbuffer[5]; ++i) {
+  if (*uidLength > PN532_MAX_UID_LENGTH) { // Received from the tag, so don't trust this
+    *uidLength = PN532_MAX_UID_LENGTH;
+  }
+
+  for (uint8_t i = 0; i < *uidLength; ++i) {
     uid[i] = Plugin_017_pn532_packetbuffer[6 + i];
   }
 

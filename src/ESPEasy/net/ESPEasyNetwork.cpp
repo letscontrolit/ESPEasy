@@ -2,10 +2,14 @@
 
 #include "../net/wifi/ESPEasyWifi.h"
 #include "../net/Globals/NetworkState.h"
+#include "../net/Globals/NWPlugins.h"
 
+#include "../../src/Globals/ESPEasy_Scheduler.h"
 #include "../../src/Globals/ESPEasy_time.h"
 #include "../../src/Globals/Settings.h"
 
+#include "../../src/Helpers/LongTermTimer.h"
+#include "../../src/Helpers/Misc.h"
 #include "../../src/Helpers/Networking.h"
 #include "../../src/Helpers/PeriodicalActions.h"
 #include "../../src/Helpers/StringConverter.h"
@@ -107,6 +111,50 @@ void CheckRunningServices(bool force) {
 #if FEATURE_MDNS
   update_mDNS();
 #endif
+}
+
+void NetworkDHCPWatchdog()
+{
+  constexpr uint16_t DHCP_RETRY_SEC = 30;
+  static LongTermTimer offlineSince;
+
+  const bool online = NetworkConnected();
+  bool waiting      = false;
+
+  for (networkIndex_t i = 0; validNetworkIndex(i); ++i) {
+    auto data = getNWPluginData_static_runtime(i);
+
+    if (!data) { continue; }
+
+    if (!Settings.getNetworkEnabled(i) || !data->waitingForDHCP()) {
+      data->_waitDHCP_sec = 0;
+      continue;
+    }
+    waiting = true;
+    ++data->_waitDHCP_sec;
+
+    // WiFi STA is restarted by its own state machine
+    if (!online && (i != NETWORK_INDEX_WIFI_STA) &&
+        (data->_waitDHCP_sec >= NETWORK_DHCP_RESTART_INTERFACE_SEC)) {
+      addLog(LOG_LEVEL_ERROR, concat(F("NW   : No DHCP, restart network "), i + 1));
+      Scheduler.setNetworkExitTimer(0, i); // Exits immediately and deletes data
+      Scheduler.setNetworkInitTimer(Settings.getNetworkInterfaceStartupDelay(i), i);
+    } else if ((data->_waitDHCP_sec % DHCP_RETRY_SEC) == 0) {
+      data->forceDHCP_request();
+    }
+  }
+
+  if (online) {
+    offlineSince.clear();
+  } else if (waiting) {
+    if (!offlineSince.isSet()) { offlineSince.setNow(); }
+
+    const uint32_t reboot_minutes = Settings.NoDHCP_reboot_minutes();
+
+    if (reboot_minutes && offlineSince.timeoutReached(reboot_minutes * 60000)) {
+      reboot(IntendedRebootReason_e::NoDHCP);
+    }
+  }
 }
 
 uint64_t NetworkConnectDuration_ms()

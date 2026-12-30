@@ -5,6 +5,8 @@
 
 #ifdef WEBSERVER_METRICS
 
+#include "../WebServer/AccessControl.h"
+
 #include "../../ESPEasy/net/ESPEasyNetwork.h"
 
 # if FEATURE_NETWORK_STATS
@@ -77,6 +79,8 @@ static void handle_metrics_devices() {
 
 
 void handle_metrics() {
+  if (!clientIPallowed()) { return; }
+
   TXBuffer.startStream(F("text/plain"), F("*"));
   const __FlashStringHelper *prefixHELP = F("# HELP espeasy_");
   const __FlashStringHelper *prefixTYPE = F("# TYPE espeasy_");
@@ -154,7 +158,7 @@ void handle_metrics() {
     if (nwplugin_set)
     {
       struct EventStruct TempEvent;
-
+      TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
       TempEvent.NetworkIndex = x;
 
       const bool res = ESPEasy::net::NWPluginCall(NWPlugin::Function::NWPLUGIN_GET_TRAFFIC_COUNT, &TempEvent);

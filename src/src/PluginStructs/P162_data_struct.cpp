@@ -26,7 +26,13 @@ bool P162_data_struct::plugin_init(struct EventStruct *event) {
   }
   pinMode(P162_CS_PIN, OUTPUT);
   _initialized = true;
-  
+
+  if (validGpio(_shdPin)) {
+    // Only use hardware shutdown when both outputs should start in shutdown mode, else the chip must be active
+    _shdState = (P162_SHUTDOWN_W0 && P162_SHUTDOWN_W1) ? LOW : HIGH;
+    pinMode(_shdPin, OUTPUT);
+    digitalWrite(_shdPin, _shdState);
+  }
 
   if (validGpio(_rstPin)) {
     pinMode(_rstPin, OUTPUT);
@@ -52,15 +58,6 @@ bool P162_data_struct::plugin_init(struct EventStruct *event) {
       write_pot(event, P162_POT1_SEL, _pot1_value);
     }
     updateUserVars(event);
-
-    if (validGpio(_shdPin)) {
-      pinMode(_shdPin, OUTPUT);
-
-      if (P162_SHUTDOWN_W0 && P162_SHUTDOWN_W1) {
-        _shdState = LOW;
-        digitalWrite(_shdPin, _shdState);
-      }
-    }
   } else {
     addLog(LOG_LEVEL_ERROR, F("Digipot: Initialization failed, SPI/CS not configured."));
   }
@@ -86,6 +83,18 @@ bool P162_data_struct::hw_reset() {
   return false;
 }
 
+/****************************************************
+ * End hardware shutdown, returns true if it was active
+ ***************************************************/
+bool P162_data_struct::release_hw_shutdown() {
+  if (validGpio(_shdPin) && (LOW == _shdState)) {
+    _shdState = HIGH;
+    digitalWrite(_shdPin, _shdState);
+    return true;
+  }
+  return false;
+}
+
 /*********************************************************************************************
  * Handle command processing
  ********************************************************************************************/
@@ -100,9 +109,12 @@ bool P162_data_struct::plugin_write(struct EventStruct *event,
 
     // digipot,reset : Reset via configured RST pin else via software to initial state (both channels at 128)
     if (equals(sub, F("reset"))) { // Reset the digipot
+      release_hw_shutdown();
       success = hw_reset();        // if the reset pin is configured
 
-      if (!success) {
+      if (success) {
+        updateUserVars(event);
+      } else {
         _pot0_value = P162_RESET_VALUE;
         _pot1_value = P162_RESET_VALUE;
         updateUserVars(event);
@@ -143,6 +155,11 @@ bool P162_data_struct::plugin_write(struct EventStruct *event,
     if (isdigit(parseString(string, 2)[0]) && (event->Par1 >= 0) && (event->Par1 <= 2)) {
       if (hasPar && (event->Par2 >= 0) && (event->Par2 <= 255)) { // Argument mandatory
         uint8_t sel = P162_BOTH_POT_SEL;
+
+        // The SHDN pin controls both pots, so when setting a single pot, keep the other pot in (software) shutdown
+        if (release_hw_shutdown() && (2 != event->Par1)) {
+          write_pot(event, 0 == event->Par1 ? P162_POT1_SHUTDOWN : P162_POT0_SHUTDOWN, 0);
+        }
 
         if (0 == event->Par1) {
           sel         = P162_POT0_SEL;

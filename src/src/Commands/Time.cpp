@@ -15,13 +15,14 @@
 #include "../Helpers/StringConverter.h"
 
 
-String Command_NTPHost(struct EventStruct *event, const char *Line)
+String Command_NTPHost(command_case_data& data)
 {
-  return Command_GetORSetString(event, F("NTPHost:"),
-                                Line,
-                                Settings.NTPHost,
-                                sizeof(Settings.NTPHost),
-                                1);
+  return Command_GetORSetString(
+    data, 
+    F("NTPHost:"),
+    Settings.NTPHost,
+    sizeof(Settings.NTPHost),
+    1);
 }
 
 String Command_useNTP(struct EventStruct *event, const char *Line)

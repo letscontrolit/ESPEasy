@@ -385,7 +385,7 @@ UP_ControllerSettingsStruct doMakeControllerSettings()
   // Therefore we're using calloc instead of malloc.
 #if defined(USE_SECOND_HEAP) || defined(ESP32)
   void * calloc_ptr = special_calloc(1,sizeof(ControllerSettingsStruct)); 
-  UP_ControllerSettingsStruct T(new (calloc_ptr)  ControllerSettingsStruct());
+  UP_ControllerSettingsStruct T(calloc_ptr ? new (calloc_ptr)  ControllerSettingsStruct() : nullptr);
 #else
   UP_ControllerSettingsStruct T(new (std::nothrow)  ControllerSettingsStruct());
 #endif

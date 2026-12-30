@@ -84,7 +84,7 @@ bool CPlugin_001(CPlugin::Function function, struct EventStruct *event, String& 
               if (sensorType == Sensor_VType::SENSOR_TYPE_SWITCH) {
                 url += F("On");
               } else {
-                url += F("Set%20Level&level=");
+                url += F("Set%20Level&level="); // URL-encoded
                 url += UserVar[event->BaseVarIndex];
               }
             }

@@ -240,7 +240,7 @@ boolean Plugin_124(uint8_t function, struct EventStruct *event, String& string)
       P124_data_struct *P124_data = static_cast<P124_data_struct *>(getPluginTaskData(event->TaskIndex));
 
       if (nullptr != P124_data) {
-        if (P124_data->isInitialized()) {
+        if (P124_data->isInitialized() && bitRead(P124_CONFIG_FLAGS, P124_FLAGS_EXIT_RELAYS)) {
           P124_data->channelCtrl(get8BitFromUL(P124_CONFIG_FLAGS, P124_FLAGS_EXIT_OFFSET)); // Set relays state
           UserVar.setFloat(event->TaskIndex, 0, P124_data->getChannelState());              // Get relays state
         }

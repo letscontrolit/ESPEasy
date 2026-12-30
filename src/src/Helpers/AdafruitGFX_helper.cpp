@@ -727,6 +727,8 @@ String AdaGFXparseTemplate(const String      & tmpString,
 
     if (!replace.isEmpty()) {
       result.replace(result.substring(hexPrefix, hexPostfix + 1), replace);
+    } else {
+      hexPrefix = hexPostfix + 1; // Nothing to replace, continue after the closing bracket
     }
   }
 
@@ -1453,7 +1455,7 @@ bool AdafruitGFX_helper::processCommand(const String& string) {
     case adagfx_commands_e::txs: // txs: Text size = font scaling, 1..10
 
       if ((argCount == 1) && (nParams[0] >= 0) && (nParams[0] <= 10)) {
-        _fontscaling = nParams[0];
+        _fontscaling = nParams[0] > 0 ? nParams[0] : 1; // 0 is accepted as 1
         _display->setTextSize(_fontscaling);
         calculateTextMetrics(_fontwidth, _fontheight, _heightOffset, _isProportional);
         success = true;
@@ -2845,7 +2847,7 @@ uint16_t AdaGFXparseColor(String                & s,
     } else
     # endif // if ADAGFX_SUPPORT_8and16COLOR
     {
-      if (emptyIsBlack) {
+      if (emptyIsBlack && (result == -1)) { // Keep an explicitly set white
         result = ADAGFX_BLACK;
       } else {
         result = ADAGFX_WHITE; // Color fallback value
@@ -3794,6 +3796,12 @@ bool AdafruitGFX_helper::deleteWindow(const uint8_t& windowId) {
 
   if (result > -1) {
     _windows.erase(_windows.begin() + result);
+
+    if (result == _windowIndex) {
+      selectWindow(0); // Current window is deleted, return to the default window
+    } else if (result < _windowIndex) {
+      --_windowIndex;  // Current window has moved
+    }
     return true;
   }
   return false;

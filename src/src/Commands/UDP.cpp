@@ -1,18 +1,16 @@
 #include "../Commands/UPD.h"
 
-
-#include "../Commands/Common.h"
 #include "../../ESPEasy/net/ESPEasyNetwork.h"
+#include "../ESPEasyCore/ESPEasy_Log.h"
 #include "../Globals/Settings.h"
 #include "../Helpers/Misc.h"
 #include "../Helpers/Networking.h"
 #include "../Helpers/StringConverter.h"
 #include "../Helpers/StringParser.h"
 
-String Command_UDP_Port(struct EventStruct *event, const char *Line)
+String Command_UDP_Port(command_case_data& data)
 {
-  return Command_GetORSetUInt32_t(event, F("UDPPort:"),
-                                  Line,
+  return Command_GetORSetUInt32_t(data, F("UDPPort:"),
                                   &Settings.UDPPort,
                                   1);
 }
@@ -38,6 +36,12 @@ const __FlashStringHelper* Command_UPD_SendTo(struct EventStruct *event, const c
   {
     String eventName = tolerantParseStringKeepCase(Line, 3);
     stripEscapeCharacters(eventName);
+
+    if (eventName.length() >= UDP_PACKETSIZE_MAX) {
+      // The receiving node ignores packets of this size
+      addLog(LOG_LEVEL_ERROR, F("SendTo: Command too long"));
+      return return_command_failed_flashstr();
+    }
     SendUDPCommand(destUnit, eventName.c_str(), eventName.length());
   }
   return return_command_success_flashstr();

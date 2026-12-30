@@ -85,6 +85,48 @@ uint8_t P092_Last_DLB_Pin   = 0xFF;    // check if DL bus pin has been changed b
 boolean P092_init           = false;   // P092_data_struct can be initialized only once, even if several tasks running
 P092_data_struct *P092_data = nullptr; // pointer to P092_data_struct, must be the same for all tasks
 
+// Create and initialize the P092_data_struct, the task calling this will be the owner if there is none yet
+bool P092_initData(struct EventStruct *event)
+{
+  if (P092_data == nullptr) {
+# ifndef P092_LIMIT_BUILD_SIZE
+    addLog(LOG_LEVEL_INFO, F("Create P092_data_struct ..."));
+# endif // ifndef P092_LIMIT_BUILD_SIZE
+
+    // FIXME TD-er: This is a really odd and overly complex way to handle this.
+
+    initPluginTaskData(event->TaskIndex, new (std::nothrow) P092_data_struct());
+    P092_data = static_cast<P092_data_struct *>(getPluginTaskData(event->TaskIndex));
+
+    if (P092_data == nullptr) {
+      addLog(LOG_LEVEL_ERROR, F("## P092_init: Create P092_data_struct failed!"));
+      return false;
+    }
+  }
+  else {
+# ifndef P092_LIMIT_BUILD_SIZE
+    addLog(LOG_LEVEL_INFO, F("P092_data_struct -> Already created"));
+# endif // ifndef P092_LIMIT_BUILD_SIZE
+  }
+
+# ifndef P092_LIMIT_BUILD_SIZE
+  addLog(LOG_LEVEL_INFO, F("Init P092_data_struct ..."));
+# endif // ifndef P092_LIMIT_BUILD_SIZE
+
+  if (!P092_data->init(CONFIG_PIN1, PCONFIG(0), static_cast<eP092pinmode>(PCONFIG(2)))) {
+    addLog(LOG_LEVEL_ERROR, F("## P092_init: Error DL-Bus: Class not initialized!"));
+
+    if (P092_data == getPluginTaskData(event->TaskIndex)) {
+      P092_data = nullptr;
+      clearPluginTaskData(event->TaskIndex);
+    }
+    return false;
+  }
+
+  P092_init = true;
+  return true;
+}
+
 boolean Plugin_092(uint8_t function, struct EventStruct *event, String& string)
 {
   boolean success = false;
@@ -304,27 +346,27 @@ boolean Plugin_092(uint8_t function, struct EventStruct *event, String& string)
         P092_OptionValueDecimals[6] = 2;
       }
 
-      const int OptionIdx = getFormItemInt(F("pValue"));
-      int CurIdx          = getFormItemInt(F("pIdx"));
+      int OptionIdx = getFormItemInt(F("pValue"));
+      int CurIdx    = getFormItemInt(F("pIdx"));
+
+      if ((OptionIdx < 0) || (OptionIdx >= P092_DLbus_OptionCount)) {
+        OptionIdx = 0; // None
+      }
 
       if (CurIdx < 1) {
         CurIdx = 1;
       }
-      PCONFIG(1)                                                     = (OptionIdx << 8) + CurIdx;
-      ExtraTaskSettings.TaskDeviceValueDecimals[event->BaseVarIndex] = P092_OptionValueDecimals[OptionIdx];
+      PCONFIG(1)                                   = (OptionIdx << 8) + CurIdx;
+      ExtraTaskSettings.TaskDeviceValueDecimals[0] = P092_OptionValueDecimals[OptionIdx];
 
       PCONFIG(2) = getFormItemInt(F("ppinmode"));
-
-      if (nullptr == P092_data) {
-        addLog(LOG_LEVEL_ERROR, F("## P092_save: Error DL-Bus: Class not initialized!"));
-        return false;
-      }
 
       if (P092_Last_DLB_Pin != CONFIG_PIN1) {
         // pin number is changed -> run a new init
         P092_init = false;
 
-        if (P092_data->DLbus_Data->IsISRset) {
+        // P092_data is not available if this task was the owner or if the task is disabled
+        if ((nullptr != P092_data) && (nullptr != P092_data->DLbus_Data) && P092_data->DLbus_Data->IsISRset) {
           // interrupt was already attached to P092_DLB_Pin
           P092_data->DLbus_Data->IsISRset = false; // to ensure that a new interrupt is attached in P092_data->init()
           detachInterrupt(digitalPinToInterrupt(P092_data->DLbus_Data->ISR_DLB_Pin));
@@ -336,7 +378,7 @@ boolean Plugin_092(uint8_t function, struct EventStruct *event, String& string)
 
       # ifdef PLUGIN_092_DEBUG
 
-      if (loglevelActiveFor(LOG_LEVEL_INFO)) {
+      if ((nullptr != P092_data) && loglevelActiveFor(LOG_LEVEL_INFO)) {
         String log = F("PLUGIN_WEBFORM_SAVE :");
         log += F(" DLB_Pin:");
         log += CONFIG_PIN1;
@@ -426,39 +468,9 @@ boolean Plugin_092(uint8_t function, struct EventStruct *event, String& string)
 # endif // ifndef P092_LIMIT_BUILD_SIZE
       }
       else {
-        if (P092_data == nullptr) {
-# ifndef P092_LIMIT_BUILD_SIZE
-          addLog(LOG_LEVEL_INFO, F("Create P092_data_struct ..."));
-# endif // ifndef P092_LIMIT_BUILD_SIZE
-
-          // FIXME TD-er: This is a really odd and overly complex way to handle this.
-
-          P092_data = new (std::nothrow) P092_data_struct();
-          initPluginTaskData(event->TaskIndex, P092_data);
-
-          if (P092_data == nullptr) {
-            addLog(LOG_LEVEL_ERROR, F("## P092_init: Create P092_data_struct failed!"));
-            return false;
-          }
-        }
-        else {
-# ifndef P092_LIMIT_BUILD_SIZE
-          addLog(LOG_LEVEL_INFO, F("P092_data_struct -> Already created"));
-# endif // ifndef P092_LIMIT_BUILD_SIZE
-        }
-        P092_data_struct *P092_data = static_cast<P092_data_struct *>(getPluginTaskData(event->TaskIndex));
-
-# ifndef P092_LIMIT_BUILD_SIZE
-        addLog(LOG_LEVEL_INFO, F("Init P092_data_struct ..."));
-# endif // ifndef P092_LIMIT_BUILD_SIZE
-
-        if (!P092_data->init(CONFIG_PIN1, PCONFIG(0), static_cast<eP092pinmode>(PCONFIG(2)))) {
-          addLog(LOG_LEVEL_ERROR, F("## P092_init: Error DL-Bus: Class not initialized!"));
-          clearPluginTaskData(event->TaskIndex);
+        if (!P092_initData(event)) {
           return false;
         }
-
-        P092_init = true;
       }
 
       success = true;
@@ -466,11 +478,25 @@ boolean Plugin_092(uint8_t function, struct EventStruct *event, String& string)
       break;
     }
 
+    case PLUGIN_EXIT:
+    {
+      if ((nullptr != P092_data) && (P092_data == getPluginTaskData(event->TaskIndex))) {
+        // This task is the owner of P092_data, it will be deleted after PLUGIN_EXIT.
+        // Another active task will create it again in PLUGIN_ONCE_A_SECOND
+        P092_data = nullptr;
+        P092_init = false;
+      }
+      success = true;
+      break;
+    }
+
     case PLUGIN_ONCE_A_SECOND:
     {
-      if (!ESPEasy::net::NetworkConnected()
-          || !P092_init
-          || (nullptr == P092_data)) {
+      if (!ESPEasy::net::NetworkConnected()) {
+        return false;
+      }
+
+      if (!P092_init && !P092_initData(event)) {
         return false;
       }
 

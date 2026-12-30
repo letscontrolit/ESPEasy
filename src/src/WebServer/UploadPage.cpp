@@ -1,5 +1,6 @@
 #include "../WebServer/UploadPage.h"
 
+#include "../WebServer/AccessControl.h"
 #include "../WebServer/ESPEasy_WebServer.h"
 #include "../WebServer/Markup_Buttons.h"
 #include "../WebServer/HTML_wrappers.h"
@@ -214,6 +215,7 @@ static void handleFileUploadBase(bool toSDcard) {
       }
       #  endif // if FEATURE_EXTENDED_CUSTOM_SETTINGS && FEATURE_UPLOAD_CLEANUP_CONFIG
       delete tarStream;
+      tarStream = nullptr;
     } else
     # endif // if FEATURE_TARSTREAM_SUPPORT
     {
@@ -224,6 +226,20 @@ static void handleFileUploadBase(bool toSDcard) {
       addLogMove(LOG_LEVEL_INFO, concat(F("Upload: END, Size: "), upload.totalSize));
     }
 #endif
+  }
+  else if (upload.status == UPLOAD_FILE_ABORTED)
+  {
+    # if FEATURE_TARSTREAM_SUPPORT
+
+    if (nullptr != tarStream) {
+      delete tarStream; // Also closes the file being extracted
+      tarStream = nullptr;
+    }
+    # endif // if FEATURE_TARSTREAM_SUPPORT
+
+    if (uploadFile) { uploadFile.close(); }
+    valid = false;
+    addLog(LOG_LEVEL_ERROR, F("Upload: Aborted"));
   }
 
   if (valid) {

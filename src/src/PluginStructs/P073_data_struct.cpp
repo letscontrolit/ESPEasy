@@ -342,7 +342,7 @@ void P073_data_struct::FillBufferWithNumber(const String& number) {
 
 void P073_data_struct::FillBufferWithTemp(int temperature) {
   ClearBuffer();
-  char p073_digit[8];
+  char p073_digit[9]{}; // Max. 8 digits and terminating 0
   const bool between10and0      = ((temperature < 10) && (temperature >= 0)); // To have a zero prefix (0.x and -0.x) display between 0.9
   const bool between0andMinus10 = ((temperature < 0) && (temperature > -10)); // and -0.9 degrees,as all display types use 1 digit for
                                                                               // temperatures between 10.0 and -10.0
@@ -353,7 +353,7 @@ void P073_data_struct::FillBufferWithTemp(int temperature) {
   } else {
     format = (between10and0 ? F("    %03d") : (between0andMinus10 ? F("   %04d") : F("%7d")));
   }
-  sprintf_P(p073_digit, format.c_str(), temperature);
+  snprintf_P(p073_digit, sizeof(p073_digit), format.c_str(), temperature);
   const size_t p073_numlenght = strlen(p073_digit);
 
   for (size_t i = 0; i < p073_numlenght; ++i) {
@@ -376,8 +376,8 @@ void P073_data_struct::FillBufferWithDualTemp(int  leftTemperature,
                                               int  rightTemperature,
                                               bool rightWithDecimal) {
   ClearBuffer();
-  char   p073_digit[8];
-  String format;
+  String left;  // Format left and right separately, as "----" doesn't use the value
+  String right;
   const bool leftBetween10and0 = (leftWithDecimal && (leftTemperature < 10) && (leftTemperature >= 0));
 
   // To have a zero prefix (0.x and -0.x) display between 0.9 and -0.9 degrees,
@@ -386,10 +386,16 @@ void P073_data_struct::FillBufferWithDualTemp(int  leftTemperature,
 
   if (hideDegree) {
     // Include a space for compensation of the degree symbol
-    format = (leftBetween10and0 ? F("  %02d") : (leftBetween0andMinus10 ? F(" %03d") : leftTemperature < -1000 ? F("----") : F("%4d")));
+    left = strformat(leftBetween10and0 ? F("  %02d") :
+                     leftBetween0andMinus10 ? F(" %03d") :
+                     leftTemperature < -1000 ? F("----") : F("%4d"),
+                     leftTemperature);
   } else {
     // Include a space for compensation of the degree symbol
-    format = (leftBetween10and0 ? F(" %02d ") : (leftBetween0andMinus10 ? F("%03d ") : leftTemperature < -100 ? F("----") : F("%3d ")));
+    left = strformat(leftBetween10and0 ? F(" %02d ") :
+                     leftBetween0andMinus10 ? F("%03d ") :
+                     leftTemperature < -100 ? F("----") : F("%3d "),
+                     leftTemperature);
   }
   bool rightBetween10and0 = (rightWithDecimal && (rightTemperature < 10) && (rightTemperature >= 0));
 
@@ -398,12 +404,20 @@ void P073_data_struct::FillBufferWithDualTemp(int  leftTemperature,
   const bool rightBetween0andMinus10 = (rightWithDecimal && (rightTemperature < 0) && (rightTemperature > -10));
 
   if (hideDegree) {
-    format += (rightBetween10and0 ? F("  %02d") : (rightBetween0andMinus10 ? F(" %03d") : rightTemperature < -1000 ? F("----") : F("%4d")));
+    right = strformat(rightBetween10and0 ? F("  %02d") :
+                     rightBetween0andMinus10 ? F(" %03d") :
+                     rightTemperature < -1000 ? F("----") : F("%4d"),
+                     rightTemperature);
   } else {
-    format += (rightBetween10and0 ? F(" %02d") : (rightBetween0andMinus10 ? F("%03d") : rightTemperature < -100 ? F("----") : F("%3d")));
+    right = strformat(rightBetween10and0 ? F(" %02d") :
+                     rightBetween0andMinus10 ? F("%03d") :
+                     rightTemperature < -100 ? F("----") : F("%3d"),
+                     rightTemperature);
   }
-  sprintf_P(p073_digit, format.c_str(), leftTemperature, rightTemperature);
-  const size_t p073_numlenght = strlen(p073_digit);
+
+  // Max. 4 digits for each temperature
+  const String p073_digit     = left.substring(0, 4) + right.substring(0, 4);
+  const size_t p073_numlenght = p073_digit.length();
 
   for (size_t i = 0; i < p073_numlenght; ++i) {
     showbuffer[i] = P073_mapCharToFontPosition(p073_digit[i], fontset);
