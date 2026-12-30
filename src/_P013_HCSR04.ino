@@ -356,8 +356,15 @@ boolean                    Plugin_013(uint8_t function, struct EventStruct *even
             addLogMove(LOG_LEVEL_INFO, log);
           }
           switchstate[event->TaskIndex] = state;
-          UserVar.setFloat(event->TaskIndex, 0, state);
-          event->sensorType = Sensor_VType::SENSOR_TYPE_SWITCH;
+          # if P013_FEATURE_COMBINED_MODE
+
+          if (P013_OPERATINGMODE == OPMODE_COMBINED) {
+            UserVar.setFloat(event->TaskIndex, 1, state); // Keep the Distance value
+          } else
+          # endif // if P013_FEATURE_COMBINED_MODE
+          {
+            UserVar.setFloat(event->TaskIndex, 0, state);
+          }
           sendData(event);
         }
       }
