@@ -18,7 +18,7 @@ bool P039_data_struct::begin(struct EventStruct*event) {
   init_SPI_CS_Pin(CS_pin_no);
 
   // ensure MODE3 access to SPI device
-  _spi.setDataMode(SPI_MODE3);
+  _spi->setDataMode(SPI_MODE3);
 
   if (P039_MAX_TYPE == P039_MAX31855) {
     sensorFault = false;
@@ -1209,7 +1209,7 @@ int P039_data_struct::get_SPI_CS_Pin(struct EventStruct *event) { // If no Pin i
   #if FEATURE_HAS_SPIe
   auto spi_ptr = getSPIBusForTask(event->TaskIndex);
   if (spi_ptr) {
-    _spi = *spi_ptr;
+    _spi = spi_ptr;
   }
   #endif
   if (CONFIG_PIN1 != -1) {
@@ -1402,7 +1402,7 @@ void P039_data_struct::transfer_n_ByteSPI(int8_t l_CS_pin_no, uint8_t l_noBytesT
 
   for (size_t i = 0u; i < l_noBytesToSend; i++)
   {
-    l_inoutMessageBuffer[i] = _spi.transfer(l_inoutMessageBuffer[i]);
+    l_inoutMessageBuffer[i] = _spi->transfer(l_inoutMessageBuffer[i]);
   }
 
   // stop communication -> CS high
