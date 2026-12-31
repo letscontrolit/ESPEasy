@@ -173,7 +173,7 @@ String Command_GetORSetString(command_case_data        & data,
 
     if (TmpStr1.length() >= len) { // Keep 1 byte for the terminating 0
       String result = concat(targetDescription, F(" is too large. max size is "));
-      result += (len - 1);
+      result += len > 0 ? (len - 1) : 0;
       return return_result(data.event, result);
     }
 
