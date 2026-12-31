@@ -588,7 +588,7 @@ void P104_data_struct::drawOneBarGraph(uint16_t lower,
   bool on_off;
 
   for (uint8_t r = 0; r < barWidth; r++) {
-    for (uint8_t col = lower; col <= upper; col++) {
+    for (uint16_t col = lower; col <= upper; col++) {
       on_off = (col >= pixBottom && col <= pixTop); // valid area
 
       if ((zeroPoint != 0) &&
@@ -813,7 +813,7 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
 
     if ((horizontalCount == 3) || (horizontalCount == 5) || (horizontalCount == 6)) { // Center within the rows a bit
       for (; row < (horizontalCount == 5 ? 2 : 1); row++) {
-        for (uint8_t col = zstruct._lower; col <= zstruct._upper; col++) {
+        for (uint16_t col = zstruct._lower; col <= zstruct._upper; col++) {
           pM->setPoint(row, col, false);                                              // all off
 
           if (col % 16 == 0) { delay(0); }
@@ -938,7 +938,7 @@ void P104_data_struct::displayBarGraph(uint8_t                 zone,
 
     if ((horizontalCount > 0) && !mixedOrientations) {
       for (; row < 8; row++) {           // Clear unused rows
-        for (uint8_t col = zstruct._lower; col <= zstruct._upper; col++) {
+        for (uint16_t col = zstruct._lower; col <= zstruct._upper; col++) {
           pM->setPoint(row, col, false); // all off
 
           if (col % 16 == 0) { delay(0); }
