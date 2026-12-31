@@ -13,6 +13,7 @@
 # include "../Globals/ESPEasy_time.h"
 # include "../Globals/RTC.h"
 
+# include <memory>
 # include <vector>
 # include <MD_Parola.h>
 # include <MD_MAX72xx.h>
@@ -127,11 +128,32 @@ bool P104_data_struct::begin() {
  */
 
 /**************************************
+ * loadSettingsBlob: Load a single settings-string of the stored size, returns false if that's not possible
+ *************************************/
+bool P104_data_struct::loadSettingsBlob(uint16_t size,
+                                        int      loadOffset,
+                                        String & data) {
+  free_string(data);
+
+  if (size == 0) { return true; } // Reading 0 bytes logs an error, so lets avoid that
+
+  // Size is in bytes, UTF-8 characters can use multiple bytes, so allocate what's needed, + 1 for a string-terminator
+  std::unique_ptr<char[]> settingsBuffer(new (std::nothrow) char[size + 1]());
+
+  if (!settingsBuffer ||
+      !LoadFromFile(SettingsType::Enum::CustomTaskSettings_Type, taskIndex, (uint8_t *)settingsBuffer.get(), size, loadOffset).isEmpty()) {
+    addLog(LOG_LEVEL_ERROR, F("dotmatrix: Can't load zone settings"));
+    return false;
+  }
+  data = settingsBuffer.get();
+  return true;
+}
+
+/**************************************
  * loadSettings
  *************************************/
 void P104_data_struct::loadSettings() {
-  uint16_t bufferSize;
-  char    *settingsBuffer;
+  uint16_t bufferSize = 0;
 
   if (validTaskIndex(taskIndex)) {
     int loadOffset = 0;
@@ -140,17 +162,10 @@ void P104_data_struct::loadSettings() {
     LoadFromFile(SettingsType::Enum::CustomTaskSettings_Type, taskIndex, (uint8_t *)&bufferSize, sizeof(bufferSize), loadOffset);
     bool settingsVersionV2  = (bufferSize == P104_CONFIG_VERSION_V2) || (bufferSize == 0u);
     bool settingsVersionV3  = (bufferSize == P104_CONFIG_VERSION_V3) || (bufferSize == 0u);
-    uint16_t structDataSize = 0;
-    uint16_t reservedBuffer = 0;
 
     if (!settingsVersionV2 && !settingsVersionV3) {
-      reservedBuffer = bufferSize + 1;                         // just add 1 for storing a string-terminator
       addLog(LOG_LEVEL_INFO, F("dotmatrix: Reading Settings V1, will be stored as Settings V2/V3."));
-    } else {
-      reservedBuffer = P104_SETTINGS_BUFFER_V2 + 1;            // just add 1 for storing a string-terminator
     }
-    reservedBuffer++;                                          // Add 1 for 0..size use
-    settingsBuffer = new (std::nothrow)char[reservedBuffer](); // Allocate buffer and reset to all zeroes
     # if P104_FEATURE_STORAGE_V3
 
     if (settingsVersionV3) {
@@ -166,24 +181,19 @@ void P104_data_struct::loadSettings() {
       LoadFromFile(SettingsType::Enum::CustomTaskSettings_Type, taskIndex, (uint8_t *)&bufferSize, sizeof(bufferSize), loadOffset);
       loadOffset += sizeof(bufferSize); // Skip the size
     }
-    structDataSize = bufferSize;
     # ifdef P104_DEBUG_DEV
 
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
-      addLogMove(LOG_LEVEL_INFO, strformat(F("P104: loadSettings stored Size: %d taskindex: %d"), structDataSize, taskIndex));
+      addLogMove(LOG_LEVEL_INFO, strformat(F("P104: loadSettings stored Size: %d taskindex: %d"), bufferSize, taskIndex));
     }
     # endif // ifdef P104_DEBUG_DEV
-
-    // Read actual data
-    if (structDataSize > 0) {              // Reading 0 bytes logs an error, so lets avoid that
-      LoadFromFile(SettingsType::Enum::CustomTaskSettings_Type, taskIndex, (uint8_t *)settingsBuffer, structDataSize, loadOffset);
-    }
-    settingsBuffer[bufferSize + 1] = '\0'; // Terminate string
 
     uint8_t zoneIndex = 0;
 
     {
-      String buffer(settingsBuffer);
+      String buffer;
+
+      loadSettingsBlob(bufferSize, loadOffset, buffer); // Read actual data
       # ifdef P104_DEBUG_DEV
 
       String log;
@@ -252,19 +262,16 @@ void P104_data_struct::loadSettings() {
           prev2   = offset2 + 1;
           offset2 = buffer.indexOf(P104_ZONE_SEP, prev2);
         } else {
-          loadOffset    += bufferSize;
-          structDataSize = sizeof(bufferSize);
-          LoadFromFile(SettingsType::Enum::CustomTaskSettings_Type, taskIndex, (uint8_t *)&bufferSize, structDataSize, loadOffset);
-          offset2 = bufferSize;  // Length
+          loadOffset += bufferSize;
+          bufferSize  = 0;
+          LoadFromFile(SettingsType::Enum::CustomTaskSettings_Type, taskIndex, (uint8_t *)&bufferSize, sizeof(bufferSize), loadOffset);
+          loadOffset += sizeof(bufferSize);
 
-          if (bufferSize == 0) { // End of zones reached
-            offset2 = -1;        // fall out of while loop
+          if ((bufferSize == 0) ||                                 // End of zones reached
+              !loadSettingsBlob(bufferSize, loadOffset, buffer)) { // or no valid data
+            offset2 = -1;                                          // fall out of while loop
           } else {
-            structDataSize = bufferSize;
-            loadOffset    += sizeof(bufferSize);
-            LoadFromFile(SettingsType::Enum::CustomTaskSettings_Type, taskIndex, (uint8_t *)settingsBuffer, structDataSize, loadOffset);
-            settingsBuffer[bufferSize + 1] = '\0'; // Terminate string
-            buffer                         = String(settingsBuffer);
+            offset2 = buffer.length();
           }
         }
         zoneIndex++;
@@ -277,10 +284,9 @@ void P104_data_struct::loadSettings() {
         # endif // ifdef P104_DEBUG
       }
 
-      free_string(buffer);   // Free some memory
+      free_string(buffer); // Free some memory
     }
 
-    delete[] settingsBuffer; // Release allocated buffer
     # ifdef P104_DEBUG_DEV
 
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
@@ -1815,8 +1821,8 @@ bool P104_data_struct::saveSettings() {
 
   String zbuffer;
 
-  // 47 total + (max) 100 characters for it->text requires a buffer of ~150 (P104_SETTINGS_BUFFER_V2), but only the required length is
-  // stored with the length prefixed
+  // 47 total + (max) 100 characters for it->text requires a buffer of ~150 (P104_SETTINGS_BUFFER_V2), or more when using UTF-8
+  // characters, but only the required length is stored with the length prefixed
   if (zbuffer.reserve(P104_SETTINGS_BUFFER_V2 + 2)) {
     for (auto it = zones.begin(); it != zones.end() && error.length() == 0; ++it) {
       // WARNING: Order of values should match the numeric order of P104_OFFSET_* values
@@ -1838,9 +1844,7 @@ bool P104_data_struct::saveSettings() {
 
       numDevices += (it->size != 0 ? it->size : 1) + it->offset; // Count corrected for newly added zones
 
-      ZERO_FILL(P104_storeThis);                                 // Clean previous data
-
-      if (saveOffset + zbuffer.length() + (sizeof(P104_dataSize) * 2) >
+      if (saveOffset + zbuffer.length() + (sizeof(uint16_t) * 2) >
           (
             # if !P104_FEATURE_STORAGE_V3       // Don't count the skipped storage
             DAT_TASKS_CUSTOM_SIZE +
@@ -1850,9 +1854,18 @@ bool P104_data_struct::saveSettings() {
         error += F("Total combination of Zones & text too long to store.\n");
         addLogMove(LOG_LEVEL_ERROR, error);
       } else {
-        // Store length of buffer
-        P104_dataSize = zbuffer.length();
-        safe_strncpy(P104_data, zbuffer.c_str(), P104_dataSize + 1);
+        // Store length of buffer, followed by the data
+        const uint16_t dataSize  = zbuffer.length();
+        const size_t   storeSize = sizeof(dataSize) + dataSize;
+        std::unique_ptr<uint8_t[]> storeThis(new (std::nothrow) uint8_t[storeSize]);
+
+        if (!storeThis) {
+          error += F("Insufficient memory to store zone settings.\n");
+          addLog(LOG_LEVEL_ERROR, error);
+          break;
+        }
+        memcpy(storeThis.get(),                    &dataSize,       sizeof(dataSize));
+        memcpy(storeThis.get() + sizeof(dataSize), zbuffer.c_str(), dataSize);
 
         // As we write in parts, only count as single write.
         if (RTC.flashDayCounter > 0) {
@@ -1860,10 +1873,10 @@ bool P104_data_struct::saveSettings() {
         }
         error += SaveToFile(SettingsType::Enum::CustomTaskSettings_Type,
                             taskIndex,
-                            (uint8_t *)P104_storeThis,
-                            P104_dataSize + sizeof(P104_dataSize),
+                            storeThis.get(),
+                            storeSize,
                             saveOffset);
-        saveOffset += P104_dataSize + sizeof(P104_dataSize);
+        saveOffset += storeSize;
 
         # ifdef P104_DEBUG_DEV
 
