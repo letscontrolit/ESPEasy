@@ -401,7 +401,7 @@ boolean Plugin_094(uint8_t function, struct EventStruct *event, String& string) 
           if (equals(cmd, F("culreader_write")) ||
               equals(subcmd, F("write"))) {
             // culreader,write,<text>
-            String param1 = parseStringKeepCase(string, 2);
+            String param1 = parseStringKeepCase(string, 3);
             parseSystemVariables(param1, false);
             P094_data->sendString(param1);
             addLogMove(LOG_LEVEL_INFO, param1);
