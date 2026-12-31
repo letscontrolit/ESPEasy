@@ -1208,8 +1208,8 @@ private:
   bool calcTextLimits(const uint8_t *p); // calculate the right and left limits for the text
 
   // Variables used in the effects routines. These can be used by the functions as needed.
-  uint8_t _zoneStart;                    // First zone module number
-  uint8_t _zoneEnd;                      // Last zone module number
+  uint8_t _zoneStart = 0;                // First zone module number
+  uint8_t _zoneEnd = 0;                  // Last zone module number
   int16_t _nextPos;                      // Next position for animation. Can be used in several different ways depending on the function.
   int8_t _posOffset;                     // Looping increment depends on the direction of the scan for animation
   int16_t _startPos;                     // Start position for the text LED

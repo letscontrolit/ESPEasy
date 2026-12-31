@@ -60,12 +60,8 @@ P104_data_struct::~P104_data_struct() {
   }
   # endif // if defined(P104_USE_BAR_GRAPH) || defined(P104_USE_DOT_SET)
 
-  if (nullptr != P) {
-    // P->~MD_Parola(); // Call destructor directly, as delete of the object fails miserably
-    // do not: delete P; // Warning: the MD_Parola object doesn't have a virtual destructor, and when changed,
-    // a reboot uccurs when the object is deleted here!
-    P = nullptr; // Reset only
-  }
+  delete P;
+  P = nullptr;
 }
 
 /*******************************
