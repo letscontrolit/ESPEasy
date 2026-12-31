@@ -7,6 +7,7 @@
 // #######################################################################################################
 
 /** Changelog:
+ * 2026-12-31 tonhuisman: Fix Sensor_VType, fix MQTT discovery
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery
  * 2023-02-25 tonhuisman: Make Interval optional, and also disable the added feature P013_FEATURE_INTERVALEVENT, as setting Interval
  *                        to 0 is effectively the same. (Small code reduction)
@@ -95,9 +96,18 @@ boolean                    Plugin_013(uint8_t function, struct EventStruct *even
 
     case PLUGIN_GET_DEVICEVTYPE:
     {
-      event->sensorType = P013_OPERATINGMODE == OPMODE_COMBINED ? Sensor_VType::SENSOR_TYPE_SWITCH : Sensor_VType::SENSOR_TYPE_SINGLE;
-      event->idx        = P013_OPERATINGMODE == OPMODE_COMBINED ? 2 : 1;
-      success           = true;
+      if (OPMODE_COMBINED == P013_OPERATINGMODE) {
+        event->sensorType = Sensor_VType::SENSOR_TYPE_DUAL;
+        event->idx        = 2;
+      } else {
+        if (OPMODE_STATE == P013_OPERATINGMODE) {
+          event->sensorType = Sensor_VType::SENSOR_TYPE_SWITCH;
+        } else {
+          event->sensorType = Sensor_VType::SENSOR_TYPE_DISTANCE_ONLY;
+        }
+        event->idx = 1;
+      }
+      success = true;
       break;
     }
     # endif // if P013_FEATURE_COMBINED_MODE
@@ -105,9 +115,16 @@ boolean                    Plugin_013(uint8_t function, struct EventStruct *even
     # if FEATURE_MQTT_DISCOVER
     case PLUGIN_GET_DISCOVERY_VTYPES:
     {
-      event->Par1 = static_cast<int>(Sensor_VType::SENSOR_TYPE_DISTANCE_ONLY);
-      event->Par2 = static_cast<int>(Sensor_VType::SENSOR_TYPE_SWITCH);
-      success     = true;
+      if (OPMODE_STATE == P013_OPERATINGMODE) {
+        event->Par1 = static_cast<int>(Sensor_VType::SENSOR_TYPE_SWITCH);
+      } else {
+        event->Par1 = static_cast<int>(Sensor_VType::SENSOR_TYPE_DISTANCE_ONLY);
+      }
+
+      if (OPMODE_COMBINED == P013_OPERATINGMODE) {
+        event->Par2 = static_cast<int>(Sensor_VType::SENSOR_TYPE_SWITCH);
+      }
+      success = true;
       break;
     }
     # endif // if FEATURE_MQTT_DISCOVER
@@ -179,7 +196,7 @@ boolean                    Plugin_013(uint8_t function, struct EventStruct *even
         };
         constexpr size_t optionCount = NR_ELEMENTS(optionValuesFilter);
         const FormSelectorOptions selector(optionCount, optionsFilter, optionValuesFilter);
-        selector.addFormSelector(F("Filter"), F("fltr"),  P013_FILTERTYPE);
+        selector.addFormSelector(F("Filter"), F("fltr"), P013_FILTERTYPE);
       }
 
       // enable filtersize option if filter is used,
@@ -389,7 +406,8 @@ float Plugin_013_read(struct EventStruct *event)
 
   unsigned int echoTime = 0;
 
-  switch  (P013_FILTERTYPE) {
+  switch  (P013_FILTERTYPE)
+  {
     case FILTER_NONE:
       echoTime = (P_013_sensordefs[event->TaskIndex])->ping();
       break;
@@ -419,20 +437,24 @@ const __FlashStringHelper* Plugin_013_getErrorStatusString(struct EventStruct *e
     return F("invalid taskindex");
   }
 
-  switch ((P_013_sensordefs[event->TaskIndex])->getErrorState()) {
-    case NewPing::STATUS_SENSOR_READY: { // 0
+  switch ((P_013_sensordefs[event->TaskIndex])->getErrorState())
+  {
+    case NewPing::STATUS_SENSOR_READY: // 0
+    {
       # if P013_EXTENDED_LOG
       return F("Sensor ready");
       # endif // if P013_EXTENDED_LOG
     }
 
-    case NewPing::STATUS_MEASUREMENT_VALID: { // 1
+    case NewPing::STATUS_MEASUREMENT_VALID: // 1
+    {
       # if P013_EXTENDED_LOG
       return F("no error, measurement valid");
       # endif // if P013_EXTENDED_LOG
     }
 
-    case NewPing::STATUS_ECHO_TRIGGERED: { // 2
+    case NewPing::STATUS_ECHO_TRIGGERED: // 2
+    {
       # if P013_EXTENDED_LOG
       return F("Echo triggered, waiting for Echo end");
       # else // if P013_EXTENDED_LOG
@@ -440,23 +462,28 @@ const __FlashStringHelper* Plugin_013_getErrorStatusString(struct EventStruct *e
       # endif // if P013_EXTENDED_LOG
     }
 
-    case NewPing::STATUS_ECHO_STATE_ERROR: { // 6
+    case NewPing::STATUS_ECHO_STATE_ERROR: // 6
+    {
       return F("Error, Echopin not low on trigger");
     }
 
-    case NewPing::STATUS_ECHO_START_TIMEOUT_50ms: { // 4
+    case NewPing::STATUS_ECHO_START_TIMEOUT_50ms: // 4
+    {
       return F("Error, no echo start within 50 ms");
     }
 
-    case NewPing::STATUS_ECHO_START_TIMEOUT_DISTANCE: { // 5
+    case NewPing::STATUS_ECHO_START_TIMEOUT_DISTANCE: // 5
+    {
       return F("Error, no echo start within time for max. distance");
     }
 
-    case NewPing::STATUS_MAX_DISTANCE_EXCEEDED: { // 3
+    case NewPing::STATUS_MAX_DISTANCE_EXCEEDED: // 3
+    {
       return F("Echo too late, maximum distance exceeded");
     }
 
-    default: {
+    default:
+    {
       return F("unknown error");
     }
   }
