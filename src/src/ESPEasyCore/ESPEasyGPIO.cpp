@@ -12,6 +12,7 @@
 
 
 #include <GPIO_Direct_Access.h>
+#include <vector>
 
 
 // ********************************************************************************
@@ -441,8 +442,17 @@ bool setPCFInputMode(uint8_t pin)
 // called from: run10TimesPerSecond in ESPEasy.ino
 // *********************************************************
 
+struct GPIO_MonitorEvent {
+  const __FlashStringHelper *prefix;
+  uint16_t                   port;
+  int8_t                     state;
+};
+
 void GPIO_Monitor10xSec()
 {
+  // Rules can remove entries from globalMapPortStatus, so send the events after the loop
+  std::vector<GPIO_MonitorEvent> events;
+
   for (auto it = globalMapPortStatus.begin(); it != globalMapPortStatus.end(); ++it) {
     // only call monitor function if there is the need to
     if (it->second.monitor || it->second.command || it->second.init) {
@@ -489,13 +499,17 @@ void GPIO_Monitor10xSec()
 
             // send event if not task, otherwise is sent in the task PLUGIN_TEN_PER_SECOND
             if (it->second.monitor) {
-              sendMonitorEvent(eventString, gpioPort, currentState);
+              events.push_back({ eventString, gpioPort, currentState });
             }
           }
         }
       }
       it->second.forceMonitor = 0; // reset flag
     }
+  }
+
+  for (const auto& event : events) {
+    sendMonitorEvent(event.prefix, event.port, event.state);
   }
 }
 
