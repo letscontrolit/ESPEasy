@@ -70,6 +70,11 @@ struct ControllerDelayHandlerStruct {
 
   size_t getQueueMemorySize() const;
 
+  // Remove all queued elements of this controller, to be called when the controller is exiting.
+  // Return true when the queue isn't used by any other enabled controller of the same type, so it can be deleted.
+  bool   removeController(cpluginID_t       cpluginID,
+                          controllerIndex_t controller_idx);
+
   void   process(
     cpluginID_t              cpluginID,
     do_process_function      func,

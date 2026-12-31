@@ -455,6 +455,14 @@ void P116_data_struct::cleanup() {
 
   delete st7789;
   st7789 = nullptr;
+
+  delete st7796s2;
+  st7796s2 = nullptr;
+
+  # if P116_EXTRA_ST7796
+  delete st7796;
+  st7796 = nullptr;
+  # endif // if P116_EXTRA_ST7796
   st77xx = nullptr; // Only used as a proxy
 }
 

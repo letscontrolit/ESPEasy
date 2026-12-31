@@ -579,13 +579,17 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
 
       if (Plugin_091_init)
       {
+        if (equals(command, F("relay")) || equals(command, F("relaypulse")) || equals(command, F("relaylongpulse"))) {
+          if ((event->Par1 < 0) || (event->Par1 >= Plugin_091_numrelay)) {
+            addLog(LOG_LEVEL_ERROR, concat(F("SerSW   : Invalid relay number "), event->Par1));
+            break;
+          }
+          rnum = event->Par1;
+        }
+
         if (equals(command, F("relay"))) // deal with relay change command
         {
           success = true;
-
-          if ((event->Par1 >= 0) && (event->Par1 < Plugin_091_numrelay)) {
-            rnum = event->Par1;
-          }
 
           if ((event->Par2 == 0) || (event->Par2 == 1)) {
             rcmd = event->Par2;
@@ -635,10 +639,6 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
         {
           success = true;
 
-          if ((event->Par1 >= 0) && (event->Par1 < Plugin_091_numrelay)) {
-            rnum = event->Par1;
-          }
-
           if ((event->Par2 == 0) || (event->Par2 == 1)) {
             rcmd = event->Par2;
           }
@@ -685,10 +685,6 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
         if (equals(command, F("relaylongpulse")))
         {
           success = true;
-
-          if ((event->Par1 >= 0) && (event->Par1 < Plugin_091_numrelay)) {
-            rnum = event->Par1;
-          }
 
           if ((event->Par2 == 0) || (event->Par2 == 1)) {
             rcmd = event->Par2;

@@ -109,6 +109,9 @@ private:
 
 public:
 
+  P145_data_struct() = default;
+  virtual ~P145_data_struct();
+
   float readValue(float temperature,
                   float humidity);
   bool  plugin_init();
