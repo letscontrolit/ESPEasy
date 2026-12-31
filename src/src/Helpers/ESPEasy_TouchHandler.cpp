@@ -636,8 +636,9 @@ int16_t ESPEasy_TouchHandler::getTouchObjectValue(struct EventStruct *event,
   if ((objectNr > -1)
       && bitRead(TouchObjects[objectNr].flags, TOUCH_OBJECT_FLAG_ENABLED)) {
     if (bitRead(TouchObjects[objectNr].flags, TOUCH_OBJECT_FLAG_BUTTON)) {
-      result = TouchObjects[objectNr].TouchStates > 0 &&
-               !bitRead(TouchObjects[objectNr].flags, TOUCH_OBJECT_FLAG_INVERTED) ? 1 : 0;
+      const bool isOn       = TouchObjects[objectNr].TouchStates > 0;
+      const bool isInverted = bitRead(TouchObjects[objectNr].flags, TOUCH_OBJECT_FLAG_INVERTED);
+      result = (isOn != isInverted) ? 1 : 0; // Same value as sent in the event
     } else {
       result = TouchObjects[objectNr].TouchStates;
     }
@@ -2108,10 +2109,10 @@ bool ESPEasy_TouchHandler::plugin_write(struct EventStruct *event,
         arguments = parseString(string, arg);
 
         while (!arguments.isEmpty()) {
-          const int16_t state = getTouchObjectValue(event, arguments);
+          const int8_t objectNr = getTouchObjectIndex(event, arguments, true);
 
-          if (state > -1) {
-            success |= setTouchButtonOnOff(event, arguments, state == 0);
+          if (objectNr > -1) { // Use the internal state, not affected by the Inverted setting
+            success |= setTouchButtonOnOff(event, arguments, TouchObjects[objectNr].TouchStates == 0);
           }
           arguments = parseString(string, ++arg);
         }
