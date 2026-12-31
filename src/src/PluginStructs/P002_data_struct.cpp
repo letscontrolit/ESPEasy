@@ -58,6 +58,8 @@ void P002_data_struct::load(struct EventStruct *event)
 {
   const size_t nr_lines = P002_Nlines;
 
+  _multipoint.clear(); // May be called again, when changing the configuration from a command
+
   {
     String lines[nr_lines];
     LoadCustomTaskSettings(event->TaskIndex, lines, nr_lines, 0);
@@ -846,7 +848,8 @@ String P002_data_struct::webformSave(struct EventStruct *event)
 #  ifndef LIMIT_BUILD_SIZE
   P002_MULTIPOINT_ENABLED = isFormItemChecked(F("multi_en"));
 
-  P002_NR_MULTIPOINT_ITEMS = getFormItemInt(F("nr_mp"));
+  const int nrMultiPointItems = getFormItemInt(F("nr_mp"));
+  P002_NR_MULTIPOINT_ITEMS = constrain(nrMultiPointItems, 0, P002_MAX_NR_MP_ITEMS);
 
   const size_t nr_lines = P002_Nlines;
   String lines[nr_lines];
