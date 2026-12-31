@@ -2,6 +2,7 @@
 #define _HELPERS_BUSCMD_HANDLER_I2C_H
 
 /** Changelog:
+ * 2026-12-31 tonhuisman: Implement 16 bit register addressing (wideReg)
  * 2025-05-13 tonhuisman: Add support for String commands, guarded by FEATURE_BUSCMD_STRING
  * 2025-05-10 tonhuisman: Extracted from Plugin P180 I2C Generic
  */
@@ -13,8 +14,6 @@
 
 
 class TwoWire;
-
-// TODO 2025-05-11 tonhuisman: wideReg feature not implemented yet!
 
 class BusCmd_Handler_I2C : public IBusCmd_Handler
 {
@@ -87,6 +86,12 @@ public:
   # endif // if FEATURE_BUSCMD_STRING
 
 private:
+
+  bool    selectRegister(uint16_t reg,
+                         bool     wideReg);
+  bool    writeWideREG(uint16_t reg,
+                       uint32_t data,
+                       uint8_t  nrBytes);
 
   uint8_t _i2cAddress;
   TwoWire *_wire;

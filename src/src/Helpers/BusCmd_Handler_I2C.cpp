@@ -18,6 +18,32 @@ bool BusCmd_Handler_I2C::init() {
   return nullptr != _wire && _i2cAddress > 0 && _i2cAddress < 128;
 }
 
+/**
+ * selectRegister: Send the 8 or 16 bit register address, before reading from that register
+ */
+bool BusCmd_Handler_I2C::selectRegister(uint16_t reg,
+                                        bool     wideReg) {
+  // A 16 bit register address is sent MSB first
+  return wideReg ? I2C_write16(_i2cAddress, reg) : I2C_write8(_i2cAddress, reg);
+}
+
+/**
+ * writeWideREG: Write the nrBytes least significant bytes of data, MSB first, to a 16 bit register
+ */
+bool BusCmd_Handler_I2C::writeWideREG(uint16_t reg,
+                                      uint32_t data,
+                                      uint8_t  nrBytes) {
+  _wire->beginTransmission(_i2cAddress);
+  _wire->write((uint8_t)(reg >> 8));
+  _wire->write((uint8_t)reg);
+
+  while (nrBytes > 0) {
+    --nrBytes;
+    _wire->write((uint8_t)(data >> (8 * nrBytes)));
+  }
+  return _wire->endTransmission() == 0;
+}
+
 uint8_t BusCmd_Handler_I2C::read8u() {
   return I2C_read8(_i2cAddress, &_ok);
 }
@@ -36,21 +62,37 @@ uint32_t BusCmd_Handler_I2C::read32u() {
 
 uint8_t BusCmd_Handler_I2C::read8uREG(uint16_t reg,
                                       bool     wideReg) {
+  if (wideReg) {
+    _ok = selectRegister(reg, wideReg);
+    return _ok ? read8u() : 0;
+  }
   return I2C_read8_reg(_i2cAddress, reg, &_ok);
 }
 
 uint16_t BusCmd_Handler_I2C::read16uREG(uint16_t reg,
                                         bool     wideReg) {
+  if (wideReg) {
+    _ok = selectRegister(reg, wideReg);
+    return _ok ? read16u() : 0;
+  }
   return I2C_read16_reg(_i2cAddress, reg, &_ok);
 }
 
 uint32_t BusCmd_Handler_I2C::read24uREG(uint16_t reg,
                                         bool     wideReg) {
+  if (wideReg) {
+    _ok = selectRegister(reg, wideReg);
+    return _ok ? read24u() : 0;
+  }
   return I2C_read24_reg(_i2cAddress, reg, &_ok);
 }
 
 uint32_t BusCmd_Handler_I2C::read32uREG(uint16_t reg,
                                         bool     wideReg) {
+  if (wideReg) {
+    _ok = selectRegister(reg, wideReg);
+    return _ok ? read32u() : 0;
+  }
   return I2C_read32_reg(_i2cAddress, reg, &_ok);
 }
 
@@ -72,7 +114,7 @@ BUS_CMD_BYTE_DATA BusCmd_Handler_I2C::read8uB(uint32_t size) {
 
   _wire->requestFrom(_i2cAddress, size);
 
-  for (uint8_t i = 0; i < size; ++i) {
+  for (uint32_t i = 0; i < size; ++i) {
     data_b.push_back(_wire->read());
   }
   #ifdef ESP32
@@ -102,7 +144,7 @@ BUS_CMD_WIDE_DATA BusCmd_Handler_I2C::read16uW(uint32_t size) {
 
   _wire->requestFrom(_i2cAddress, size * 2);
 
-  for (uint8_t i = 0; i < size; ++i) {
+  for (uint32_t i = 0; i < size; ++i) {
     data_w.push_back((_wire->read() << 8) | _wire->read());
   }
   #ifdef ESP32
@@ -132,8 +174,8 @@ BUS_CMD_BYTE_DATA BusCmd_Handler_I2C::read8uBREG(uint16_t reg,
   #endif // ifdef ESP32
   data_b.reserve(size);
 
-  if (I2C_write8(_i2cAddress, reg) && (_wire->requestFrom(_i2cAddress, size) == size)) {
-    for (uint8_t i = 0; i < size; ++i) {
+  if (selectRegister(reg, wideReg) && (_wire->requestFrom(_i2cAddress, size) == size)) {
+    for (uint32_t i = 0; i < size; ++i) {
       data_b.push_back(_wire->read());
     }
   }
@@ -164,8 +206,8 @@ BUS_CMD_WIDE_DATA BusCmd_Handler_I2C::read16uWREG(uint16_t reg,
   #endif // ifdef ESP32
   data_w.reserve(size);
 
-  if (I2C_write8(_i2cAddress, reg) && (_wire->requestFrom(_i2cAddress, size * 2) == size * 2)) {
-    for (uint8_t i = 0; i < size; ++i) {
+  if (selectRegister(reg, wideReg) && (_wire->requestFrom(_i2cAddress, size * 2) == size * 2)) {
+    for (uint32_t i = 0; i < size; ++i) {
       data_w.push_back((_wire->read() << 8) | _wire->read());
     }
   }
@@ -255,8 +297,8 @@ String BusCmd_Handler_I2C::readStringREG(uint16_t reg,
   result.reserve(len);
   _wire->requestFrom(_i2cAddress, len);
 
-  if (I2C_write8(_i2cAddress, reg) && (_wire->requestFrom(_i2cAddress, len) == len)) {
-    for (uint8_t i = 0; i < len; ++i) {
+  if (selectRegister(reg, wideReg) && (_wire->requestFrom(_i2cAddress, len) == len)) {
+    for (uint32_t i = 0; i < len; ++i) {
       result += static_cast<char>(_wire->read());
     }
   }
@@ -290,24 +332,36 @@ bool BusCmd_Handler_I2C::write32u(uint32_t data) {
 bool BusCmd_Handler_I2C::write8uREG(uint16_t reg,
                                     uint8_t  data,
                                     bool     wideReg) {
+  if (wideReg) {
+    return writeWideREG(reg, data, 1);
+  }
   return I2C_write8_reg(_i2cAddress, reg, data);
 }
 
 bool BusCmd_Handler_I2C::write16uREG(uint16_t reg,
                                      uint16_t data,
                                      bool     wideReg) {
+  if (wideReg) {
+    return writeWideREG(reg, data, 2);
+  }
   return I2C_write16_reg(_i2cAddress, reg, data);
 }
 
 bool BusCmd_Handler_I2C::write24uREG(uint16_t reg,
                                      uint32_t data,
                                      bool     wideReg) {
+  if (wideReg) {
+    return writeWideREG(reg, data, 3);
+  }
   return I2C_write24_reg(_i2cAddress, reg, data);
 }
 
 bool BusCmd_Handler_I2C::write32uREG(uint16_t reg,
                                      uint32_t data,
                                      bool     wideReg) {
+  if (wideReg) {
+    return writeWideREG(reg, data, 4);
+  }
   return I2C_write32_reg(_i2cAddress, reg, data);
 }
 
@@ -385,6 +439,10 @@ uint32_t BusCmd_Handler_I2C::write8uBREG(uint16_t            reg,
   }
   #endif // ifdef ESP32
   _wire->beginTransmission(_i2cAddress);
+
+  if (wideReg) {
+    _wire->write((uint8_t)(reg >> 8));
+  }
   _wire->write((uint8_t)reg);
 
   for (size_t itb = 0; itb < size; ++itb) {
@@ -416,6 +474,10 @@ uint32_t BusCmd_Handler_I2C::write16uWREG(uint16_t             reg,
   }
   #endif // ifdef ESP32
   _wire->beginTransmission(_i2cAddress);
+
+  if (wideReg) {
+    _wire->write((uint8_t)(reg >> 8));
+  }
   _wire->write((uint8_t)reg);
 
   for (size_t itw = 0; itw < size; ++itw) {
@@ -477,6 +539,10 @@ uint32_t BusCmd_Handler_I2C::writeStringReg(uint16_t      reg,
   }
   # endif // ifdef ESP32
   _wire->beginTransmission(_i2cAddress);
+
+  if (wideReg) {
+    _wire->write((uint8_t)(reg >> 8));
+  }
   _wire->write((uint8_t)reg);
 
   for (size_t its = 0; its < len; ++its) {
