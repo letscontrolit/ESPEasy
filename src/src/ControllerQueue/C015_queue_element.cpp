@@ -46,6 +46,7 @@ C015_queue_element& C015_queue_element::operator=(C015_queue_element&& other) {
 
 bool C015_queue_element::checkDone(bool succesfull) const {
   if (succesfull) { ++valuesSent; }
+  _partialSuccess = succesfull;
   return valuesSent >= valueCount || valuesSent >= VARS_PER_TASK;
 }
 
