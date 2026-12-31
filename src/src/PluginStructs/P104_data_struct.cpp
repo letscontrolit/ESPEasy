@@ -1841,12 +1841,8 @@ bool P104_data_struct::saveSettings() {
       numDevices += (it->size != 0 ? it->size : 1) + it->offset; // Count corrected for newly added zones
 
       if (saveOffset + zbuffer.length() + (sizeof(uint16_t) * 2) >
-          (
-            # if !P104_FEATURE_STORAGE_V3       // Don't count the skipped storage
-            DAT_TASKS_CUSTOM_SIZE +
-            # endif // if !P104_FEATURE_STORAGE_V3
-            DAT_TASKS_CUSTOM_EXTENSION_SIZE)) { // Detect ourselves if we've reached the
-        error.reserve(55);                      // high-water mark
+          (DAT_TASKS_CUSTOM_SIZE + DAT_TASKS_CUSTOM_EXTENSION_SIZE)) { // Detect ourselves if we've reached the high-water mark,
+        error.reserve(55);                                             // saveOffset includes the skipped storage for V3
         error += F("Total combination of Zones & text too long to store.\n");
         addLogMove(LOG_LEVEL_ERROR, error);
       } else {
