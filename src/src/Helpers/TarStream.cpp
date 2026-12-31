@@ -331,10 +331,16 @@ void TarStream::openFileForWrite() {
     }
     _currentFile = tryOpenFile(_filesList[_fileIndex].fileName, F("w"), _destination);
 
-    if (!_currentFile && loglevelActiveFor(LOG_LEVEL_ERROR)) {
-      addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Can't create file: "), _filesList[_fileIndex].fileName));
+    if (!_currentFile) {
+      _writeError = true;
+
+      if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
+        addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Can't create file: "), _filesList[_fileIndex].fileName));
+      }
     }
   } else {
+    _writeError = true;
+
     if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
       addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Not enough space to save file: "),
                                      _filesList[_fileIndex].fileName));
@@ -346,6 +352,7 @@ void TarStream::writeToFile(const uint8_t *buf,
                             size_t         size) {
   if (_currentFile && (size > 0) && (_currentFile.write(buf, size) != size)) {
     _currentFile.close(); // Skip the rest of this file
+    _writeError = true;
 
     if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
       addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Error writing file: "), _filesList[_fileIndex].fileName));
@@ -367,11 +374,15 @@ void TarStream::closeWrittenFile() {
     storedFile.close();
   }
 
-  if (!isStored && loglevelActiveFor(LOG_LEVEL_ERROR)) {
-    addLog(LOG_LEVEL_ERROR, strformat(F("TarStream: File not stored correctly: %s, size: %d, expected: %d"),
-                                      _filesList[_fileIndex].fileName.c_str(),
-                                      static_cast<int>(storedSize),
-                                      static_cast<int>(_filesList[_fileIndex].fileSize)));
+  if (!isStored) {
+    _writeError = true;
+
+    if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
+      addLog(LOG_LEVEL_ERROR, strformat(F("TarStream: File not stored correctly: %s, size: %d, expected: %d"),
+                                        _filesList[_fileIndex].fileName.c_str(),
+                                        static_cast<int>(storedSize),
+                                        static_cast<int>(_filesList[_fileIndex].fileSize)));
+    }
   }
 }
 
