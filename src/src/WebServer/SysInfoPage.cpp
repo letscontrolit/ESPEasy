@@ -499,11 +499,7 @@ void handle_sysinfo_NetworkServices() {
   addEnabled(statusNTPInitialized);
 
   #   if FEATURE_MQTT
-
-  if (validControllerIndex(firstEnabledMQTT_ControllerIndex())) {
-    addRowLabel(F("MQTT Client Connected"));
-    addEnabled(MQTTclient_connected);
-  }
+  addRowLabelValue(LabelType::MQTT_CLIENT_CONNECTED, true);
   #   endif // if FEATURE_MQTT
 }
 
@@ -560,7 +556,9 @@ static void handle_sysinfo_Storage() {
     LabelType::FLASH_IDE_MODE,
     LabelType::FLASH_WRITE_COUNT,
     LabelType::SKETCH_SIZE,
+# ifndef NO_HTTP_UPDATER
     LabelType::MAX_OTA_SKETCH_SIZE,
+#endif
 #   ifdef ESP8266
     LabelType::OTA_POSSIBLE,
     LabelType::OTA_2STEP,

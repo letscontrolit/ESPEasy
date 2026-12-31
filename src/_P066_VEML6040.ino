@@ -164,6 +164,11 @@ boolean Plugin_066(uint8_t function, struct EventStruct *event, String& string)
       B = VEML6040_GetValue(0x0A);
       W = VEML6040_GetValue(0x0B);
 
+      if ((R < 0.0f) || (G < 0.0f) || (B < 0.0f) || (W < 0.0f)) { // Negative value = read error
+        addLog(LOG_LEVEL_ERROR, F("VEML6040: Read error"));
+        break;
+      }
+
       switch (PCONFIG(2))
       {
         default:

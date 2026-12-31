@@ -74,7 +74,13 @@ time_t P081_computeNextCronTime(taskIndex_t taskIndex, time_t last)
 
 time_t P081_getCronExecTime(taskIndex_t taskIndex, uint8_t varNr)
 {
-  return static_cast<time_t>(UserVar.getUint32(taskIndex, varNr));
+  const uint32_t execTime = UserVar.getUint32(taskIndex, varNr);
+
+  // Stored as 32 bit, so the (negative) invalid marker must be restored when time_t is 64 bit
+  if (execTime == static_cast<uint32_t>(CRON_INVALID_INSTANT)) {
+    return CRON_INVALID_INSTANT;
+  }
+  return static_cast<time_t>(execTime);
 }
 
 void P081_setCronExecTimes(struct EventStruct *event, time_t lastExecTime, time_t nextExecTime) {
@@ -185,16 +191,22 @@ void P081_html_show_cron_expr(struct EventStruct *event) {
     static_cast<P081_data_struct *>(getPluginTaskData(event->TaskIndex));
 
   if ((nullptr != P081_data) && P081_data->isInitialized()) {
-    String error;
+    addRowLabel(F("Last Exec Time"));
+    addHtml(P081_formatExecTime(event->TaskIndex, LASTEXECUTION));
+    addRowLabel(F("Next Exec Time"));
+    addHtml(P081_formatExecTime(event->TaskIndex, NEXTEXECUTION));
+  } else {
+    // There is no task data when the expression is invalid, so parse it again to get the error
+    const String expression = P081_getCronExpr(event->TaskIndex);
 
-    if (P081_data->hasError(error)) {
-      addRowLabel(F("Error"));
-      addHtml(error);
-    } else {
-      addRowLabel(F("Last Exec Time"));
-      addHtml(P081_formatExecTime(event->TaskIndex, LASTEXECUTION));
-      addRowLabel(F("Next Exec Time"));
-      addHtml(P081_formatExecTime(event->TaskIndex, NEXTEXECUTION));
+    if (!expression.isEmpty()) {
+      const P081_data_struct cronCheck(expression);
+      String error;
+
+      if (cronCheck.hasError(error)) {
+        addRowLabel(F("Error"));
+        addHtml(error);
+      }
     }
   }
 }

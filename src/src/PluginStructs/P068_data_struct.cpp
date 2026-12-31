@@ -17,8 +17,10 @@ P068_SHT3X::P068_SHT3X(uint8_t addr) : _i2c_device_address(addr)
     );
 }
 
-void P068_SHT3X::readFromSensor()
+bool P068_SHT3X::readFromSensor()
 {
+  bool success = false;
+
   I2C_write8_reg(
     _i2c_device_address,
     0xE0, // fetch data command
@@ -36,7 +38,6 @@ void P068_SHT3X::readFromSensor()
       data[i] = Wire.read();
     }
 
-    // TODO: check CRC (data[2] and data[5])
     if (calc_CRC8(data[0], data[1], data[2]) &&
         calc_CRC8(data[3], data[4], data[5]))
     {
@@ -50,6 +51,9 @@ void P068_SHT3X::readFromSensor()
         tmp += tmpOff;
         hum  = min(compute_humidity_from_dewpoint(tmp, last_dew_temp_val), 100.0f);
       }
+      success = true;
+    } else {
+      addLog(LOG_LEVEL_ERROR, F("SHT3x: Checksum error"));
     }
   }
   else
@@ -64,6 +68,7 @@ void P068_SHT3X::readFromSensor()
       0x32  // repeatability high
       );
   }
+  return success;
 }
 
 #endif // ifdef USES_P068

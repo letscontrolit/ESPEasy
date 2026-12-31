@@ -51,6 +51,7 @@
 
 
 # include <WakeOnLan.h>
+# include "ESPEasy/net/ESPEasyNetwork.h"
 
 // Plugin defines
 # define PLUGIN_101
@@ -164,7 +165,7 @@ boolean Plugin_101(uint8_t function, struct EventStruct *event, String& string)
       const uint8_t nameCode = safeName(event->TaskIndex);
 
       if ((nameCode == NAME_MISSING) || (nameCode == NAME_UNSAFE)) {        // Check to see if user submitted safe device name.
-        strcpy(ExtraTaskSettings.TaskDeviceName, PSTR(DEF_TASK_NAME_P101)); // Use default name.
+        strcpy_P(ExtraTaskSettings.TaskDeviceName, PSTR(DEF_TASK_NAME_P101)); // Use default name.
 
         if (nameCode == NAME_UNSAFE) {
           errorStr = F("ALERT, Renamed Unsafe Task Name. ");
@@ -303,7 +304,7 @@ boolean Plugin_101(uint8_t function, struct EventStruct *event, String& string)
                        paramPort.c_str()));
 
           // Send Magic Packet.
-          if (WiFi.status() == WL_CONNECTED) {
+          if (ESPEasy::net::NetworkConnected()) {
             IPAddress local_IP;
             local_IP.fromString(paramIp);
             WOL.setBroadcastAddress(local_IP);
@@ -315,7 +316,7 @@ boolean Plugin_101(uint8_t function, struct EventStruct *event, String& string)
             }
           }
           else {
-            addLog(LOG_LEVEL_INFO, F(LOG_NAME_P101 "Error, WiFi Off-Line"));
+            addLog(LOG_LEVEL_INFO, F(LOG_NAME_P101 "Error, Network Off-Line"));
           }
         }
       }

@@ -96,7 +96,7 @@ void etharp_gratuitous_r(struct netif *netif)     { tcpip_callback_with_block((t
 /*********************************************************************************************\
    Send UDP message to specific unit (unit 255=broadcast)
 \*********************************************************************************************/
-static void sendUDP(uint8_t unit, const uint8_t *data, uint8_t size)
+static void sendUDP(uint8_t unit, const uint8_t *data, size_t size)
 {
   if (!NetworkConnected(10)) {
     return;
@@ -132,7 +132,7 @@ static void sendUDP(uint8_t unit, const uint8_t *data, uint8_t size)
 /*********************************************************************************************\
    Send event using UDP message
 \*********************************************************************************************/
-void SendUDPCommand(uint8_t destUnit, const char *data, uint8_t dataLength)
+void SendUDPCommand(uint8_t destUnit, const char *data, size_t dataLength)
 {
   if (!NetworkConnected(10)) {
     return;
@@ -158,6 +158,7 @@ void SendUDPCommand(uint8_t destUnit, const char *data, uint8_t dataLength)
    Update UDP port (ESPEasy propiertary protocol)
 \*********************************************************************************************/
 uint16_t lastUsedUDPPort = 0;
+static uint32_t lastUDPportCheck = 0; // Last moment the port was open or checkUDP() tried to open it
 
 void stopUDPport()
 {
@@ -222,6 +223,7 @@ void checkUDP()
   if (!ESPEasy::net::NetworkConnected(true)) {
     portUDP.PR_9453_FLUSH_TO_CLEAR();
     portUDP.stop();
+    lastUsedUDPPort = 0; // Make sure the port is opened again once connected
     return;
   }
 
@@ -232,6 +234,20 @@ void checkUDP()
   if (runningUPDCheck) {
     return;
   }
+
+  if (lastUsedUDPPort != Settings.UDPPort) {
+    // Port was closed, f.e. because a network interface was stopped while another is still connected
+    if (timePassedSince(lastUDPportCheck) < 1000) {
+      return;
+    }
+    lastUDPportCheck = millis();
+    updateUDPport(false);
+
+    if (lastUsedUDPPort != Settings.UDPPort) {
+      return;
+    }
+  }
+  lastUDPportCheck = millis(); // Keep updated while the port is open, as timePassedSince() is limited to 24.9 days
   START_TIMER
 
     runningUPDCheck = true;
@@ -335,6 +351,7 @@ void checkUDP()
               default:
               {
                 struct EventStruct TempEvent;
+                TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_UDP;
                 TempEvent.Data = reinterpret_cast<uint8_t *>(&packetBuffer[0]);
                 TempEvent.Par1 = remoteIP[3];
                 TempEvent.Par2 = len;
@@ -1152,7 +1169,8 @@ bool valid_DNS_address(const IPAddress& dns) {
 
          // Bug where IPv6 global prefix is set as DNS
          // Global IPv6 prefixes currently start with 2xxx::
-         (dns[0] & 0xF0) != 0x20 &&
+         // Do not check IPv4 addresses, as 32.x.x.x ... 47.x.x.x are valid
+         !(dns.type() == IPv6 && (dns[0] & 0xF0) == 0x20) &&
 #endif // ifdef ESP32
          IPAddressSet(dns);
 }
@@ -1677,7 +1695,8 @@ static int http_authenticate(const String& logIdentifier,
 #  if FEATURE_TLS
   const String fullURL = joinURL(user, pass, host, port, uri, protocol);
 #ifndef LIMIT_BUILD_SIZE
-  addLog(LOG_LEVEL_INFO, concat(F("SendToHTTP full URL: "), fullURL));
+  // Do not log the credentials
+  addLog(LOG_LEVEL_INFO, concat(F("SendToHTTP full URL: "), joinURL(EMPTY_STRING, EMPTY_STRING, host, port, uri, protocol)));
 #endif
   if (fullURL.startsWith(F("https")))
     http.begin(fullURL, nullptr); // HTTPS
@@ -1953,8 +1972,8 @@ static bool start_downloadFile(WiFiClient  & client,
 # ifndef BUILD_NO_DEBUG
 
   if (loglevelActiveFor(LOG_LEVEL_DEBUG)) {
-    addLogMove(LOG_LEVEL_DEBUG, strformat(F("downloadFile: URL: %s decoded: %s:%d%s"),
-                                          url.c_str(), host.c_str(), port, uri.c_str()));
+    addLogMove(LOG_LEVEL_DEBUG, strformat(F("downloadFile: URL decoded: %s:%d%s"), // Do not log url, may contain credentials
+                                          host.c_str(), port, uri.c_str()));
   }
 # endif // ifndef BUILD_NO_DEBUG
 

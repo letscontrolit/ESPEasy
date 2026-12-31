@@ -445,12 +445,16 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
 
                   if (bytes_read == 10) {
                     if (serial_buf[5] == 5) {
-                      uint8_t btnnum = (serial_buf[6] - 1);
-                      Plugin_091_ostate[btnnum]      = Plugin_091_switchstate[btnnum];
-                      Plugin_091_switchstate[btnnum] = serial_buf[10];
-                      Plugin_091_commandstate        = 2; bytes_read = 0;
+                      const uint8_t btnnum   = (serial_buf[6] - 1);
+                      const bool validBtnnum = btnnum < NR_ELEMENTS(Plugin_091_switchstate); // Ignore other numbers
 
-                      if (Plugin_091_ostate[btnnum] != Plugin_091_switchstate[btnnum]) {
+                      if (validBtnnum) {
+                        Plugin_091_ostate[btnnum]      = Plugin_091_switchstate[btnnum];
+                        Plugin_091_switchstate[btnnum] = serial_buf[10];
+                      }
+                      Plugin_091_commandstate = 2; bytes_read = 0;
+
+                      if (validBtnnum && (Plugin_091_ostate[btnnum] != Plugin_091_switchstate[btnnum])) {
                         log = F("SerSW   : State");
 
                         switch (btnnum) {
@@ -492,12 +496,16 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
 
                   if (bytes_read == 13) {
                     if (serial_buf[5] == 8) {
-                      uint8_t btnnum = (serial_buf[6] - 1);
-                      Plugin_091_ostate[btnnum]      = Plugin_091_switchstate[btnnum];
-                      Plugin_091_switchstate[btnnum] = serial_buf[13];
-                      Plugin_091_commandstate        = 2; bytes_read = 0;
+                      const uint8_t btnnum   = (serial_buf[6] - 1);
+                      const bool validBtnnum = btnnum < NR_ELEMENTS(Plugin_091_switchstate); // Ignore other numbers
 
-                      if (Plugin_091_ostate[btnnum] != Plugin_091_switchstate[btnnum]) {
+                      if (validBtnnum) {
+                        Plugin_091_ostate[btnnum]      = Plugin_091_switchstate[btnnum];
+                        Plugin_091_switchstate[btnnum] = serial_buf[13];
+                      }
+                      Plugin_091_commandstate = 2; bytes_read = 0;
+
+                      if (validBtnnum && (Plugin_091_ostate[btnnum] != Plugin_091_switchstate[btnnum])) {
                         log = F("SerSW   : Dimmer");
 
                         switch (btnnum) {
@@ -571,13 +579,17 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
 
       if (Plugin_091_init)
       {
+        if (equals(command, F("relay")) || equals(command, F("relaypulse")) || equals(command, F("relaylongpulse"))) {
+          if ((event->Par1 < 0) || (event->Par1 >= Plugin_091_numrelay)) {
+            addLog(LOG_LEVEL_ERROR, concat(F("SerSW   : Invalid relay number "), event->Par1));
+            break;
+          }
+          rnum = event->Par1;
+        }
+
         if (equals(command, F("relay"))) // deal with relay change command
         {
           success = true;
-
-          if ((event->Par1 >= 0) && (event->Par1 < Plugin_091_numrelay)) {
-            rnum = event->Par1;
-          }
 
           if ((event->Par2 == 0) || (event->Par2 == 1)) {
             rcmd = event->Par2;
@@ -627,10 +639,6 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
         {
           success = true;
 
-          if ((event->Par1 >= 0) && (event->Par1 < Plugin_091_numrelay)) {
-            rnum = event->Par1;
-          }
-
           if ((event->Par2 == 0) || (event->Par2 == 1)) {
             rcmd = event->Par2;
           }
@@ -677,10 +685,6 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
         if (equals(command, F("relaylongpulse")))
         {
           success = true;
-
-          if ((event->Par1 >= 0) && (event->Par1 < Plugin_091_numrelay)) {
-            rnum = event->Par1;
-          }
 
           if ((event->Par2 == 0) || (event->Par2 == 1)) {
             rcmd = event->Par2;

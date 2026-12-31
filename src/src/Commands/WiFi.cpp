@@ -13,6 +13,7 @@
 # include "../Globals/Settings.h"
 
 # include "../Helpers/ESPEasy_Storage.h"
+# include "../Helpers/ESPEasy_time_calc.h"
 # include "../Helpers/StringConverter.h"
 
 # include "../../ESPEasy/net/wifi/ESPEasyWifi.h"
@@ -21,49 +22,49 @@
 
 # define WIFI_MODE_MAX (WiFiMode_t)4
 
-String Command_Wifi_SSID(struct EventStruct *event, const char *Line)
+String Command_Wifi_SSID(command_case_data& data)
 {
-  return Command_GetORSetString(event, F("Wifi SSID:"),
-                                Line,
+  return Command_GetORSetString(data,
+                                F("Wifi SSID:"),
                                 SecuritySettings.WifiSSID,
                                 sizeof(SecuritySettings.WifiSSID),
                                 1);
 }
 
-String Command_Wifi_Key(struct EventStruct *event, const char *Line)
+String Command_Wifi_Key(command_case_data& data)
 {
-  return Command_GetORSetString(event, F("Wifi Key:"),
-                                Line,
+  return Command_GetORSetString(data, 
+                                F("Wifi Key:"),
                                 SecuritySettings.WifiKey,
                                 sizeof(SecuritySettings.WifiKey),
                                 1);
 }
 
-String Command_Wifi_SSID2(struct EventStruct *event, const char *Line)
+String Command_Wifi_SSID2(command_case_data& data)
 {
-  return Command_GetORSetString(event, F("Wifi2 SSID:"),
-                                Line,
+  return Command_GetORSetString(data, 
+                                F("Wifi2 SSID:"),
                                 SecuritySettings.WifiSSID2,
                                 sizeof(SecuritySettings.WifiSSID2),
                                 1);
 }
 
-String Command_Wifi_Key2(struct EventStruct *event, const char *Line)
+String Command_Wifi_Key2(command_case_data& data)
 {
-  return Command_GetORSetString(event, F("Wifi2 Key:"),
-                                Line,
+  return Command_GetORSetString(data, 
+                                F("Wifi2 Key:"),
                                 SecuritySettings.WifiKey2,
                                 sizeof(SecuritySettings.WifiKey2),
                                 1);
 }
 
-String Command_Wifi_HiddenSSID(struct EventStruct *event, const char *Line)
+String Command_Wifi_HiddenSSID(command_case_data& data)
 {
   bool   includeHiddenSSID = Settings.IncludeHiddenSSID();
-  String result            = Command_GetORSetBool(event, F("Include Hidden SSID:"),
-                                                  Line,
-                                                  (bool *)&includeHiddenSSID,
-                                                  1);
+  String result            = Command_GetORSetBool(
+    data, F("Include Hidden SSID:"),
+    (bool *)&includeHiddenSSID,
+    1);
 
   if (Settings.IncludeHiddenSSID() != includeHiddenSSID) { // Update if changed
     Settings.IncludeHiddenSSID(includeHiddenSSID);
@@ -291,9 +292,15 @@ String Command_Wifi_OTA_hosted_mcu(
 
     if (!buff) {
       addLog(LOG_LEVEL_ERROR, F("ERROR: Could not allocate OTA buffer!"));
+      hostedEndUpdate();
       https.end();
       goto finish_ota;
     }
+
+    // Stop when no data is received for this long
+#  define HOSTED_OTA_STALL_TIMEOUT 15000
+    uint32_t lastDataReceived = millis();
+    bool updateEnded          = false;
 
     // Step 13: Download and write firmware data in chunks
     while (https.connected() && len > 0) {
@@ -318,6 +325,10 @@ String Command_Wifi_OTA_hosted_mcu(
         int readLen = stream->readBytes(buff, size);
         len -= readLen;
 
+        if (readLen > 0) {
+          lastDataReceived = millis();
+        }
+
         // Write the chunk to ESP-Hosted co-processor
         if (!hostedWriteUpdate(buff, readLen)) {
           addLog(LOG_LEVEL_ERROR, F("ERROR: esp-hosted update write failed!"));
@@ -330,6 +341,8 @@ String Command_Wifi_OTA_hosted_mcu(
 
           // Finalize the update process
           addLog(LOG_LEVEL_INFO, F("Finalizing update process..."));
+
+          updateEnded = true;
 
           if (!hostedEndUpdate()) {
             addLog(LOG_LEVEL_ERROR, F("ERROR: esp-hosted update end failed!"));
@@ -351,8 +364,19 @@ String Command_Wifi_OTA_hosted_mcu(
         }
       }
 
+      if (timePassedSince(lastDataReceived) > HOSTED_OTA_STALL_TIMEOUT) {
+        addLog(LOG_LEVEL_ERROR, F("ERROR: Update timeout, no data received!"));
+        break;
+      }
+
       // Small delay to prevent overwhelming the system
       delay(1);
+    }
+
+    if (!updateEnded) {
+      // Download was not completed, so make sure the co-processor also stops the update.
+      addLog(LOG_LEVEL_ERROR, strformat(F("ERROR: Update not completed, %d bytes missing!"), len));
+      hostedEndUpdate();
     }
     processLogs(true);
 

@@ -718,7 +718,7 @@ bool ESPEasy_TouchHandler::parseRangeToInt16(const String& range,
   tmp = parseString(range, 2);
 
   if (validFrom && validFloatFromString(tmp, rangeTo) &&
-      !essentiallyZero(rangeFrom) && !essentiallyZero(rangeTo)) {
+      !essentiallyEqual(rangeFrom, rangeTo)) {
     lowRange  = static_cast<int16_t>(rangeFrom);
     highRange = static_cast<int16_t>(rangeTo);
     return true;

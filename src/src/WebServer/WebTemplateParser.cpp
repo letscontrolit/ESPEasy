@@ -4,6 +4,7 @@
 
 #include "../DataTypes/ControllerIndex.h"
 
+#include "../Globals/SecuritySettings.h"
 #include "../Globals/Settings.h"
 
 #include "../Helpers/_CPlugin_init.h"
@@ -93,6 +94,10 @@
 #endif
 #endif // ifndef MENU_INDEX_TOOLS_VISIBLE
 
+#ifndef MENU_INDEX_LOGOUT_VISIBLE
+  # define MENU_INDEX_LOGOUT_VISIBLE true
+#endif // ifndef MENU_INDEX_LOGOUT_VISIBLE
+
 
 #if defined(NOTIFIER_SET_NONE) && defined(MENU_INDEX_NOTIFICATIONS_VISIBLE)
   # undef MENU_INDEX_NOTIFICATIONS_VISIBLE
@@ -136,6 +141,7 @@ const __FlashStringHelper* getGpMenuIcon(uint8_t index) {
     case MENU_INDEX_RULES:         return ICON("&#10740;");
     case MENU_INDEX_NOTIFICATIONS: return ICON("&#9993;");
     case MENU_INDEX_TOOLS:         return ICON("&#128295;");
+    case MENU_INDEX_LOGOUT:        return ICON("&#128274;");
   }
   return F("");
 }
@@ -173,6 +179,7 @@ static const __FlashStringHelper* getGpMenuLabel(uint8_t index) {
     case MENU_INDEX_RULES:             return F("Rules");
     case MENU_INDEX_NOTIFICATIONS:     return F("Notifications");
     case MENU_INDEX_TOOLS:             return F("Tools");
+    case MENU_INDEX_LOGOUT:            return F("Logout");
   }
   return F("");
 }
@@ -207,6 +214,7 @@ static const __FlashStringHelper* getGpMenuURL(uint8_t index) {
     case MENU_INDEX_RULES: return F("/rules");
     case MENU_INDEX_NOTIFICATIONS: return F("/notifications");
     case MENU_INDEX_TOOLS: return F("/tools");
+    case MENU_INDEX_LOGOUT: return F("/logout");
   }
   return F("");
 }
@@ -235,6 +243,7 @@ static bool GpMenuVisible(uint8_t index) {
     case MENU_INDEX_RULES: return MENU_INDEX_RULES_VISIBLE;
     case MENU_INDEX_NOTIFICATIONS: return MENU_INDEX_NOTIFICATIONS_VISIBLE;
     case MENU_INDEX_TOOLS: return MENU_INDEX_TOOLS_VISIBLE;
+    case MENU_INDEX_LOGOUT: return MENU_INDEX_LOGOUT_VISIBLE && SecuritySettings.hasAdminPassword();
   }
   return false;
 }
@@ -250,7 +259,8 @@ bool isGpMenuSecondLevel(uint8_t index) {
     case MENU_INDEX_DEVICES:
     case MENU_INDEX_RULES:
     case MENU_INDEX_NOTIFICATIONS:
-    case MENU_INDEX_TOOLS: return false;
+    case MENU_INDEX_TOOLS:
+    case MENU_INDEX_LOGOUT: return false;
     case MENU_INDEX_INTERFACES_WIMBUS:
     case MENU_INDEX_INTERFACES_WRMBUS:
     case MENU_INDEX_INTERFACES_CAN:

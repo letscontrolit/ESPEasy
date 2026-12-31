@@ -10,7 +10,7 @@
 P012_data_struct::P012_data_struct(uint8_t addr,
                                    uint8_t lcd_size,
                                    uint8_t mode,
-                                   uint8_t timer) :
+                                   uint16_t timer) :
   lcd(addr, 20, 4),
   Plugin_012_mode(mode),
   displayTimer(timer)
@@ -41,7 +41,7 @@ void P012_data_struct::init() {
   createCustomChars();
 }
 
-void P012_data_struct::setBacklightTimer(uint8_t timer) {
+void P012_data_struct::setBacklightTimer(uint16_t timer) {
   displayTimer = timer;
   lcd.backlight();
 }

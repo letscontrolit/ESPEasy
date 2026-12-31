@@ -190,9 +190,7 @@ boolean Plugin_111(uint8_t function, struct EventStruct *event, String& string)
       P111_data_struct *P111_data = static_cast<P111_data_struct *>(getPluginTaskData(event->TaskIndex));
 
       if (nullptr != P111_data) {
-        P111_data->init();
-
-        success = true;
+        success = P111_data->init();
       }
 
       break;

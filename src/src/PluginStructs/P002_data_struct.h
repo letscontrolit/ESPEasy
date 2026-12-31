@@ -51,7 +51,7 @@
 
 # define P002_LINE_IDX_FIRST_MP   6 // Leave some room for extra lines in the settings later
 # define P002_STRINGS_PER_MP      2 // Nr of items per multi-point set
-# define P002_Nlines              (P002_LINE_IDX_FIRST_MP + (P002_STRINGS_PER_MP * (P002_NR_MULTIPOINT_ITEMS)))
+# define P002_Nlines              (P002_LINE_IDX_FIRST_MP + (P002_STRINGS_PER_MP * constrain(P002_NR_MULTIPOINT_ITEMS, 0, P002_MAX_NR_MP_ITEMS)))
 # define P002_MAX_FORMULA_LENGTH  64
 
 // Need to define the attenuation values to make sure no old or uninitialized value may be setting this to the wrong value.

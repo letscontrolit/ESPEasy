@@ -194,7 +194,7 @@ static void substitute_eventvalue(String& line, const String& event) {
             log += percent_pos;
             addLog(LOG_LEVEL_ERROR, log);
           }
-          remove(line, F("%eventvalue"));
+          line.remove(eventvalue_pos, 11);
         } else {
           // Find the optional part for a default value when the asked for eventvalue does not exist.
           // Syntax: %eventvalueX|Y%
@@ -209,33 +209,33 @@ static void substitute_eventvalue(String& line, const String& event) {
           }
           const String nr         = line.substring(eventvalue_pos + 11, or_else_pos);
           const String eventvalue = line.substring(eventvalue_pos, percent_pos + 1);
-          int argc                = -1;
+          String replacement;
 
           if (equals(nr, '0')) {
             // Replace %eventvalue0% with the entire list of arguments.
-            line.replace(eventvalue, argString);
+            replacement = argString;
           } else {
-            argc = nr.toInt();
+            const int argc = nr.toInt();
 
             // argc will be 0 on invalid int (0 was already handled)
             if (argc > 0) {
-              String tmpParam;
-
-              if (!GetArgv(argString.c_str(), tmpParam, argc)) {
+              if (!GetArgv(argString.c_str(), replacement, argc)) {
                 // Replace with default value for non existing event values
-                tmpParam = parseTemplate(defaultValue);
+                replacement = parseTemplate(defaultValue);
               }
-              line.replace(eventvalue, tmpParam);
             } else {
               // Just remove the invalid eventvalue variable
               if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
                 addLog(LOG_LEVEL_ERROR, concat(F("Rules : Syntax error, invalid variable: "), eventvalue));
               }
-              remove(line, eventvalue);
             }
           }
+          line = line.substring(0, eventvalue_pos) + replacement + line.substring(percent_pos + 1);
+
+          // Continue after the inserted text, as the event data itself may contain "%eventvalue1%", which would never end.
+          eventvalue_pos += replacement.length();
         }
-        eventvalue_pos = line.indexOf(F("%eventvalue"));
+        eventvalue_pos = line.indexOf(F("%eventvalue"), eventvalue_pos);
       }
     }
 
@@ -808,18 +808,20 @@ static void processMatchedRule(String& action, const String& event,
   // actions, set ifBranche to
   // false
   {
-    ifBranche[ifBlock - 1] = false;
-    isCommand              = false;
+    isCommand = false;
+    if (ifBlock > 0) {
+      ifBranche[ifBlock - 1] = false;
 #ifndef BUILD_NO_DEBUG
 
-    if (loglevelActiveFor(LOG_LEVEL_DEBUG)) {
-      String log = F("Lev.");
-      log += String(ifBlock);
-      log += F(": [else]=");
-      log += boolToString(condition[ifBlock - 1] == ifBranche[ifBlock - 1]);
-      addLogMove(LOG_LEVEL_DEBUG, log);
-    }
+      if (loglevelActiveFor(LOG_LEVEL_DEBUG)) {
+        String log = F("Lev.");
+        log += String(ifBlock);
+        log += F(": [else]=");
+        log += boolToString(condition[ifBlock - 1] == ifBranche[ifBlock - 1]);
+        addLogMove(LOG_LEVEL_DEBUG, log);
+      }
 #endif // ifndef BUILD_NO_DEBUG
+    }
   }
 
   if (equals(lcAction, F("endif"))) // conditional block ends here
@@ -914,9 +916,9 @@ bool rulesProcessingFile(const String& fileName,
                                   isCommand, isOneLiner, condition, ifBranche, ifBlock,
                                   fakeIfBlock, startOnMatched);
 
-      if ((matched_before_parse && !match) || isOneLiner) {
+      if ((matched_before_parse && !match) || (isOneLiner && match)) {
         // We were processing a matching event and now crossed the "endon"
-        // Or just dealing with a oneliner.
+        // Or just dealing with a matching oneliner.
         // So we're done processing
         eventHandled = true;
         backgroundtasks();
@@ -1572,7 +1574,7 @@ void parse_string_commands(String& line) {
                   // if (loglevelActiveFor(LOG_LEVEL_INFO)) { // for development debugging
                   //   addLog(LOG_LEVEL_INFO, strformat(F("parse json for %s"), arg1.c_str()));
                   // }
-                  replacement = getJsonValue(root, arg1_, arg2valid && 1 == endpos);
+                  replacement = getValueFromJson(root, arg1_, arg2valid && 1 == endpos);
                 }
               }
               break;
@@ -1595,11 +1597,21 @@ void parse_string_commands(String& line) {
       // Replace the full command including opening and closing brackets.
       line.replace(line.substring(startIndex, closingIndex + 1), replacement);
 
+      // Start from the beginning again, as the outer brackets are before the part just replaced
+      startIndex = 0;
+
       /*
          if (replacement.length() > 0) {
          addLog(LOG_LEVEL_INFO, strformat(F("parse_string_commands cmd: %s -> %s"), fullCommand.c_str(), replacement.c_str());
          }
        */
+    } else {
+      // Nothing to process, like {} or {:abc}, so mask these braces or we will find them again, and never finish.
+      String replacement = line.substring(startIndex, closingIndex + 1);
+      mustReplaceMaskedChars = true;
+      hideMasked(replacement, mustReplaceMaskedChars);
+      line.replace(line.substring(startIndex, closingIndex + 1), replacement);
+      startIndex = 0;
     }
   }
 

@@ -473,12 +473,13 @@ BusCmd_Command_vector BusCmd_Helper_struct::parseBusCmdCommands(const String& na
                     calculation += wrapWithQuotes(args[arg]);
                     stripEscapeCharacters(calculation);
                   }
+                } else {
+                  ++arg; // Data starts after the register
                 }
 
                 # if FEATURE_BUSCMD_STRING
 
-                if (BusCmd_DataFormat_e::string == fmt) {
-                  ++arg;
+                if ((BusCmd_DataFormat_e::string == fmt) && (arg < args.size())) {
                   variable = args[arg];
                 }
                 # endif // if FEATURE_BUSCMD_STRING
@@ -1146,14 +1147,14 @@ String BusCmd_Helper_struct::replacePluginValues(const String& inVar) {
 
     if (BusCmd_DataFormat_e::bytes == _evalCommand->format) {
       if (result.indexOf(F("%b")) > -1) {
-        for (uint8_t i = 0; i < _evalCommand->data_b.size(); ++i) {
+        for (size_t i = 0; i < _evalCommand->data_b.size(); ++i) {
           result.replace(strformat(F("%%b%d%%"), i),  String(_evalCommand->data_b[i]));                   // %b<n>%
           result.replace(strformat(F("%%bx%d%%"), i), formatToHex_no_prefix(_evalCommand->data_b[i], 2)); // %bx<n>%
         }
       }
     } else if (BusCmd_DataFormat_e::words == _evalCommand->format) {
       if (result.indexOf(F("%w")) > -1) {
-        for (uint8_t i = 0; i < _evalCommand->data_w.size(); ++i) {
+        for (size_t i = 0; i < _evalCommand->data_w.size(); ++i) {
           result.replace(strformat(F("%%w%d%%"), i),  String(_evalCommand->data_w[i]));                   // %w<n>%
           result.replace(strformat(F("%%wx%d%%"), i), formatToHex_no_prefix(_evalCommand->data_w[i], 4)); // %wx<n>%
         }
@@ -1268,7 +1269,7 @@ bool BusCmd_Helper_struct::processCommands(struct EventStruct *event) {
 
     if (BusCmd_CommandState_e::Processing == _commandState) {
       ++_loop;
-      buf = _buffer[_loop];
+      buf = (_loop < _buffer.size()) ? _buffer[_loop] : BusCmd_Buffer();
       const String cacheName = buf.cacheName.isEmpty()
                                ? EMPTY_STRING
                                : concat(buf.cacheName, BusCmd_Helper_struct::cacheSuffix(_commandSource));

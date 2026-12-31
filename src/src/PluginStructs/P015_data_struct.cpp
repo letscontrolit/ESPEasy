@@ -34,6 +34,8 @@ bool P015_data_struct::performRead(float& luxVal,
   bool success = false;
   int  attempt = useAutoGain() ? 2 : 1;
 
+  ir_broadband_ratio = _irBroadbandRatio;
+
   while (!success && attempt > 0) {
     --attempt;
 
@@ -44,7 +46,10 @@ bool P015_data_struct::performRead(float& luxVal,
     // If time = 2, integration will be 402ms
     unsigned char time = _integration;
 
-    plugin_015_setTiming(_gain16xActive, time, ms);
+    // Gain used for this measurement, as _gain16xActive may be changed for the next measurement
+    const bool gain16x = _gain16xActive;
+
+    plugin_015_setTiming(gain16x, time, ms);
     setPowerUp();
     delayBackground(ms); // FIXME TD-er: Do not use delayBackground but collect data later.
     unsigned int data0, data1;
@@ -58,10 +63,10 @@ bool P015_data_struct::performRead(float& luxVal,
 
       // Perform lux calculation:
       success = !ADC_saturated(time,  data0) && !ADC_saturated(time, data1);
-      getLux(_gain16xActive, ms, data0, data1, lux, infrared, broadband);
+      getLux(gain16x, ms, data0, data1, lux, infrared, broadband);
 
       if (useAutoGain()) {
-        if (_gain16xActive) {
+        if (gain16x) {
           // Last reading was using 16x gain
           // Check using some margin to see if gain is still needed
           if (ADC_saturated(time,  data0 * 16)) {
@@ -69,7 +74,7 @@ bool P015_data_struct::performRead(float& luxVal,
           }
         } else {
           // Check using some margin to see if gain will improve reading resolution
-          if (lux < 40) {
+          if (success && (lux < 40)) {
             _gain16xActive = true;
           }
         }
@@ -82,15 +87,17 @@ bool P015_data_struct::performRead(float& luxVal,
           // When using this value to compute extended ranges, it must not be using a ratio taken from a
           // heated sensor, since then the IR part may be off quite a bit resulting in very unrealistic values.
           if (!ADC_saturated(time,  data0 * 2) && !ADC_saturated(time, data1 * 2)) {
-            ir_broadband_ratio = infrared / broadband;
+            _irBroadbandRatio  = infrared / broadband;
+            ir_broadband_ratio = _irBroadbandRatio;
           }
         }
       } else {
         // Use last known ratio to reconstruct the broadband value
         // If IR is saturated, output the max value based on the last known ratio.
-        if ((ir_broadband_ratio > 0.0f) && (_gain == P015_EXT_AUTO_GAIN)) {
+        // Not when 16x gain was used, then first try again without gain.
+        if (!gain16x && (ir_broadband_ratio > 0.0f) && (_gain == P015_EXT_AUTO_GAIN)) {
           data0 = static_cast<float>(data1) / ir_broadband_ratio;
-          getLux(_gain16xActive, ms, data0, data1, lux, infrared, broadband);
+          getLux(gain16x, ms, data0, data1, lux, infrared, broadband);
           success = true;
         }
       }

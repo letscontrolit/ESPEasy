@@ -91,6 +91,20 @@ IPAddress NetworkBroadcast()
 
 IPAddress   NetworkSubnetMask()          { return WiFi.subnetMask(); }
 
+bool getNetworkInterfaceIP(ESPEasy::net::networkIndex_t index, IPAddress& ip, IPAddress& subnet)
+{
+  if (index == NETWORK_INDEX_WIFI_STA) {
+    ip     = WiFi.localIP();
+    subnet = WiFi.subnetMask();
+  } else if (index == NETWORK_INDEX_WIFI_AP) {
+    ip     = WiFi.softAPIP();
+    subnet = IPAddress(DEFAULT_AP_SUBNET); // As set in doSetAPinternal()
+  } else {
+    return false;
+  }
+  return IPAddressSet(ip);
+}
+
 IPAddress   NetworkGatewayIP()           { return WiFi.gatewayIP(); }
 
 IPAddress   NetworkDnsIP(uint8_t dns_no) { return WiFi.dnsIP(dns_no); }

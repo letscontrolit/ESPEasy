@@ -219,7 +219,7 @@ CCS811Core::status CCS811::begin(void)
   }
 
   // Write 0 bytes to this register to start app
-  if (I2C_write8(I2CAddress, CSS811_APP_START) != 0)
+  if (!I2C_write8(I2CAddress, CSS811_APP_START))
   {
     return SENSOR_I2C_ERROR;
   }

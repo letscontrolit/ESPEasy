@@ -68,7 +68,7 @@ const uint8_t * ShiftRegister74HC595_NonTemplate::getAll() const {
 
 // Set a specific pin to either HIGH (1) or LOW (0).
 // The pin parameter is a positive, zero-based integer, indicating which pin to set.
-void ShiftRegister74HC595_NonTemplate::set(const uint8_t pin, const uint16_t value, const bool update) {
+void ShiftRegister74HC595_NonTemplate::set(const uint16_t pin, const uint16_t value, const bool update) {
   (value) ? bitSet(_digitalValues[pin / 8], pin % 8) : bitClear(_digitalValues[pin / 8], pin % 8);
 
   if (update) {
@@ -89,7 +89,7 @@ void ShiftRegister74HC595_NonTemplate::updateRegisters() {
 
 // Returns the state of the given pin.
 // Either HIGH (1) or LOW (0)
-const uint8_t ShiftRegister74HC595_NonTemplate::get(const uint8_t pin) const {
+const uint8_t ShiftRegister74HC595_NonTemplate::get(const uint16_t pin) const {
   return (_digitalValues[pin / 8] >> (pin % 8)) & 1;
 }
 

@@ -310,13 +310,17 @@ void P042_data_struct::type_Advanced_Candle() {
     float newH = hsv[0] - 5.0f;
 
     if (newH < 0) { newH += 359.0f; }
-    float newV  = hsv[2] / 2.0f;
-    float newV2 = hsv[2] / 4.0f;
+
+    // RGB2HSV returns S and V in range 0-255, HSV2RGB expects range 0-100
+    const float newS  = hsv[1] / 2.55f;
+    const float newV  = hsv[2] / 2.55f;
+    const float newV2 = newV / 2.0f;
+    const float newV4 = newV / 4.0f;
 
     // Calc new RGBs
-    HSV2RGB(newH,   hsv[1], hsv[2], color1);
-    HSV2RGB(hsv[0], hsv[1], newV,   color2);
-    HSV2RGB(newH,   hsv[1], newV2,  color3);
+    HSV2RGB(newH,   newS, newV,  color1);
+    HSV2RGB(hsv[0], newS, newV2, color2);
+    HSV2RGB(newH,   newS, newV4, color3);
   }
 
   for (int j = 0; j < 4; j++) {
@@ -406,12 +410,13 @@ void P042_data_struct::type_ColorFader() {
 
     // Calc HSV
     // void RGB2HSV(uint8_t r, uint8_t g, uint8_t b, float hsv[3])
+    // hue: 0-359, sat: 0-255, val (lightness): 0-255
     RGB2HSV(Candle_red, Candle_green, Candle_blue, hsv);
 
     // Calc RGB with new V
     // HSV2RGB(float hue, float sat, float val, int colors[3])
-    // hue: 0-359, sat: 0-255, val (lightness): 0-255
-    HSV2RGB(hsv[0], hsv[1], Candle_Temp[0], colors);
+    // hue: 0-359, sat: 0-100, val (lightness): 0-100
+    HSV2RGB(hsv[0], hsv[1] / 2.55f, Candle_Temp[0] / 2.55f, colors);
 
     for (int i = 0; i < Candle_pxlcnt; i++) {
       Candle_pixels->setPixelColor(i, colors[0], colors[1], colors[2]);
@@ -423,8 +428,8 @@ void P042_data_struct::type_ColorFader() {
       Candle_Temp[0] = 0;
     }
 
-    // hue: 0-359, sat: 0-255, val (lightness): 0-255
-    HSV2RGB(Candle_Temp[0], 255, 255, colors);
+    // hue: 0-359, sat: 0-100, val (lightness): 0-100
+    HSV2RGB(Candle_Temp[0], 100, 100, colors);
 
     for (int i = 0; i < Candle_pxlcnt; i++) {
       Candle_pixels->setPixelColor(i, colors[0], colors[1], colors[2]);

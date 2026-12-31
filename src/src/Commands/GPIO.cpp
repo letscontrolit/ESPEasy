@@ -32,6 +32,7 @@ static void logErrorGpioOffline(const __FlashStringHelper * prefix, int port);
 static void logErrorGpioOutOfRange(const __FlashStringHelper * prefix, int port, const char* Line = nullptr);
 static void logErrorGpioNotOutput(const __FlashStringHelper * prefix, int port);
 static void logErrorModeOutOfRange(const __FlashStringHelper * prefix, int port);
+static bool validPortRangeArguments(int first, int last, const char* Line);
 static bool gpio_monitor_helper(int port, struct EventStruct *event, const char* Line);
 static bool gpio_unmonitor_helper(int port, struct EventStruct *event, const char* Line);
 #ifdef USES_P009
@@ -66,9 +67,12 @@ const __FlashStringHelper * Command_GPIO_Monitor(struct EventStruct *event, cons
 
 const __FlashStringHelper * Command_GPIO_MonitorRange(struct EventStruct *event, const char *Line)
 {
+  if (!validPortRangeArguments(event->Par2, event->Par3, Line)) {
+    return return_command_failed_flashstr();
+  }
   bool success = true;
 
-  for (uint8_t i = event->Par2; i <= event->Par3; i++) {
+  for (int i = event->Par2; i <= event->Par3; i++) {
     success &= gpio_monitor_helper(i, event, Line);
   }
   return return_command_boolean_result_flashstr(success);
@@ -119,9 +123,12 @@ const __FlashStringHelper * Command_GPIO_UnMonitor(struct EventStruct *event, co
 
 const __FlashStringHelper * Command_GPIO_UnMonitorRange(struct EventStruct *event, const char *Line)
 {
+  if (!validPortRangeArguments(event->Par2, event->Par3, Line)) {
+    return return_command_failed_flashstr();
+  }
   bool success = true;
 
-  for (uint8_t i = event->Par2; i <= event->Par3; i++) {
+  for (int i = event->Par2; i <= event->Par3; i++) {
     success &= gpio_unmonitor_helper(i, event, Line);
   }
   return return_command_boolean_result_flashstr(success);
@@ -632,6 +639,16 @@ void logErrorGpioOutOfRange(const __FlashStringHelper * prefix, int port, const 
   #endif
 }
 
+// Check the arguments of a command for a range of ports, before looping over all ports in the range.
+bool validPortRangeArguments(int first, int last, const char *Line)
+{
+  constexpr int maxPort = 255;
+
+  if ((first >= 0) && (last <= maxPort)) { return true; }
+  logErrorGpioOutOfRange(F("GPIO range"), first < 0 ? first : last, Line);
+  return false;
+}
+
 void logErrorGpioNotOutput(const __FlashStringHelper * prefix, int port)
 {
   logErrorGpio(prefix, port, F(" is not an output port"));
@@ -907,7 +924,7 @@ bool mcpgpio_range_pattern_helper(struct EventStruct *event, const char *Line, b
     const uint8_t    currentAddress        = static_cast<int>(currentVal / 2);
     uint8_t          currentMask           = (data.mask  >> (8 * i)) & 0xFF;
     const uint8_t    currentInvertedMask   = 0xFF - currentMask;
-    const uint8_t    currentWrite          = (data.write >> (8 * i)) & 0xFF;
+    const uint8_t    currentWrite          = (data.write >> (8 * i)) & currentMask; // only the pins of the mask
     const uint8_t    currentGPIORegister   = ((currentVal % 2) == 0) ? MCP23017_GPIOA : MCP23017_GPIOB;
     const uint8_t    currentIOModeRegister = ((currentVal % 2) == 0) ? MCP23017_IODIRA : MCP23017_IODIRB;
     uint8_t    writeGPIOValue        = 0;
@@ -919,7 +936,7 @@ bool mcpgpio_range_pattern_helper(struct EventStruct *event, const char *Line, b
       GPIO_MCP_ReadRegister(currentAddress, currentGPIORegister, &readValue);
 
       // write to port
-      writeGPIOValue = (readValue & currentInvertedMask) | (currentWrite & data.mask);
+      writeGPIOValue = (readValue & currentInvertedMask) | currentWrite;
       GPIO_MCP_WriteRegister(currentAddress, currentGPIORegister, writeGPIOValue);
 
       onLine = true;
@@ -975,12 +992,12 @@ bool pcfgpio_range_pattern_helper(struct EventStruct *event, const char *Line, b
 
     uint8_t currentMask         = (data.mask  >> (8 * i)) & 0xFF;
     uint8_t currentInvertedMask = 0xFF - currentMask;
-    uint8_t currentWrite        = (data.write >> (8 * i)) & 0xFF;
+    uint8_t currentWrite        = (data.write >> (8 * i)) & currentMask; // only the pins of the mask
     uint8_t writeGPIOValue      = 255;
 
     onLine = GPIO_PCF_ReadAllPins(currentAddress, &readValue);
 
-    if (onLine) { writeGPIOValue = (readValue & currentInvertedMask) | (currentWrite & data.mask); }
+    if (onLine) { writeGPIOValue = (readValue & currentInvertedMask) | currentWrite; }
 
     uint8_t   mode = (onLine) ? PIN_MODE_OUTPUT : PIN_MODE_OFFLINE;
     int8_t state;
@@ -1010,7 +1027,7 @@ bool pcfgpio_range_pattern_helper(struct EventStruct *event, const char *Line, b
     }
 
     if (onLine) {
-      writeGPIOValue = (readValue & currentInvertedMask) | (currentWrite & data.mask);
+      writeGPIOValue = (readValue & currentInvertedMask) | currentWrite;
 
       // write to port
       GPIO_PCF_WriteAllPins(currentAddress, writeGPIOValue);
@@ -1095,9 +1112,12 @@ const __FlashStringHelper * Command_GPIO_Mode(struct EventStruct *event, const c
 
 const __FlashStringHelper * Command_GPIO_ModeRange(struct EventStruct *event, const char *Line)
 {
+  if (!validPortRangeArguments(event->Par1, event->Par2, Line)) {
+    return return_command_failed_flashstr();
+  }
   bool success = true;
 
-  for (uint8_t i = event->Par1; i <= event->Par2; i++) {
+  for (int i = event->Par1; i <= event->Par2; i++) {
     success &= gpio_mode_range_helper(i, event->Par3, event, Line);
   }
   return return_command_boolean_result_flashstr(success);
@@ -1212,6 +1232,10 @@ bool getGPIOPinStateValues(String& str) {
     #endif // if FEATURE_PINSTATE_EXTENDED
 
     if (validArgument) {
+      #if FEATURE_I2C_MULTIPLE
+      const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
+      #endif // if FEATURE_I2C_MULTIPLE
+
       switch (device[0]) {
         case 'g':
         {

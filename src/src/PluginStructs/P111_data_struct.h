@@ -39,7 +39,7 @@ struct P111_data_struct : public PluginTaskData_base {
   P111_data_struct() = delete;
   virtual ~P111_data_struct();
 
-  void   init();
+  bool   init();
   bool   plugin_ten_per_second(struct EventStruct *event);
   bool   plugin_fifty_per_second(struct EventStruct *event);
 

@@ -40,7 +40,7 @@ bool CPlugin_003(CPlugin::Function function, struct EventStruct *event, String& 
 
     case CPlugin::Function::CPLUGIN_EXIT:
     {
-      exit_c003_delay_queue();
+      exit_c003_delay_queue(event->ControllerIndex);
       break;
     }
 
@@ -137,8 +137,12 @@ addLog(LOG_LEVEL_DEBUG, F("TELNT: Sending pw"));
 client.println(getControllerPass(element._controller_idx, ControllerSettings));
 delay(100);
 
-while (client_available(client)) {
+// Discard received data, don't use client_available() as that's also true when connected without data
+timer = millis() + 1000;
+
+while (client.available() && !timeOutReached(timer)) {
   client.read();
+  delay(0);
 }
 
   # ifndef BUILD_NO_DEBUG
@@ -147,8 +151,11 @@ addLog(LOG_LEVEL_DEBUG, F("TELNT: Sending cmd"));
 client.print(element.txt);
 delay(10);
 
-while (client_available(client)) {
+timer = millis() + 1000;
+
+while (client.available() && !timeOutReached(timer)) {
   client.read();
+  delay(0);
 }
 
   # ifndef BUILD_NO_DEBUG

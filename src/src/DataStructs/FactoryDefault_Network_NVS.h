@@ -24,7 +24,7 @@ private:
   // DNS
   uint8_t IP_data[16]{};
 
-# ifdef FEATURE_ETHERNET
+# if FEATURE_ETHERNET
 
   union {
     struct {
@@ -42,7 +42,7 @@ private:
   };
 
 
-# endif // ifdef FEATURE_ETHERNET
+# endif // if FEATURE_ETHERNET
 };
 
 #endif  // ifdef ESP32

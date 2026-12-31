@@ -430,11 +430,12 @@ bool P099_data_struct::isValidAndTouchedTouchObject(uint16_t x,
                                                     uint16_t y,
                                                     String & selectedObjectName,
                                                     int    & selectedObjectIndex,
-                                                    uint8_t  checkObjectCount) {
+                                                    int      checkObjectCount) {
   uint32_t lastObjectArea = 0;
   bool     selected       = false;
 
-  for (uint8_t objectNr = 0; objectNr < checkObjectCount; objectNr++) {
+  // checkObjectCount is -1 when set to 'None'
+  for (int objectNr = 0; objectNr < checkObjectCount && objectNr < P099_MaxObjectCount; objectNr++) {
     String objectName = String(StoredSettings.TouchObjects[objectNr].objectname);
 
     if ((objectName.length() > 0)
@@ -492,12 +493,13 @@ bool P099_data_struct::isValidAndTouchedTouchObject(uint16_t x,
  * Set the enabled/disabled state by inserting or deleting an underscore '_' as the first character of the object name.
  * Checks if the name doesn't exceed the max. length.
  */
-bool P099_data_struct::setTouchObjectState(const String& touchObject, bool state, uint8_t checkObjectCount) {
+bool P099_data_struct::setTouchObjectState(const String& touchObject, bool state, int checkObjectCount) {
   if (touchObject.isEmpty() || (touchObject[0] == '_')) { return false; }
   const String findObject = concat((state ? F("_") : F("")), touchObject); // When enabling, try to find a disabled object
   bool success            = false;
 
-  for (uint8_t objectNr = 0; objectNr < checkObjectCount; objectNr++) {
+  // checkObjectCount is -1 when set to 'None'
+  for (int objectNr = 0; objectNr < checkObjectCount && objectNr < P099_MaxObjectCount; objectNr++) {
     const String thisObject(StoredSettings.TouchObjects[objectNr].objectname);
 
     if ((thisObject.length() > 0) && findObject.equalsIgnoreCase(thisObject)) {

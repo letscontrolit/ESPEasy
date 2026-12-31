@@ -2,6 +2,7 @@
 
 #ifdef WEBSERVER_DOWNLOAD
 
+# include "../WebServer/AccessControl.h"
 # include "../WebServer/ESPEasy_WebServer.h"
 # include "../DataTypes/SettingsType.h"
 # include "../Globals/ESPEasy_time.h"
@@ -11,6 +12,20 @@
 
 # if FEATURE_TARSTREAM_SUPPORT
 #  include "../Helpers/TarStream.h"
+# endif // if FEATURE_TARSTREAM_SUPPORT
+
+# if FEATURE_TARSTREAM_SUPPORT
+
+// Files that (may) contain usernames, passwords or other secrets
+static bool isCredentialsFile(const String& filename) {
+  return matchFileType(filename, FileType::SECURITY_DAT) ||
+#  if FEATURE_STORE_CREDENTIALS_SEPARATE_FILE
+         matchFileType(filename, FileType::DEV_SECURITY_DAT) ||
+#  endif // if FEATURE_STORE_CREDENTIALS_SEPARATE_FILE
+         matchFileType(filename, FileType::NOTIFICATION_DAT) ||
+         matchFileType(filename, FileType::PROVISIONING_DAT);
+}
+
 # endif // if FEATURE_TARSTREAM_SUPPORT
 
 // ********************************************************************************
@@ -67,10 +82,6 @@ static void handle_config_download(bool fullBackup,
     : nullptr;
 
   if (fullBackup && (nullptr != tarStream)) {
-    const String security_dat = getFileName(FileType::SECURITY_DAT);
-#  if FEATURE_STORE_CREDENTIALS_SEPARATE_FILE
-    const String device_security_dat = getFileName(FileType::DEV_SECURITY_DAT);
-#  endif
     #  if defined(ESP8266)
 
     fs::Dir dir = ESPEASY_FS.openDir("");
@@ -79,13 +90,7 @@ static void handle_config_download(bool fullBackup,
       fs::File file = dir.openFile("r");
 
       if (file) {
-        if (!noCreds ||
-            (noCreds
-             && (0 != strncasecmp(file.name(), security_dat.c_str(), security_dat.length()))
-#   if FEATURE_STORE_CREDENTIALS_SEPARATE_FILE
-             && (0 != strncasecmp(file.name(), device_security_dat.c_str(), device_security_dat.length()))
-#   endif
-            )) {
+        if (!noCreds || !isCredentialsFile(file.name())) {
           tarStream->addFile(file.name(), file.size());
         }
         file.close();
@@ -98,13 +103,7 @@ static void handle_config_download(bool fullBackup,
 
     while (file) {
       if (!file.isDirectory()) {
-        if (!noCreds ||
-            (noCreds
-             && (0 != strncasecmp(file.name(), security_dat.c_str(), security_dat.length()))
-#   if FEATURE_STORE_CREDENTIALS_SEPARATE_FILE
-             && (0 != strncasecmp(file.name(), device_security_dat.c_str(), device_security_dat.length()))
-#   endif
-            )) {
+        if (!noCreds || !isCredentialsFile(file.name())) {
           tarStream->addFileIfExists(file.name());
         }
       }
@@ -124,10 +123,9 @@ static void handle_config_download(bool fullBackup,
       #  endif // if FEATURE_EXTENDED_CUSTOM_SETTINGS
 
       // other config files
-      tarStream->addFileIfExists(getFileName(FileType::NOTIFICATION_DAT));
-      tarStream->addFileIfExists(getFileName(FileType::PROVISIONING_DAT));
-
       if (!noCreds) {
+        tarStream->addFileIfExists(getFileName(FileType::NOTIFICATION_DAT));
+        tarStream->addFileIfExists(getFileName(FileType::PROVISIONING_DAT));
         tarStream->addFileIfExists(getFileName(FileType::SECURITY_DAT));
 #  if FEATURE_STORE_CREDENTIALS_SEPARATE_FILE
 

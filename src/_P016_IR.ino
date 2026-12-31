@@ -1025,7 +1025,9 @@ boolean displayRawToReadableB32Hex(String& outputStr, decode_results results)
 
   // serialPrintln(line);
 
-  char out[total];
+  // The available space is checked once per pass, for 5 characters, but a single pass can add up to 8 characters.
+  // After the last pass, up to 3 values of max. 3 characters and the closing 0 are added.
+  char out[total + 16];
   unsigned int iOut = 0, s = 2, d = 0;
 
   for (; s + 1 < total; d = s, s += 2)
@@ -1038,7 +1040,7 @@ boolean displayRawToReadableB32Hex(String& outputStr, decode_results results)
       s    += 2;
     }
 
-    if ((iOut + 5 > sizeof(out)) || (tmOut[d] >= 32 * 32) || (tmOut[d + 1] >= 32 * 32) || (vals >= 64))
+    if ((iOut + 5 > total) || (tmOut[d] >= 32 * 32) || (tmOut[d + 1] >= 32 * 32) || (vals >= 64))
     {
       // addLog(LOG_LEVEL_INFO, F("IR2: Raw code too long. Try again..."));
       return false;

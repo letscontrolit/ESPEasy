@@ -13,6 +13,7 @@ enum class IntendedRebootReason_e : uint8_t {
   RestoreSettings,
   OTA_error,
   ConnectionFailuresThreshold,
+  NoDHCP,
 };
 
 String toString(IntendedRebootReason_e reason);

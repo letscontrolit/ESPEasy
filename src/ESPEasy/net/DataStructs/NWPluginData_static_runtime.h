@@ -103,6 +103,12 @@ struct NWPluginData_static_runtime {
 
   bool   operational() const;
 
+  // Link is up, but no IP received (yet) from DHCP
+  bool   waitingForDHCP() const;
+
+  // Restart the DHCP client
+  bool   forceDHCP_request();
+
   String statusToString() const;
 
   // Return true when connected over 1 minute.
@@ -193,6 +199,8 @@ struct NWPluginData_static_runtime {
 
   IPAddress _ip, _gateway, _sn, _dns;
   bool      _useStaticIP{}; // Added to make sure we don't have to re-check IP from a callback
+
+  uint16_t  _waitDHCP_sec{}; // Updated by NetworkDHCPWatchdog()
 
 private:
 

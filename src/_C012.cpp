@@ -43,7 +43,7 @@ bool CPlugin_012(CPlugin::Function function, struct EventStruct *event, String& 
 
     case CPlugin::Function::CPLUGIN_EXIT:
     {
-      exit_c012_delay_queue();
+      exit_c012_delay_queue(event->ControllerIndex);
       break;
     }
 

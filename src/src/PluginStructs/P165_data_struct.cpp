@@ -131,9 +131,9 @@ P165_data_struct::P165_data_struct(struct EventStruct *event) {
       }
       pxlOffset += _pixelGroupCfg[grp].addn;
 
-      _initialized = (nullptr != display[grp]);
+      _initialized &= (nullptr != display[grp]); // All groups must be available
 
-      if (_initialized) {
+      if (nullptr != display[grp]) {
         display[grp]->setColorFont(AdaGFXrgb565ToRgb888(_fgColor));
         display[grp]->setColorBack(AdaGFXrgb565ToRgb888(_bgColor));
       }
@@ -143,8 +143,10 @@ P165_data_struct::P165_data_struct(struct EventStruct *event) {
   if (!_initialized) { // Clean-up on fail
     for (uint8_t grp = 0; grp < PLUGIN_CONFIGLONGVAR_MAX; ++grp) {
       delete display[grp];
+      display[grp] = nullptr; // Also used in destructor
     }
     delete strip;
+    strip = nullptr;
     addLog(LOG_LEVEL_ERROR, F("NeoPixel7Segment: Initialization failed."));
   }
 }

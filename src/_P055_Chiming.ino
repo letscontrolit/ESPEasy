@@ -67,10 +67,10 @@
 # define PLUGIN_055_FIFO_SIZE 64 // must be power of 2
 # define PLUGIN_055_FIFO_MASK (PLUGIN_055_FIFO_SIZE - 1)
 
-class CPlugin_055_Data {
+class Plugin_055_Data_c {
 public:
 
-  long millisStateEnd  = 0;
+  uint32_t millisStateEnd = 0; // 0 = not active
   long millisChimeTime = 60;
   long millisPauseTime = 400;
 
@@ -83,8 +83,18 @@ public:
   uint8_t FIFO_IndexW             = 0;
 };
 
-static CPlugin_055_Data *Plugin_055_Data = nullptr;
+static Plugin_055_Data_c *Plugin_055_Data = nullptr;
 
+void Plugin_055_SetStateEnd(long duration)
+{
+  if (Plugin_055_Data == nullptr) { return; }
+
+  Plugin_055_Data->millisStateEnd = millis() + duration;
+
+  if (Plugin_055_Data->millisStateEnd == 0) { // 0 is used for not active
+    Plugin_055_Data->millisStateEnd = 1;
+  }
+}
 
 boolean Plugin_055(uint8_t function, struct EventStruct *event, String& string)
 {
@@ -182,7 +192,7 @@ boolean Plugin_055(uint8_t function, struct EventStruct *event, String& string)
     case PLUGIN_INIT:
     {
       if (!Plugin_055_Data) {
-        Plugin_055_Data = new (std::nothrow) CPlugin_055_Data();
+        Plugin_055_Data = new (std::nothrow) Plugin_055_Data_c();
       }
 
       if (Plugin_055_Data != nullptr) {
@@ -319,11 +329,9 @@ boolean Plugin_055(uint8_t function, struct EventStruct *event, String& string)
         break;
       }
 
-      long millisAct = millis();
-
-      if (Plugin_055_Data->millisStateEnd > 0)                         // just striking?
+      if (Plugin_055_Data->millisStateEnd != 0)              // just striking?
       {
-        if (timeDiff(millisAct, Plugin_055_Data->millisStateEnd) <= 0) // end reached?
+        if (timeOutReached(Plugin_055_Data->millisStateEnd)) // end reached?
         {
           for (uint8_t i = 0; i < 4; ++i)
           {
@@ -387,22 +395,22 @@ boolean Plugin_055(uint8_t function, struct EventStruct *event, String& string)
                 }
                 mask <<= 1;
               }
-              Plugin_055_Data->millisStateEnd = millisAct + Plugin_055_Data->millisChimeTime;
+              Plugin_055_SetStateEnd(Plugin_055_Data->millisChimeTime);
               break;
             }
             case '=': // long pause
             case ' ':
             case ',':
-              Plugin_055_Data->millisStateEnd = millisAct + Plugin_055_Data->millisPauseTime * 3;
+              Plugin_055_SetStateEnd(Plugin_055_Data->millisPauseTime * 3);
               break;
             case '-': // single pause
-              Plugin_055_Data->millisStateEnd = millisAct + Plugin_055_Data->millisPauseTime;
+              Plugin_055_SetStateEnd(Plugin_055_Data->millisPauseTime);
               break;
             case '.': // short pause
-              Plugin_055_Data->millisStateEnd = millisAct + Plugin_055_Data->millisPauseTime / 3;
+              Plugin_055_SetStateEnd(Plugin_055_Data->millisPauseTime / 3);
               break;
             case '|': // shortest pause
-              Plugin_055_Data->millisStateEnd = millisAct + Plugin_055_Data->millisChimeTime / 2;
+              Plugin_055_SetStateEnd(Plugin_055_Data->millisChimeTime / 2);
               break;
             case '#': // comment -> eat till FIFO is empty
 
@@ -467,9 +475,9 @@ void Plugin_055_AddStringFIFO(const String& param)
     return;
   }
 
-  uint8_t i      = 0;
-  char    c      = param[i];
-  char    c_last = '\0';
+  size_t i      = 0;
+  char   c      = param[i];
+  char   c_last = '\0';
 
   while (c != 0)
   {
