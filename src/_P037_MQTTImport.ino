@@ -434,6 +434,12 @@ boolean Plugin_037(uint8_t function, struct EventStruct *event, String& string)
 
       if (checkJson) {
         continueProcessing = P037_data->parseJSONMessage(event->String2);
+
+        if (!continueProcessing) { // Nothing to process, doc and iter can't be used
+          addLog(LOG_LEVEL_ERROR, concat(F("IMPT : Invalid or empty JSON message, topic: "), event->String1));
+          P037_data->cleanupJSON();
+          break;
+        }
       }
       # endif // if P037_JSON_SUPPORT
 
