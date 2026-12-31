@@ -935,7 +935,14 @@ float ESPEasy_time::diurnalArc(float dec, float lat) {
   float height = -50.0f / 60.0f * rad;
   float latRad = lat * rad;
 
-  return 12.0f * acos((sin(height) - sin(latRad) * sin(dec)) / (cos(latRad) * cos(dec))) / M_PI;
+  const float cosLat = std::max(static_cast<float>(cos(latRad)), 1.0e-6f); // Not 0 or negative at the poles
+  const float cosArc = (sin(height) - sin(latRad) * sin(dec)) / (cosLat * cos(dec));
+
+  if (cosArc >= 1.0f) { return 0.0f; }   // Polar night, no sunrise
+
+  if (cosArc <= -1.0f) { return 12.0f; } // Midnight sun, no sunset
+
+  return 12.0f * acos(cosArc) / M_PI;
 }
 
 float ESPEasy_time::equationOfTime(int doy) {
@@ -963,10 +970,11 @@ int ESPEasy_time::dayOfYear(int year, int month, int day) {
 
 void ESPEasy_time::calcSunRiseAndSet(bool timeSynced) {
   if (!timeSynced &&
-      (tsSet.tm_mday == local_tm.tm_mday)) {
+      (_sunCalculatedDay == local_tm.tm_mday)) {
     // No need to recalculate if already calculated for this day
     return;
   }
+  _sunCalculatedDay = local_tm.tm_mday;
 
   const int   doy  = dayOfYear(local_tm.tm_year, local_tm.tm_mon + 1, local_tm.tm_mday);
   const float eqt  = equationOfTime(doy);
@@ -975,19 +983,32 @@ void ESPEasy_time::calcSunRiseAndSet(bool timeSynced) {
   const float rise = 12 - da - eqt;
   const float set  = 12 + da - eqt;
 
-  tsRise.tm_hour = rise;
-  tsRise.tm_min  = (rise - static_cast<int>(rise)) * 60.0f;
-  tsSet.tm_hour  = set;
-  tsSet.tm_min   = (set - static_cast<int>(set)) * 60.0f;
   tsRise.tm_mday = tsSet.tm_mday = local_tm.tm_mday;
   tsRise.tm_mon  = tsSet.tm_mon = local_tm.tm_mon;
   tsRise.tm_year = tsSet.tm_year = local_tm.tm_year;
+  tsRise.tm_sec  = tsSet.tm_sec = 0;
 
-  // Now apply the longitude
-  const int secOffset_longitude = -1.0f * (Settings.Longitude / 15.0f) * 3600;
+  if (da >= 12.0f) {
+    // Midnight sun, use the entire local day: 00:00 - 23:59
+    tsRise.tm_hour = 0;
+    tsRise.tm_min  = 0;
+    tsSet.tm_hour  = 23;
+    tsSet.tm_min   = 59;
 
-  tsSet  = addSeconds(tsSet, secOffset_longitude, false);
-  tsRise = addSeconds(tsRise, secOffset_longitude, false);
+    tsSet  = addSeconds(tsSet, 0, false, true);
+    tsRise = addSeconds(tsRise, 0, false, true);
+  } else {
+    tsRise.tm_hour = rise;
+    tsRise.tm_min  = (rise - static_cast<int>(rise)) * 60.0f;
+    tsSet.tm_hour  = set;
+    tsSet.tm_min   = (set - static_cast<int>(set)) * 60.0f;
+
+    // Now apply the longitude
+    const int secOffset_longitude = -1.0f * (Settings.Longitude / 15.0f) * 3600;
+
+    tsSet  = addSeconds(tsSet, secOffset_longitude, false);
+    tsRise = addSeconds(tsRise, secOffset_longitude, false);
+  }
 
   breakTime(time_zone.toLocal(makeTime(tsRise)), sunRise);
   breakTime(time_zone.toLocal(makeTime(tsSet)),  sunSet);
