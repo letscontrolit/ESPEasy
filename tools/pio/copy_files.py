@@ -91,6 +91,8 @@ def generate_webflash_json_manifest(variant, file_suffix):
                 chipFamily = 'ESP32-C3'
             elif 'ESP32c5' in variant:
                 chipFamily = 'ESP32-C5'
+            elif 'ESP32c61' in variant: # Must be checked before ESP32c6
+                chipFamily = 'ESP32-C61'
             elif 'ESP32c6' in variant:
                 chipFamily = 'ESP32-C6'
             elif 'ESP32p4' in variant:
