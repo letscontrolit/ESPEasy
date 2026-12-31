@@ -6,6 +6,7 @@
 // #######################################################################################################
 
 /** Changelog:
+ * 2026-12-31 tonhuisman: Remove the touch interrupt when the task is stopped
  * 2025-06-14 tonhuisman: Add support for Custom Value Type per task value
  * 2025-01-16 tonhuisman: Move technical #defines to P097_data_struct.h to avoid Arduino compiler warning
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery (not supported yet for Touch)
@@ -145,6 +146,23 @@ boolean Plugin_097(uint8_t function, struct EventStruct *event, String& string)
 
       if (P097_SLEEP_WAKEUP) {
         touchSleepWakeUpEnable(CONFIG_PIN1, P097_TOUCH_THRESHOLD);
+      }
+      success = true;
+      break;
+    }
+
+    case PLUGIN_EXIT:
+    {
+      int adc, ch, t;
+
+      if (getADC_gpio_info(CONFIG_PIN1, adc, ch, t) && (t >= 0) && (t < LAST_TOUCH_INPUT_INDEX)) {
+        touchDetachInterrupt(CONFIG_PIN1);
+
+        // Clear the state, to not process an old touch when the task is started again
+        bitClear(p097_pinTouched,     t);
+        bitClear(p097_pinTouchedPrev, t);
+        p097_timestamp[t]  = 0;
+        p097_touchstart[t] = 0;
       }
       success = true;
       break;

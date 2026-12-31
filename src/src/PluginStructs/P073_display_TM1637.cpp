@@ -10,7 +10,7 @@ P073_TM1637::P073_TM1637(struct EventStruct *event) : P073_data_struct(event) {
 bool P073_TM1637::init(struct EventStruct *event) {
   if (P073_data_struct::init(event)) {
     initDisplay();
-    setPowerBrightness(brightness / 2, true);
+    setPowerBrightness(brightness, true);
 
     if (output == P073_DISP_MANUAL) {
       clearDisplay();
@@ -202,7 +202,7 @@ void P073_TM1637::setPowerBrightness(uint8_t brightlvl,
   # ifdef P073_DEBUG
   addLog(LOG_LEVEL_INFO, F("7DGT : Set BRIGHT"));
   # endif // ifdef P073_DEBUG
-  brightlvl &= 0b111;
+  brightlvl = (brightlvl / 2) & 0b111; // Setting is 0..15, TM1637 supports 0..7
 
   if (poweron) {
     brightlvl |= TM1637_POWER_ON;
