@@ -80,9 +80,12 @@ bool P103_send_I2C_command(uint8_t I2Caddress, const String& cmd, char *sensorda
   }
 
   i2c_response_code = 254;
+  const uint32_t start = millis();
 
   while (i2c_response_code == 254)
   {
+    sensor_bytes_received = 0;
+
     Wire.requestFrom(I2Caddress, (uint8_t)(ATLAS_EZO_RETURN_ARRAY_SIZE - 1)); // call the circuit and request ATLAS_EZO_RETURN_ARRAY_SIZE -
                                                                               // 1 = 32 bytes (this is more then we need).
     i2c_response_code = Wire.read();                                          // read response code
@@ -134,6 +137,12 @@ bool P103_send_I2C_command(uint8_t I2Caddress, const String& cmd, char *sensorda
         # ifndef BUILD_NO_DEBUG
         addLog(LOG_LEVEL_DEBUG_MORE, F("< command pending"));
         # endif // ifndef BUILD_NO_DEBUG
+
+        if (timePassedSince(start) > P103_RESPONSE_TIMEOUT) {
+          addLog(LOG_LEVEL_ERROR, F("P103 : Timeout waiting for response"));
+          return false;
+        }
+        delay(5); // Don't flood the I2C bus while waiting
         break;
 
       case 255:
