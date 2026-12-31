@@ -90,6 +90,8 @@ void P022_data_struct::Plugin_022_Frequency(int address, uint16_t freq)
 
   prescale /=  freq;
   prescale -= 1;
+
+  if (prescale > 0xFF) { prescale = 0xFF; } // 8 bit register, lowest possible frequency
   const uint8_t oldmode = I2C_read8_reg(i2cAddress, PLUGIN_022_PCA9685_MODE1);
   const uint8_t newmode = (oldmode & 0x7f) | 0x10;
 

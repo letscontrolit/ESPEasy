@@ -212,7 +212,7 @@ boolean Plugin_022(uint8_t function, struct EventStruct *event, String& string)
         log  = P022_data_struct::P022_logPrefix(address, F("PWM "));
         log += event->Par1;
         const uint32_t dutyCycle       = event->Par2;
-        const uint32_t fadeDuration_ms = event->Par3;
+        const uint32_t fadeDuration_ms = event->Par3 > 0 ? event->Par3 : 0; // Ignore a negative duration
 
         if ((event->Par1 >= 0) && (event->Par1 <= PCA9685_MAX_PINS))
         {
