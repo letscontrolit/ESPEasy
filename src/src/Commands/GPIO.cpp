@@ -924,7 +924,7 @@ bool mcpgpio_range_pattern_helper(struct EventStruct *event, const char *Line, b
     const uint8_t    currentAddress        = static_cast<int>(currentVal / 2);
     uint8_t          currentMask           = (data.mask  >> (8 * i)) & 0xFF;
     const uint8_t    currentInvertedMask   = 0xFF - currentMask;
-    const uint8_t    currentWrite          = (data.write >> (8 * i)) & 0xFF;
+    const uint8_t    currentWrite          = (data.write >> (8 * i)) & currentMask; // only the pins of the mask
     const uint8_t    currentGPIORegister   = ((currentVal % 2) == 0) ? MCP23017_GPIOA : MCP23017_GPIOB;
     const uint8_t    currentIOModeRegister = ((currentVal % 2) == 0) ? MCP23017_IODIRA : MCP23017_IODIRB;
     uint8_t    writeGPIOValue        = 0;
@@ -936,7 +936,7 @@ bool mcpgpio_range_pattern_helper(struct EventStruct *event, const char *Line, b
       GPIO_MCP_ReadRegister(currentAddress, currentGPIORegister, &readValue);
 
       // write to port
-      writeGPIOValue = (readValue & currentInvertedMask) | (currentWrite & data.mask);
+      writeGPIOValue = (readValue & currentInvertedMask) | currentWrite;
       GPIO_MCP_WriteRegister(currentAddress, currentGPIORegister, writeGPIOValue);
 
       onLine = true;
@@ -992,12 +992,12 @@ bool pcfgpio_range_pattern_helper(struct EventStruct *event, const char *Line, b
 
     uint8_t currentMask         = (data.mask  >> (8 * i)) & 0xFF;
     uint8_t currentInvertedMask = 0xFF - currentMask;
-    uint8_t currentWrite        = (data.write >> (8 * i)) & 0xFF;
+    uint8_t currentWrite        = (data.write >> (8 * i)) & currentMask; // only the pins of the mask
     uint8_t writeGPIOValue      = 255;
 
     onLine = GPIO_PCF_ReadAllPins(currentAddress, &readValue);
 
-    if (onLine) { writeGPIOValue = (readValue & currentInvertedMask) | (currentWrite & data.mask); }
+    if (onLine) { writeGPIOValue = (readValue & currentInvertedMask) | currentWrite; }
 
     uint8_t   mode = (onLine) ? PIN_MODE_OUTPUT : PIN_MODE_OFFLINE;
     int8_t state;
@@ -1027,7 +1027,7 @@ bool pcfgpio_range_pattern_helper(struct EventStruct *event, const char *Line, b
     }
 
     if (onLine) {
-      writeGPIOValue = (readValue & currentInvertedMask) | (currentWrite & data.mask);
+      writeGPIOValue = (readValue & currentInvertedMask) | currentWrite;
 
       // write to port
       GPIO_PCF_WriteAllPins(currentAddress, writeGPIOValue);

@@ -34,7 +34,7 @@ private:
   bool _exec      = false;
   bool _input     = false;
   int  _inCounter = 0;
-  char _buffer[P140_INPUT_BUFFER_SIZE]{};
+  char _buffer[P140_INPUT_BUFFER_SIZE + 1]{};
 };
 
 #endif // ifdef USES_P140

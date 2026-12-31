@@ -6,6 +6,7 @@
 // #######################################################################################################
 
 /** Changelog:
+ * 2026-12-31 tonhuisman: Fix automatic reset of the PN532 after 3 consecutive errors
  * 2026-10-25 tonhuisman: Use standard I2C library functions where possible, reformatted
  * 2025-06-14 tonhuisman: Add support for Custom Value Type per task value
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery (not supported for RFID)
@@ -35,6 +36,7 @@
 # define PN532_TIMEOUT                 (-2)
 # define PN532_INVALID_FRAME           (-3)
 # define PN532_NO_SPACE                (-4)
+# define PN532_NOT_READY               (-5)
 
 # define PN532_COMMAND_GETFIRMWAREVERSION    (0x02)
 # define PN532_COMMAND_SAMCONFIGURATION      (0x14)
@@ -285,6 +287,8 @@ bool P017_handle_timer_in(struct EventStruct *event)
         // Successful start
         // Schedule to fetch the data
         Scheduler.setPluginTaskTimer(PN532_DELAY_READ_TAG_RESPONSE, event->TaskIndex, PN532_TIMER_TYPE_READ_TAG_RESPONSE);
+      } else {
+        P017_handle_read_error(errorCount, CONFIG_PIN3);
       }
 
       // Schedule the next start read
@@ -319,22 +323,11 @@ bool P017_handle_timer_in(struct EventStruct *event)
 
       if (error == 1)
       {
-        errorCount++;
-
-        if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
-          addLogMove(LOG_LEVEL_ERROR,
-                     concat(F("PN532: Read error: "), errorCount));
-        }
+        P017_handle_read_error(errorCount, CONFIG_PIN3);
       }
       else {
         errorCount = 0;
       }
-
-      if (errorCount > 2) // if three consecutive I2C errors, reset PN532
-      {
-        Plugin_017_Init(CONFIG_PIN3);
-      }
-
 
       if (error == 0) {
         # ifdef P017_DEBUG_LOGIC_ANALYZER_PIN_INIT
@@ -387,6 +380,27 @@ bool P017_handle_timer_in(struct EventStruct *event)
   }
 
   return success;
+}
+
+/*********************************************************************************************\
+* PN532 count consecutive read errors, reset the PN532 at the 3rd error
+* When the errors continue, the counter overflows, so the reset is repeated after 256 errors (> 1 minute)
+\*********************************************************************************************/
+void P017_handle_read_error(uint8_t& errorCount, int8_t resetPin)
+{
+  errorCount++;
+
+  if ((errorCount > 0) && (errorCount <= 3)) { // Don't flood the log if the PN532 is disconnected
+    if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
+      addLogMove(LOG_LEVEL_ERROR,
+                 concat(F("PN532: Read error: "), errorCount));
+    }
+  }
+
+  if (errorCount == 3) // if three consecutive I2C errors, reset PN532
+  {
+    Plugin_017_Init(resetPin);
+  }
 }
 
 /*********************************************************************************************\
@@ -560,7 +574,9 @@ uint8_t Plugin_017_readPassiveTargetID(uint8_t *uid, uint8_t *uidLength)
     // to prevent nack on next read
     I2C_wakeup(PN532_I2C_ADDRESS);
 
-    return 0x2;
+    return (read_code == PN532_NOT_READY)
+           ? 0x2  // No tag present
+           : 0x1; // Communication error
   }
 
   if (Plugin_017_pn532_packetbuffer[0] != 1) {
@@ -637,12 +653,12 @@ int8_t Plugin_017_readResponse(uint8_t command, uint8_t buf[], uint8_t len)
   delay(1); // Need to wait a little as the PN53x may not 'see' the request if we send it too quickly.
 
   if (!Wire.requestFrom(PN532_I2C_ADDRESS, len + 2)) {
-    return -1;
+    return PN532_TIMEOUT;
   }
 
 
   if (!(Wire.read() & 1)) {
-    return -1;
+    return PN532_NOT_READY; // No response available, for reading a tag: No tag present
   }
 
   if ((0x00 != Wire.read()) || // PREAMBLE

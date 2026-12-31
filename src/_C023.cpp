@@ -131,7 +131,7 @@ bool CPlugin_023(CPlugin::Function function, struct EventStruct *event, String& 
         delete C023_data;
         C023_data = nullptr;
       }
-      exit_c023_delay_queue();
+      exit_c023_delay_queue(event->ControllerIndex);
       break;
     }
 

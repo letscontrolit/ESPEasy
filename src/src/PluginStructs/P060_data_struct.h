@@ -15,11 +15,12 @@ public:
 
   void  overSampleRead();
 
-  float getValue();
+  // Returns false when the sensor can not be read
+  bool  getValue(float& value);
 
 private:
 
-  uint16_t readMCP3221();
+  bool readMCP3221(uint16_t& value);
 
   OversamplingHelper<uint32_t>Oversampling;
 

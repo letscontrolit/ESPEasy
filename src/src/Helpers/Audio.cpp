@@ -82,7 +82,17 @@ void esp32ToneSetup(uint8_t pin) {
   setToneChannel(channel);                       // Claim channel for Tone use
 }
 
-static uint8_t rtttlPin = 255;
+static int8_t rtttlPin = -1;
+
+// Stop using the pin, only once after playing, so it can be used for other purposes after that
+static void release_rtttlPin() {
+  if (rtttlPin != -1) {
+    esp32NoTone(rtttlPin);
+    detachLedChannel(rtttlPin);
+    setInternalGPIOPullupMode(rtttlPin);
+    rtttlPin = -1;
+  }
+}
 #  endif // ifdef ESP32
 
 bool play_rtttl(int8_t _pin, const char *p) {
@@ -96,6 +106,7 @@ bool play_rtttl(int8_t _pin, const char *p) {
 
   #  ifdef ESP32
 
+  release_rtttlPin(); // May still be in use when a running melody was cancelled
   esp32ToneSetup(_pin);
   rtttlPin = _pin;
 
@@ -123,9 +134,7 @@ bool play_rtttl(int8_t _pin, const char *p) {
   #  else // if FEATURE_ANYRTTTL_ASYNC
   anyrtttl::blocking::play(_pin, p);
   #   ifdef ESP32
-  esp32NoTone(_pin);
-  detachLedChannel(_pin);
-  setInternalGPIOPullupMode(_pin);
+  release_rtttlPin();
   #   endif // ifdef ESP32
   #  endif // if FEATURE_ANYRTTTL_ASYNC
   #  ifndef BUILD_NO_RAM_TRACKER
@@ -142,9 +151,7 @@ void update_rtttl() {
     anyrtttl::nonblocking::play();
   } else {
     #   ifdef ESP32
-    esp32NoTone(rtttlPin);
-    detachLedChannel(rtttlPin);
-    setInternalGPIOPullupMode(rtttlPin);
+    release_rtttlPin();
     #   endif // ifdef ESP32
     #   if FEATURE_RTTTL_EVENTS
 

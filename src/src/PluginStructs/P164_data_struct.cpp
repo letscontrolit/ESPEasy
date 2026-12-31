@@ -263,7 +263,7 @@ bool P164_data_struct::setMode(uint8_t mode) {
   bool result = false;
 
   // LP only valid for rev>0
-  if (!(mode == ENS160_OPMODE_LP) and (_revENS16x == 0)) {
+  if (!((mode == ENS160_OPMODE_LP) && (_revENS16x == 0))) {
     this->_opmode = mode;
     result        = true;
   }

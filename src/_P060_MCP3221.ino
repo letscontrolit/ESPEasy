@@ -155,7 +155,13 @@ boolean Plugin_060(uint8_t function, struct EventStruct *event, String& string)
         static_cast<P060_data_struct *>(getPluginTaskData(event->TaskIndex));
 
       if (nullptr != P060_data) {
-        UserVar.setFloat(event->TaskIndex, 0, P060_data->getValue());
+        float value{};
+
+        if (!P060_data->getValue(value)) {
+          addLog(LOG_LEVEL_ERROR, F("ADMCP: Read error"));
+          break;
+        }
+        UserVar.setFloat(event->TaskIndex, 0, value);
 
         #ifndef BUILD_NO_DEBUG
         String log = concat(F("ADMCP: Analog value: "), formatUserVarNoCheck(event, 0));

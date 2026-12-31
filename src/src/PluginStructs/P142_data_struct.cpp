@@ -8,8 +8,8 @@ const __FlashStringHelper* Plugin_142_valuename(uint8_t value_nr,
     F("Angle"), F("angle"),              /*** And the order has to match for this list, P142_output_options and getOutputValue() ***/
     F("Magnitude"), F("magnitude"),
     F("Rpm"), F("rpm"),
-    F("ReadAngle"), F("readangle"),
     F("RawAngle"), F("rawangle"),
+    F("ReadAngle"), F("readangle"),
     F("Automatic Gain Control"), F("agc"),
     F("Has magnet"), F("hasmagnet"),
   };
@@ -33,6 +33,8 @@ P142_data_struct::P142_data_struct(struct EventStruct *event) {
   _angleOffset   = P142_PRESET_ANGLE;
   _startPosition = P142_START_POSITION;
   _maxPosition   = P142_MAX_POSITION;
+  _direction     = P142_GET_COUNTER_CLOCKWISE;
+  _watchdog      = P142_GET_WATCHDOG;
 }
 
 P142_data_struct::~P142_data_struct() {
@@ -46,7 +48,9 @@ bool P142_data_struct::init(struct EventStruct *event) {
   if ((nullptr != as5600) && as5600->begin()) {
     initialized = true;
 
+    as5600->setDirection(_direction);
     as5600->setPowerMode(_powerMode);
+    as5600->setWatchDog(_watchdog);
     as5600->setHysteresis(_hysteresis);
     as5600->setSlowFilter(_slowFilter);
     as5600->setFastFilter(_fastFilter);

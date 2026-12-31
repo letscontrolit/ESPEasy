@@ -1673,7 +1673,7 @@ bool AdafruitGFX_helper::processCommand(const String& string) {
       if (argCount == 3) {
         # if ADAGFX_ARGUMENT_VALIDATION
 
-        if (!((nParams[0] < 0) || (nParams[0] > res_x)))
+        if (!((nParams[0] < 0) || (nParams[0] > res_y)))
         # endif // if ADAGFX_ARGUMENT_VALIDATION
         {
           _display->drawFastHLine(_xo, nParams[0] + _yo, nParams[1], AdaGFXparseColor(sParams[2], _colorDepth));
@@ -1687,7 +1687,7 @@ bool AdafruitGFX_helper::processCommand(const String& string) {
       {
         # if ADAGFX_ARGUMENT_VALIDATION
 
-        if (!((nParams[0] < 0) || (nParams[0] > res_y)))
+        if (!((nParams[0] < 0) || (nParams[0] > res_x)))
         # endif // if ADAGFX_ARGUMENT_VALIDATION
         {
           _display->drawFastVLine(nParams[0] + _xo, _yo, nParams[1], AdaGFXparseColor(sParams[2], _colorDepth));
@@ -2178,10 +2178,10 @@ bool AdafruitGFX_helper::processCommand(const String& string) {
                 tmp = parseString(sParams[13], 2);
 
                 if (validFrom && validFloatFromString(tmp, rangeTo) &&
-                    !essentiallyEqual(rangeFrom, 0.0f) && !essentiallyEqual(rangeTo, 0.0f)) {
+                    !essentiallyEqual(rangeFrom, rangeTo)) {
                   useRange         = true;
-                  lowRange         = static_cast<uint16_t>(rangeFrom);
-                  highRange        = static_cast<uint16_t>(rangeTo);
+                  lowRange         = static_cast<int16_t>(rangeFrom);
+                  highRange        = static_cast<int16_t>(rangeTo);
                   hasRangeReversed = lowRange > highRange; // Range high value left or top, low value right or bottom?
                 }
               }
@@ -2200,9 +2200,8 @@ bool AdafruitGFX_helper::processCommand(const String& string) {
                   gaugeValue = max(rangeTo, rangeFrom);
                 } else if (gaugeValue < min(rangeFrom, rangeTo)) {
                   gaugeValue = min(rangeFrom, rangeTo);
-                } else {
-                  gaugeValue -= min(rangeFrom, rangeTo); // Give it the correct Offset
                 }
+                gaugeValue -= min(rangeFrom, rangeTo); // Give it the correct Offset
 
                 if (((lowRange < 0) && (highRange > 0)) ||
                     ((lowRange > 0) && (highRange < 0))) {
@@ -3779,7 +3778,7 @@ uint8_t AdafruitGFX_helper::defineWindow(const int16_t& x,
       break;
     case 3:                                                       // +270 degrees
       _windows[result].org_top_left.x     = y;
-      _windows[result].org_top_left.y     = _display_x - (x + w);
+      _windows[result].org_top_left.y     = _display_y - (x + w);
       _windows[result].org_width_height.x = h;                    // swapped width/height
       _windows[result].org_width_height.y = w;
       break;
