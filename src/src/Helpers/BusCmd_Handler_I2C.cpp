@@ -384,13 +384,15 @@ uint32_t BusCmd_Handler_I2C::write8uB(const BUS_CMD_BYTE_DATA &data) {
   for (size_t itb = 0; itb < size; ++itb) {
     _wire->write(data[itb]);
   }
+  const bool result = _wire->endTransmission() == 0; // Must be sent before the buffer is resized
+
   #ifdef ESP32
 
   if (size > I2C_BUFFER_LENGTH) {
     _wire->setBufferSize(I2C_BUFFER_LENGTH); // Restore default
   }
   #endif // ifdef ESP32
-  return _wire->endTransmission() == 0;
+  return result;
 }
 
 uint32_t BusCmd_Handler_I2C::write16uW(const BUS_CMD_WIDE_DATA &data) {
@@ -410,16 +412,18 @@ uint32_t BusCmd_Handler_I2C::write16uW(const BUS_CMD_WIDE_DATA &data) {
   _wire->beginTransmission(_i2cAddress);
 
   for (size_t itw = 0; itw < size; ++itw) {
-    _wire->write((uint8_t)(data[itw] << 8));
+    _wire->write((uint8_t)(data[itw] >> 8));
     _wire->write((uint8_t)(data[itw] & 0xFF));
   }
+  const bool result = _wire->endTransmission() == 0; // Must be sent before the buffer is resized
+
   #ifdef ESP32
 
   if ((size * 2) > I2C_BUFFER_LENGTH) {
     _wire->setBufferSize(I2C_BUFFER_LENGTH); // Restore default
   }
   #endif // ifdef ESP32
-  return _wire->endTransmission() == 0;
+  return result;
 }
 
 uint32_t BusCmd_Handler_I2C::write8uBREG(uint16_t            reg,
@@ -428,11 +432,12 @@ uint32_t BusCmd_Handler_I2C::write8uBREG(uint16_t            reg,
   const size_t size = data.size();
 
   #ifdef ESP32
+  const size_t bufSize = size + (wideReg ? 2 : 1); // Including the register address
 
-  if (size > I2C_BUFFER_LENGTH) {
-    if (!_wire->setBufferSize(size)) { // 0 return on error
+  if (bufSize > I2C_BUFFER_LENGTH) {
+    if (!_wire->setBufferSize(bufSize)) { // 0 return on error
       # ifndef BUILD_NO_DEBUG
-      addLog(LOG_LEVEL_ERROR, strformat(F("I2C  : Error resizing buffer to size: %u"), size));
+      addLog(LOG_LEVEL_ERROR, strformat(F("I2C  : Error resizing buffer to size: %u"), bufSize));
       # endif // ifndef BUILD_NO_DEBUG
       return 0;
     }
@@ -448,13 +453,15 @@ uint32_t BusCmd_Handler_I2C::write8uBREG(uint16_t            reg,
   for (size_t itb = 0; itb < size; ++itb) {
     _wire->write(data[itb]);
   }
+  const bool result = _wire->endTransmission() == 0; // Must be sent before the buffer is resized
+
   #ifdef ESP32
 
-  if (size > I2C_BUFFER_LENGTH) {
+  if (bufSize > I2C_BUFFER_LENGTH) {
     _wire->setBufferSize(I2C_BUFFER_LENGTH); // Restore default
   }
   #endif // ifdef ESP32
-  return _wire->endTransmission() == 0;
+  return result;
 }
 
 uint32_t BusCmd_Handler_I2C::write16uWREG(uint16_t             reg,
@@ -463,11 +470,12 @@ uint32_t BusCmd_Handler_I2C::write16uWREG(uint16_t             reg,
   const size_t size = data.size();
 
   #ifdef ESP32
+  const size_t bufSize = size * 2 + (wideReg ? 2 : 1); // Including the register address
 
-  if ((size * 2) > I2C_BUFFER_LENGTH) {
-    if (!_wire->setBufferSize(size * 2)) { // 0 return on error
+  if (bufSize > I2C_BUFFER_LENGTH) {
+    if (!_wire->setBufferSize(bufSize)) { // 0 return on error
       # ifndef BUILD_NO_DEBUG
-      addLog(LOG_LEVEL_ERROR, strformat(F("I2C  : Error resizing buffer to size: %u"), size * 2));
+      addLog(LOG_LEVEL_ERROR, strformat(F("I2C  : Error resizing buffer to size: %u"), bufSize));
       # endif // ifndef BUILD_NO_DEBUG
       return 0;
     }
@@ -481,16 +489,18 @@ uint32_t BusCmd_Handler_I2C::write16uWREG(uint16_t             reg,
   _wire->write((uint8_t)reg);
 
   for (size_t itw = 0; itw < size; ++itw) {
-    _wire->write((uint8_t)(data[itw] << 8));
+    _wire->write((uint8_t)(data[itw] >> 8));
     _wire->write((uint8_t)(data[itw] & 0xFF));
   }
+  const bool result = _wire->endTransmission() == 0; // Must be sent before the buffer is resized
+
   #ifdef ESP32
 
-  if ((size * 2) > I2C_BUFFER_LENGTH) {
+  if (bufSize > I2C_BUFFER_LENGTH) {
     _wire->setBufferSize(I2C_BUFFER_LENGTH); // Restore default
   }
   #endif // ifdef ESP32
-  return _wire->endTransmission() == 0;
+  return result;
 }
 
 #if FEATURE_BUSCMD_STRING
@@ -513,13 +523,15 @@ uint32_t BusCmd_Handler_I2C::writeString(const String& data) {
   for (size_t its = 0; its < len; ++its) {
     _wire->write(data[its]);
   }
+  const bool result = _wire->endTransmission() == 0; // Must be sent before the buffer is resized
+
   # ifdef ESP32
 
   if (len > I2C_BUFFER_LENGTH) {
     _wire->setBufferSize(I2C_BUFFER_LENGTH); // Restore default
   }
   # endif // ifdef ESP32
-  return _wire->endTransmission() == 0;
+  return result;
 }
 
 uint32_t BusCmd_Handler_I2C::writeStringReg(uint16_t      reg,
@@ -528,11 +540,12 @@ uint32_t BusCmd_Handler_I2C::writeStringReg(uint16_t      reg,
   const size_t len = data.length();
 
   # ifdef ESP32
+  const size_t bufSize = len + (wideReg ? 2 : 1); // Including the register address
 
-  if (len > I2C_BUFFER_LENGTH) {
-    if (!_wire->setBufferSize(len)) { // 0 return on error
+  if (bufSize > I2C_BUFFER_LENGTH) {
+    if (!_wire->setBufferSize(bufSize)) { // 0 return on error
       #  ifndef BUILD_NO_DEBUG
-      addLog(LOG_LEVEL_ERROR, strformat(F("I2C  : Error resizing buffer to size: %u"), len));
+      addLog(LOG_LEVEL_ERROR, strformat(F("I2C  : Error resizing buffer to size: %u"), bufSize));
       #  endif // ifndef BUILD_NO_DEBUG
       return 0;
     }
@@ -548,13 +561,15 @@ uint32_t BusCmd_Handler_I2C::writeStringReg(uint16_t      reg,
   for (size_t its = 0; its < len; ++its) {
     _wire->write(data[its]);
   }
+  const bool result = _wire->endTransmission() == 0; // Must be sent before the buffer is resized
+
   # ifdef ESP32
 
-  if (len > I2C_BUFFER_LENGTH) {
+  if (bufSize > I2C_BUFFER_LENGTH) {
     _wire->setBufferSize(I2C_BUFFER_LENGTH); // Restore default
   }
   # endif // ifdef ESP32
-  return _wire->endTransmission() == 0;
+  return result;
 }
 
 #endif
