@@ -4712,4 +4712,11 @@ To create/register a plugin, you have to :
 #endif
 
 
+// Experimental: Don't register the destructors of global objects, as these are never called on ESP32, to reduce build size.
+// See src/src/Helpers/skip_global_destructors.cpp
+#ifndef FEATURE_SKIP_GLOBAL_DESTRUCTORS
+  #define FEATURE_SKIP_GLOBAL_DESTRUCTORS 1
+#endif
+
+
 #endif // CUSTOMBUILD_DEFINE_PLUGIN_SETS_H
