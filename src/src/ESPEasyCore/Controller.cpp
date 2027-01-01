@@ -777,13 +777,18 @@ void MQTT_execute_connect_task(void *parameter)
       break;
     }
   }
-  MQTT_task_data->result = MQTTclient.connected();
+
+  if (MQTT_task_data->abort && MQTTclient.connected()) {
+    // Connected while the request was already aborted, so don't keep using this connection
+    MQTTclient.disconnect();
+  }
+  MQTT_task_data->result = !MQTT_task_data->abort && MQTTclient.connected();
   MQTT_task_data->status = MQTT_task_data->result
 ? MQTT_connect_status_e::Connected
 : MQTT_connect_status_e::Failure;
   MQTT_task_data->endTime    = millis();
   MQTT_task_data->taskHandle = NULL;
-  vTaskDelete(MQTT_task_data->taskHandle);
+  vTaskDelete(NULL);
 }
 
 bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) {
@@ -835,7 +840,8 @@ bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) 
     }
   }
 
-  if (!reportOnly && (MQTT_task_data.status == MQTT_connect_status_e::Disconnected) && (controller_idx < CONTROLLER_MAX)) {
+  if (!reportOnly && (MQTT_task_data.status == MQTT_connect_status_e::Disconnected) && (controller_idx < CONTROLLER_MAX) &&
+      (MQTT_task_data.taskHandle == NULL)) { // An aborted connect request may still be busy
     if (MQTTclient_next_connect_attempt.isSet() && !MQTTclient_next_connect_attempt.timeoutReached(timermqtt_interval)) {
       return false;
     }
