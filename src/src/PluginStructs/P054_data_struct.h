@@ -1,5 +1,4 @@
-#ifndef PLUGINSTRUCTS_P054_DATA_STRUCT_H
-#define PLUGINSTRUCTS_P054_DATA_STRUCT_H
+#pragma once
 
 #include "../../_Plugin_Helper.h"
 #ifdef USES_P054
@@ -39,4 +38,3 @@ private:
 };
 
 #endif // ifdef USES_P054
-#endif // ifndef PLUGINSTRUCTS_P054_DATA_STRUCT_H
