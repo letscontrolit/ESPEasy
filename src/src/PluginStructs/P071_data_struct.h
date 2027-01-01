@@ -1,5 +1,4 @@
-#ifndef PLUGINSTRUCTS_P071_DATA_STRUCT_H
-#define PLUGINSTRUCTS_P071_DATA_STRUCT_H
+#pragma once
 
 #include "../../_Plugin_Helper.h"
 #ifdef USES_P071
@@ -35,8 +34,8 @@ public:
 
   // Get the values of the last read, and be ready for the next read
   // @retval false when there are no new values, energy and volume are not changed then.
-  bool getValues(float& energy,
-                 float& volume);
+  bool     getValues(float& energy,
+                     float& volume);
 
   uint32_t getReadStart() const {
     return _readStart;
@@ -58,7 +57,7 @@ private:
   bool           _finished     = false;
   bool           _newValues    = false;
   char           _message[P071_MESSAGE_LENGTH + 1]{};
+
 };
 
 #endif // ifdef USES_P071
-#endif // ifndef PLUGINSTRUCTS_P071_DATA_STRUCT_H
