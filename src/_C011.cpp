@@ -290,39 +290,33 @@ boolean Create_schedule_HTTP_C011(struct EventStruct *event)
   }
 
 
-  // Add a new element to the queue with the minimal payload
+  // Must set all values before adding to the queue, or else checking for duplicates will not work.
   UP_C011_queue_element element(new (ptr) C011_queue_element(event));
-  bool success = C011_DelayHandler->addToQueue(std::move(element));
 
-  if (success) {
-    // Element was added.
-    // Now we try to append to the existing element
-    // and thus preventing the need to create a long string only to copy it to a queue element.
-    C011_queue_element& element = static_cast<C011_queue_element&>(*(C011_DelayHandler->sendQueue.back()));
-
-
-    if (!load_C011_ConfigStruct(event->ControllerIndex, element.HttpMethod, element.uri, element.header, element.postStr))
-    {
-      if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
-        addLogMove(LOG_LEVEL_ERROR, strformat(
-                     F("C011   : %s %s %s %s"),
-                     element.HttpMethod.c_str(),
-                     element.uri.c_str(),
-                     element.header.c_str(),
-                     element.postStr.c_str()));
-      }
-      C011_DelayHandler->sendQueue.pop_back();
-      return false;
+  if (!load_C011_ConfigStruct(event->ControllerIndex, element->HttpMethod, element->uri, element->header, element->postStr))
+  {
+    if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
+      addLogMove(LOG_LEVEL_ERROR, strformat(
+                   F("C011   : %s %s %s %s"),
+                   element->HttpMethod.c_str(),
+                   element->uri.c_str(),
+                   element->header.c_str(),
+                   element->postStr.c_str()));
     }
+    return false;
+  }
 
-    ReplaceTokenByValue(element.uri,    event, false);
-    ReplaceTokenByValue(element.header, event, true); // Header shouldn't be URL-encoded https://github.com/letscontrolit/ESPEasy/issues/4819
+  ReplaceTokenByValue(element->uri,    event, false);
+  ReplaceTokenByValue(element->header, event, true); // Header shouldn't be URL-encoded https://github.com/letscontrolit/ESPEasy/issues/4819
 
-    if (element.postStr.length() > 0)
-    {
-      ReplaceTokenByValue(element.postStr, event, C011_sendBinary);
-    }
-  } else {
+  if (element->postStr.length() > 0)
+  {
+    ReplaceTokenByValue(element->postStr, event, C011_sendBinary);
+  }
+
+  const bool success = C011_DelayHandler->addToQueue(std::move(element));
+
+  if (!success) {
     addLog(LOG_LEVEL_ERROR, F("C011  : Could not add to delay handler"));
   }
 
