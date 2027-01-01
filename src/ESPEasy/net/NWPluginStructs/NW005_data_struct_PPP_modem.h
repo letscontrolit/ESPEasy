@@ -19,6 +19,7 @@ struct NW005_modem_task_data {
   bool              initializing{};
   bool              modem_initialized{};
   bool              modem_init_failed{};
+  volatile bool     abort{}; // Request the task to end itself
   int               dtrPin = -1;
   String            logString;
   String            AT_CPSI; // Result from "AT+CPSI?"
@@ -83,6 +84,9 @@ static int32_t getNextKey_noCredentials(int32_t key);
   bool getStaticIPAddress(IPAddressType addressType, IPAddress & ip) const override;
 
 private:
+
+  // Let the task end itself, so it doesn't leave any lock or allocated memory behind
+  void stop_modem_task();
 
   static void onEvent(arduino_event_id_t   event,
                       arduino_event_info_t info);
