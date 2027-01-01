@@ -1,5 +1,6 @@
 #include "../DataStructs/Scheduler_NWPluginTimerID.h"
 
+#include "../../ESPEasy/net/Globals/NWPlugins.h"
 #include "../Globals/Plugins.h"
 #include "../Helpers/Misc.h"
 
@@ -13,7 +14,7 @@ NWPluginTimerID::NWPluginTimerID(ESPEasy::net::networkIndex_t networkIndex,
   constexpr unsigned nrBitsPluginFunction = NrBitsNWPluginFunctions;
   constexpr unsigned mask_function        = MASK_BITS(nrBitsPluginFunction);
 
-  if (validTaskIndex(networkIndex)) {
+  if (validNetworkIndex(networkIndex)) {
     setId((networkIndex & mask_networkIndex) |
           ((static_cast<unsigned>(function) & mask_function) << nrBitsNetworkIndex) |
           (Par1 << (nrBitsNetworkIndex + nrBitsPluginFunction)));
@@ -43,8 +44,8 @@ String NWPluginTimerID::decode() const
 {
   const ESPEasy::net::networkIndex_t networkIndex = getNetworkIndex();
 
-  if (validTaskIndex(networkIndex)) {
-    return getTaskDeviceName(networkIndex);
+  if (validNetworkIndex(networkIndex)) {
+    return ESPEasy::net::getNWPluginNameFromNWPluginID(ESPEasy::net::getNWPluginID_from_NetworkIndex(networkIndex));
   }
   return String(getId());
 }

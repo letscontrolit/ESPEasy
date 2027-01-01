@@ -60,6 +60,12 @@ void P022_data_struct::Plugin_022_On(int address, int pin)
 
 void P022_data_struct::Plugin_022_Write(int address, int Par1, int Par2)
 {
+  stopFade(Par1); // A new value replaces a running fade
+  writePWM(address, Par1, Par2);
+}
+
+void P022_data_struct::writePWM(int address, int Par1, int Par2)
+{
   int i2cAddress = address;
 
   // boolean success = false;
@@ -78,9 +84,73 @@ void P022_data_struct::Plugin_022_Write(int address, int Par1, int Par2)
   Wire.endTransmission();
 }
 
+// ********************************************************************************
+// PCA9685 fade, without blocking
+// ********************************************************************************
+void P022_data_struct::startFade(int pin, uint16_t fromPwm, uint16_t toPwm, uint32_t duration_ms)
+{
+  if ((pin < 0) || (pin > PCA9685_MAX_PINS)) { return; }
+  P022_fade_t& fade = _fades[pin];
+
+  // When still fading, continue from the current value
+  if (!bitRead(_activeFades, pin)) {
+    fade.currentPwm = fromPwm;
+  }
+  fade.fromPwm     = fade.currentPwm;
+  fade.toPwm       = toPwm;
+  fade.duration_ms = duration_ms;
+  fade.start       = millis();
+  bitSet(_activeFades, pin);
+}
+
+void P022_data_struct::stopFade(int pin)
+{
+  if (pin == -1) { // All pins
+    _activeFades = 0;
+  } else if ((pin >= 0) && (pin <= PCA9685_MAX_PINS)) {
+    bitClear(_activeFades, pin);
+  }
+}
+
+void P022_data_struct::processFades(int address)
+{
+  if (_activeFades == 0) { return; }
+
+  for (int pin = 0; pin <= PCA9685_MAX_PINS; ++pin) {
+    if (bitRead(_activeFades, pin)) {
+      P022_fade_t& fade      = _fades[pin];
+      const uint32_t elapsed = timePassedSince(fade.start);
+      const bool     done    = elapsed >= fade.duration_ms;
+      uint16_t newPwm        = fade.toPwm;
+
+      if (!done) {
+        const int32_t diff = static_cast<int32_t>(fade.toPwm) - fade.fromPwm;
+        newPwm = fade.fromPwm + static_cast<int32_t>((static_cast<int64_t>(diff) * elapsed) / fade.duration_ms);
+      }
+
+      // Always write the final value
+      if (done || (newPwm != fade.currentPwm)) {
+        writePWM(address, pin, newPwm);
+        fade.currentPwm = newPwm;
+      }
+
+      if (done) {
+        stopFade(pin);
+      }
+    }
+  }
+}
+
 void P022_data_struct::Plugin_022_Frequency(int address, uint16_t freq)
 {
   int i2cAddress = address;
+
+  // Keep within the supported range, 0 = not set, use default
+  if ((freq == 0) || (freq > PCA9685_MAX_FREQUENCY)) {
+    freq = PCA9685_MAX_FREQUENCY;
+  } else if (freq < PCA9685_MIN_FREQUENCY) {
+    freq = PCA9685_MIN_FREQUENCY;
+  }
 
   Plugin_022_writeRegister(i2cAddress, PLUGIN_022_PCA9685_MODE1, (uint8_t)0x0);
   freq *= 0.9f;
@@ -90,6 +160,8 @@ void P022_data_struct::Plugin_022_Frequency(int address, uint16_t freq)
 
   prescale /=  freq;
   prescale -= 1;
+
+  if (prescale > 0xFF) { prescale = 0xFF; } // 8 bit register, lowest possible frequency
   const uint8_t oldmode = I2C_read8_reg(i2cAddress, PLUGIN_022_PCA9685_MODE1);
   const uint8_t newmode = (oldmode & 0x7f) | 0x10;
 

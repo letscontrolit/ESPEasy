@@ -49,6 +49,8 @@ Change log
 .. versionchanged:: 2.0
   ...
 
+  |fixed| 2026-12-31: Fixed issue of fading PWM that now is processed in the background, so it doesn't block other tasks, but also doesn't wait until finished, so a timer may be needed for the next command(s).
+
   |added|
   Major overhaul for 2.0 release.
 

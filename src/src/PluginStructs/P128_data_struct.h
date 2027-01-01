@@ -2223,7 +2223,7 @@ const uint8_t PROGMEM ftv_colors[] = {
 #  define P128_ARRAY_SIZE 300 // Max LED Count
 # endif
 # ifdef ESP32
-#  define P128_ARRAY_SIZE 999 // Max LED Count
+#  define P128_ARRAY_SIZE 300 // Max LED Count
 # endif
 
 // # define P128_USES_GRB // Different type of pixel?

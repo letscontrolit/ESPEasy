@@ -310,7 +310,7 @@ String getNumerical(const String& tBuf, NumericalType requestedType, NumericalTy
     // Only allowed to have a '.' or digits.
     if ((c != '.') && !isdigit(c)) {
       detectedType = NumericalType::Not_a_number;
-      return result;
+      return emptyString; // Result can already have a '-'
     }
   }
 
@@ -362,7 +362,8 @@ String getNumerical(const String& tBuf, NumericalType requestedType, NumericalTy
     }
   }
 
-  if (equals(result, '-')) {
+  // At least 1 digit is required
+  if (equals(result, '-') || equals(result, '.') || equals(result, F("-."))) {
     detectedType = NumericalType::Not_a_number;
     return emptyString;
   }

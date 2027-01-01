@@ -317,8 +317,7 @@ uint32_t P146_data_struct::sendCSVInBulk(taskIndex_t P146_TaskIndex, uint32_t ma
   }
   writeToMqtt(message, true);
 
-  for (size_t chunk = 0; chunk < nrChunks; ++chunk) {
-    dumper->createCSVLine();
+  for (size_t chunk = 0; chunk < nrChunks && !lines.empty(); ++chunk) {
     writeToMqtt('\n',               true); // Separator
     writeToMqtt(lines.front().line, true);
     lines.pop_front();

@@ -141,9 +141,7 @@ void MD_MAX72XX::begin(void)
 
 MD_MAX72XX::~MD_MAX72XX(void)
 {
-#ifdef ARDUINO
-  if (_hardwareSPI) _spiRef.end();  // reset SPI mode
-#endif
+  // ESPEasy: Do not call _spiRef.end() here, as the SPI bus is shared with other devices
 
   free(_matrix);
   free(_spiData);

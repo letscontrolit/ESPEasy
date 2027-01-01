@@ -113,22 +113,27 @@ bool P087_data_struct::loop() {
         available = easySerial->available();
         delay(0);
       }
-      const size_t length = sentence_part.length();
       # ifdef LIMIT_BUILD_SIZE
       const bool addCharacter = (10u != c);
       const bool finished     = (13u == c);
       # else // ifdef LIMIT_BUILD_SIZE
-      const bool addCharacter = (10u != c) || handle_binary;  // Skip LF in ascii-mode
-      bool finished           = (13u == c) && !handle_binary; // Done on CR in ascii-mode
+      bool addCharacter = (10u != c) || handle_binary;  // Skip LF in ascii-mode
+      bool finished     = (13u == c) && !handle_binary; // Done on CR in ascii-mode
 
       if (0 != fixed_length) {
-        finished = (length == fixed_length);
+        // There is no end marker, so this character is part of the message, only skip CR and LF in ascii-mode
+        if (handle_binary || ((10u != c) && (13u != c))) {
+          sentence_part += static_cast<char>(c);
+        }
+        addCharacter = false; // Already added
+        finished     = (sentence_part.length() >= fixed_length);
 
         if (finished) {
           available = 0; // Forced exit
         }
       }
       # endif // ifdef LIMIT_BUILD_SIZE
+      const size_t length = sentence_part.length();
 
       if (finished) {
         bool valid = length > 0;
@@ -276,19 +281,21 @@ bool P087_data_struct::disableFilterWindowActive() const {
   return false;
 }
 
-typedef std::pair<uint8_t, String> capture_tuple;
-static std::vector<capture_tuple> capture_vector;
+// The callback function has no argument to pass the object, so set this before calling GlobalMatch()
+static std::vector<P087_capture_tuple> *P087_active_capture_vector = nullptr;
 
 
 // called for each match
 void P087_data_struct::match_callback(const char *match, const unsigned int length, const MatchState& ms)
 {
+  if (nullptr == P087_active_capture_vector) { return; }
+
   for (uint8_t i = 0; i < ms.level; i++)
   {
-    capture_tuple tuple;
+    P087_capture_tuple tuple;
     tuple.first  = i;
     tuple.second = ms.GetCapture(i);
-    capture_vector.push_back(tuple);
+    P087_active_capture_vector->push_back(tuple);
   } // end of for each capture
 }
 
@@ -317,7 +324,9 @@ bool P087_data_struct::matchRegexp(String& received) const {
   bool match_result = false;
 
   capture_vector.clear();
+  P087_active_capture_vector = &capture_vector;
   ms.GlobalMatch(getRegEx().c_str(), match_callback); // To allow the matched values be retrieved also when not using Global Match option
+  P087_active_capture_vector = nullptr;
 
   if (globalMatch()) {
     const uint8_t vectorlength = capture_vector.size();

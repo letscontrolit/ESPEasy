@@ -160,6 +160,12 @@ public:
     return _filesSizes;
   }
 
+  bool hasWriteError() const { // Is any file not, or not completely, stored? Check after all data is written
+    return _writeError ||
+           (TarStreamState_e::WritingCheck == _streamState) ||
+           (TarStreamState_e::WritingFile == _streamState);
+  }
+
 private:
 
   void     clearHeader();
@@ -190,6 +196,7 @@ private:
   FileDestination_e _destination = FileDestination_e::ANY;    // Where to write the files
   TarStreamState_e _streamState  = TarStreamState_e::Initial; // Current stream state
   fs::File _currentFile;                                      // The file currently being handled
+  bool _writeError = false;                                   // Writing a file has failed
 };
 
 #endif // if FEATURE_TARSTREAM_SUPPORT

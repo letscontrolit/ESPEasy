@@ -244,6 +244,7 @@ public:
   struct tm tsRise, tsSet;
   struct tm sunRise;
   struct tm sunSet;
+  int8_t _sunCalculatedDay = -1;              // Local day of the month sunrise and sunset are calculated for
 private:
   timeSource_t _timeSource              = timeSource_t::No_time_source;
   timeSource_t extTimeSource            = timeSource_t::No_time_source;
