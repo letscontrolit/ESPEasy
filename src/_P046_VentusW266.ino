@@ -88,6 +88,7 @@
  *                        Number of values, VType and default value names now depend on the selected function
  *                        UV has a 2nd value (always 0), as a Domoticz UV device expects "UV;temp"
  *                        Use the default interval for existing tasks that were saved with interval 0
+ *                        Detach the interrupts on exit, reset the rain reference after a counter reset
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery (not supported)
  *                        Uncrustify source
  * 2023-07-24 tonhuisman: Fix compilation issues
@@ -345,6 +346,9 @@ boolean Plugin_046(uint8_t function, struct EventStruct *event, String& string)
     case PLUGIN_EXIT:
     {
       if (P046_data && (PCONFIG(0) == 0)) { // Only destruct instance when main unit is stopped
+        if (P046_data->Plugin_046_SCLKpin >= 0) { detachInterrupt(P046_data->Plugin_046_SCLKpin); }
+
+        if (P046_data->Plugin_046_nSELpin >= 0) { detachInterrupt(P046_data->Plugin_046_nSELpin); }
         delete P046_data;
         P046_data = nullptr;
       }
@@ -518,11 +522,11 @@ boolean Plugin_046(uint8_t function, struct EventStruct *event, String& string)
 
               if (rainnow > Plugin_046_lastraincount)
               { // per 5 min * 12 = per hour
-                Plugin_046_rainmmph      = static_cast<float>(rainnow - Plugin_046_lastraincount) * 12.0f;
-                Plugin_046_lastraincount = rainnow;
+                Plugin_046_rainmmph = static_cast<float>(rainnow - Plugin_046_lastraincount) * 12.0f;
               } else {
                 Plugin_046_rainmmph = 0;
               }
+              Plugin_046_lastraincount = rainnow; // Also after a counter reset (f.e. battery change)
             }
             UserVar.setFloat(event->TaskIndex, 0, Plugin_046_rainmmph);
             UserVar.setFloat(event->TaskIndex, 1, raincnt);
