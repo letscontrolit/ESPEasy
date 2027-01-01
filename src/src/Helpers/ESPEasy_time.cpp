@@ -52,6 +52,22 @@
 #define ESPEASY_NTP_DEBUG  0
 #endif
 
+#if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
+  #define ESPEASY_SIN(x)   sin(x) 
+  #define ESPEASY_ASIN(x)  asin(x)
+  #define ESPEASY_COS(x)   cos(x)
+  #define ESPEASY_ACOS(x)  acos(x)
+  // #define ESPEASY_TAN(x)   tan(x)
+  // #define ESPEASY_ATAN(x)  atan(x)
+#else
+  #define ESPEASY_SIN(x)   sinf(x)
+  #define ESPEASY_ASIN(x)  asinf(x)
+  #define ESPEASY_COS(x)   cosf(x)
+  #define ESPEASY_ACOS(x)  acosf(x)
+  // #define ESPEASY_TAN(x)   tanf(x)
+  // #define ESPEASY_ATAN(x)  atanf(x)
+#endif
+
 
 #define ESPEASY_NTP_TIMEOUT   1000
 
@@ -926,7 +942,7 @@ String ESPEasy_time::getSunsetTimeString(char delimiter, int secOffset) const {
 float ESPEasy_time::sunDeclination(int doy) {
   // Declination of the sun in radians
   // Formula 2008 by Arnold(at)Barmettler.com, fit to 20 years of average declinations (2008-2027)
-  return 0.409526325277017 * sinf(0.0169060504029192 * (doy - 80.0856919827619));
+  return 0.409526325277017 * ESPEASY_SIN(0.0169060504029192 * (doy - 80.0856919827619));
 }
 
 float ESPEasy_time::diurnalArc(float dec, float lat) {
@@ -935,20 +951,20 @@ float ESPEasy_time::diurnalArc(float dec, float lat) {
   float height = -50.0f / 60.0f * rad;
   float latRad = lat * rad;
 
-  const float cosLat = std::max(static_cast<float>(cosf(latRad)), 1.0e-6f); // Not 0 or negative at the poles
-  const float cosArc = (sinf(height) - sinf(latRad) * sinf(dec)) / (cosLat * cosf(dec));
+  const float cosLat = std::max(static_cast<float>(ESPEASY_COS(latRad)), 1.0e-6f); // Not 0 or negative at the poles
+  const float cosArc = (ESPEASY_SIN(height) - ESPEASY_SIN(latRad) * ESPEASY_SIN(dec)) / (cosLat * ESPEASY_COS(dec));
 
   if (cosArc >= 1.0f) { return 0.0f; }   // Polar night, no sunrise
 
   if (cosArc <= -1.0f) { return 12.0f; } // Midnight sun, no sunset
 
-  return 12.0f * acosf(cosArc) / M_PI;
+  return 12.0f * ESPEASY_ACOS(cosArc) / M_PI;
 }
 
 float ESPEasy_time::equationOfTime(int doy) {
   // Difference between apparent and mean solar time
   // Formula 2008 by Arnold(at)Barmettler.com, fit to 20 years of average equation of time (2008-2027)
-  return -0.170869921174742 * sinf(0.0336997028793971 * doy + 0.465419984181394) - 0.129890681040717 * sinf(
+  return -0.170869921174742 * ESPEASY_SIN(0.0336997028793971 * doy + 0.465419984181394) - 0.129890681040717 * ESPEASY_SIN(
     0.0178674832556871 * doy - 0.167936777524864);
 }
 
