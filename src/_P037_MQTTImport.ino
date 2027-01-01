@@ -504,6 +504,10 @@ boolean Plugin_037(uint8_t function, struct EventStruct *event, String& string)
         unparsedPayload.clear();
       }
 
+      # if P037_JSON_SUPPORT
+      const bool jsonParsed = continueProcessing; // Only set when JSON data is successfully parsed
+      # endif // if P037_JSON_SUPPORT
+
       // Get the Topic and see if it matches any of the subscriptions
       for (uint8_t x = 0; x < VARS_PER_TASK && processData; x++)
       {
@@ -543,6 +547,15 @@ boolean Plugin_037(uint8_t function, struct EventStruct *event, String& string)
           #  endif // P037_FILTER_PER_TOPIC
           # endif // if P037_JSON_SUPPORT
           {
+            # if P037_JSON_SUPPORT
+
+            if (jsonParsed) { // Start at the first attribute for each value
+              P037_data->iter    = P037_data->doc.begin();
+              continueProcessing = true;
+              key.clear();
+            }
+            # endif // if P037_JSON_SUPPORT
+
             do
             {
               # if P037_JSON_SUPPORT
@@ -720,7 +733,12 @@ boolean Plugin_037(uint8_t function, struct EventStruct *event, String& string)
                 }
                 # endif // if P037_JSON_SUPPORT
               }
-            } while (continueProcessing);
+            }
+            # if P037_JSON_SUPPORT
+            while (continueProcessing && (P037_data->iter != P037_data->doc.end()));
+            # else // if P037_JSON_SUPPORT
+            while (continueProcessing);
+            # endif // if P037_JSON_SUPPORT
           }
 
           success = true;

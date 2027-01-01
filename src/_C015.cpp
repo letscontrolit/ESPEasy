@@ -193,15 +193,8 @@ bool CPlugin_015(CPlugin::Function function, struct EventStruct *event, String& 
       void *ptr               = special_calloc(1, size);
 
       if (ptr != nullptr) {
+        // Must set all values before adding to the queue, or else checking for duplicates will not work.
         UP_C015_queue_element  element(new (ptr) C015_queue_element(event, valueCount));
-        success = C015_DelayHandler->addToQueue(std::move(element));
-      }
-
-      if (success) {
-        // Element was added.
-        // Now we try to append to the existing element
-        // and thus preventing the need to create a long string only to copy it to a queue element.
-        C015_queue_element& element = static_cast<C015_queue_element&>(*(C015_DelayHandler->sendQueue.back()));
 
         const String taskDeviceName = getTaskDeviceName(event->TaskIndex);
 
@@ -245,9 +238,10 @@ bool CPlugin_015(CPlugin::Function function, struct EventStruct *event, String& 
             }
             addLogMove(LOG_LEVEL_INFO, log);
           }
-          element.vPin[x] = vPinNumber;
-          move_special(element.txt[x], std::move(formattedValue));
+          element->vPin[x] = vPinNumber;
+          move_special(element->txt[x], std::move(formattedValue));
         }
+        success = C015_DelayHandler->addToQueue(std::move(element));
       }
       Scheduler.scheduleNextDelayQueue(SchedulerIntervalTimer_e::TIMER_C015_DELAY_QUEUE, C015_DelayHandler->getNextScheduleTime());
       break;

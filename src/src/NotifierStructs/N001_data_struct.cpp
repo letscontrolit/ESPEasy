@@ -423,6 +423,7 @@ bool NPlugin_001_send(const NotificationSettingsStruct& notificationsettings, St
 
         if (!failFlag) {
           bool   nextAddressAvailable = true;
+          bool   anyAccepted          = false;
           int    i                    = 0;
           String emailTo;
           const String receiver(tmp_ato);
@@ -442,12 +443,19 @@ bool NPlugin_001_send(const NotificationSettingsStruct& notificationsettings, St
             }
 #endif
 
-            if (!NPlugin_001_MTA(*client, strformat(F("RCPT TO:<%s>"), emailTo.c_str()), 250, clientTimeout))
-            {
-              break;
+            if (NPlugin_001_MTA(*client, strformat(F("RCPT TO:<%s>"), emailTo.c_str()), 250, clientTimeout)) {
+              anyAccepted = true;
+            } else {
+              // Continue with the next receiver
+              addLog(LOG_LEVEL_ERROR, concat(F("Email: Receiver not accepted: "), emailTo));
             }
             ++i;
             nextAddressAvailable = getNextMailAddress(receiver, emailTo, i);
+          }
+
+          if (!anyAccepted) {
+            failFlag = true;
+            break;
           }
         }
 

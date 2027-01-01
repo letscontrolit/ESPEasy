@@ -122,13 +122,13 @@ boolean Plugin_075(uint8_t function, struct EventStruct *event, String& string)
 
       addFormSubHeader(F("")); // Blank line, vertical space.
       addFormHeader(F("Nextion Command Statements (Optional)"));
-      P075_data_struct *P075_data = static_cast<P075_data_struct *>(getPluginTaskData(event->TaskIndex));
-
-      if (nullptr != P075_data) {
-        P075_data->loadDisplayLines(event->TaskIndex);
+      {
+        // Also show the lines when the task is disabled, or else they will be cleared on save.
+        String displayLines[P75_Nlines];
+        LoadCustomTaskSettings(event->TaskIndex, displayLines, P75_Nlines, P75_Nchars);
 
         for (int varNr = 0; varNr < P75_Nlines; varNr++) {
-          addFormTextBox(concat(F("Line "), varNr + 1), getPluginCustomArgName(varNr), P075_data->displayLines[varNr], P75_Nchars - 1);
+          addFormTextBox(concat(F("Line "), varNr + 1), getPluginCustomArgName(varNr), displayLines[varNr], P75_Nchars - 1);
         }
       }
 

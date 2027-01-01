@@ -88,15 +88,8 @@ bool CPlugin_008(CPlugin::Function function, struct EventStruct *event, String& 
       void *ptr               = special_calloc(1, size);
 
       if (ptr != nullptr) {
+        // Must set all values before adding to the queue, or else checking for duplicates will not work.
         UP_C008_queue_element  element(new (ptr) C008_queue_element(event, valueCount));
-        success = C008_DelayHandler->addToQueue(std::move(element));
-      }
-
-      if (success) {
-        // Element was added.
-        // Now we try to append to the existing element
-        // and thus preventing the need to create a long string only to copy it to a queue element.
-        C008_queue_element& element = static_cast<C008_queue_element&>(*(C008_DelayHandler->sendQueue.back()));
 
         // Collect the values at the same run, to make sure all are from the same sample
         // LoadTaskSettings(event->TaskIndex); // FIXME TD-er: This can probably be removed
@@ -128,15 +121,16 @@ bool CPlugin_008(CPlugin::Function function, struct EventStruct *event, String& 
             }
 # endif // ifndef BUILD_NO_DEBUG
             txt.replace(F("%value%"), formattedValue);
-            move_special(element.txt[x], std::move(txt));
+            move_special(element->txt[x], std::move(txt));
 # ifndef BUILD_NO_DEBUG
 
             if (loglevelActiveFor(LOG_LEVEL_DEBUG_MORE)) {
-              addLog(LOG_LEVEL_DEBUG_MORE, concat(F("C008 : "), element.txt[x]));
+              addLog(LOG_LEVEL_DEBUG_MORE, concat(F("C008 : "), element->txt[x]));
             }
 # endif // ifndef BUILD_NO_DEBUG
           }
         }
+        success = C008_DelayHandler->addToQueue(std::move(element));
       }
       Scheduler.scheduleNextDelayQueue(SchedulerIntervalTimer_e::TIMER_C008_DELAY_QUEUE, C008_DelayHandler->getNextScheduleTime());
       break;

@@ -1360,7 +1360,7 @@ static bool splitHostPortString(const String& hostPortString, String& host, uint
 
 bool splitUserPass_HostPortString(const String& hostPortString, String& user, String& pass, String& host, uint16_t& port)
 {
-  const int pos_at = hostPortString.indexOf('@');
+  const int pos_at = hostPortString.lastIndexOf('@'); // Password may also contain a '@'
 
   if (pos_at != -1) {
     user = hostPortString.substring(0, pos_at);
@@ -1388,10 +1388,7 @@ String splitURL(const String& fullURL, String& user, String& pass, String& host,
   const int endhost = fullURL.indexOf('/', starthost);
   splitUserPass_HostPortString(fullURL.substring(starthost, endhost), user, pass, host, port);
 
-  if (endhost == -1) {
-    return EMPTY_STRING;
-  }
-
+  // Must be handled before checking for a path, as "https://hostname" is also valid
   if (starthost > 3) {
     protocol = fullURL.substring(0, starthost - 3);
     protocol.toLowerCase(); // Shouldn't be problematic
@@ -1401,6 +1398,10 @@ String splitURL(const String& fullURL, String& user, String& pass, String& host,
       port = 443;
     }
     #endif // if FEATURE_HTTP_TLS
+  }
+
+  if (endhost == -1) {
+    return EMPTY_STRING;
   }
 
   int startfile = fullURL.lastIndexOf('/');
@@ -1414,7 +1415,9 @@ String splitURL(const String& fullURL, String& user, String& pass, String& host,
 # if defined(CORE_POST_2_6_0) || defined(ESP32)
 #  if FEATURE_TLS
 
-static String joinURL(const String& user, const String& pass, const String& host, uint16_t& port, const String& uri, const String& protocol)
+// Credentials should not be included in the URL, as a '/' or '@' in the password will break the URL.
+// Use http.setAuthorization() instead.
+static String joinURL(const String& host, uint16_t& port, const String& uri, const String& protocol)
 {
   String fullURL;
   if (protocol.isEmpty()) {
@@ -1423,12 +1426,6 @@ static String joinURL(const String& user, const String& pass, const String& host
   } else {
     fullURL += protocol;
     if (!fullURL.endsWith(F("://"))) { fullURL += F("://"); }
-  }
-  if (!user.isEmpty() && !pass.isEmpty()) {
-    fullURL += user;
-    fullURL += ':';
-    fullURL += pass;
-    fullURL += '@';
   }
   if (host.isEmpty()) { return EMPTY_STRING; }
   fullURL += host;
@@ -1597,6 +1594,28 @@ static void log_http_result(const ESPEasy_HTTPClient& http,
 }
 
 # endif // ifndef BUILD_NO_DEBUG
+// Add all headers from a multi-line string
+static void addHttpHeaders(ESPEasy_HTTPClient& http, const String& header)
+{
+  int headerpos = 0;
+  String name, value;
+
+  while (splitHeaders(headerpos, header, name, value)) {
+    // Disabled the check to exclude "Authorization", due to:
+    //   https://github.com/letscontrolit/ESPEasy/issues/4364
+    // Check was added for: https://github.com/letscontrolit/ESPEasy/issues/4355
+    // However, I doubt this was the actual bug. More likely the supplied credential strings were not entirely empty for whatever reason.
+    //
+    // Work-around to not add Authorization header since the HTTPClient code
+    // only ignores this when base64Authorication is set.
+
+    //      if (!name.equalsIgnoreCase(F("Authorization"))) {
+    http.addHeader(name, value);
+
+    //      }
+  }
+}
+
 // Initiate the HTTP connection.
 // Also try to authenticate using either Basic auth or Digest.
 // @retval HTTP return code.
@@ -1693,10 +1712,9 @@ static int http_authenticate(const String& logIdentifier,
   scrubDNS();
 # if defined(CORE_POST_2_6_0) || defined(ESP32)
 #  if FEATURE_TLS
-  const String fullURL = joinURL(user, pass, host, port, uri, protocol);
+  const String fullURL = joinURL(host, port, uri, protocol);
 #ifndef LIMIT_BUILD_SIZE
-  // Do not log the credentials
-  addLog(LOG_LEVEL_INFO, concat(F("SendToHTTP full URL: "), joinURL(EMPTY_STRING, EMPTY_STRING, host, port, uri, protocol)));
+  addLog(LOG_LEVEL_INFO, concat(F("SendToHTTP full URL: "), fullURL));
 #endif
   if (fullURL.startsWith(F("https")))
     http.begin(fullURL, nullptr); // HTTPS
@@ -1712,25 +1730,7 @@ static int http_authenticate(const String& logIdentifier,
   const char *keys[] = { "WWW-Authenticate" };
   http.collectHeaders(keys, 1);
 
-  {
-    int headerpos = 0;
-    String name, value;
-
-    while (splitHeaders(headerpos, header, name, value)) {
-      // Disabled the check to exclude "Authorization", due to:
-      //   https://github.com/letscontrolit/ESPEasy/issues/4364
-      // Check was added for: https://github.com/letscontrolit/ESPEasy/issues/4355
-      // However, I doubt this was the actual bug. More likely the supplied credential strings were not entirely empty for whatever reason.
-      //
-      // Work-around to not add Authorization header since the HTTPClient code
-      // only ignores this when base64Authorication is set.
-
-      //      if (!name.equalsIgnoreCase(F("Authorization"))) {
-      http.addHeader(name, value);
-
-      //      }
-    }
-  }
+  addHttpHeaders(http, header);
   String tmp = HttpMethod;
   const char* httpMethod_cstr = &tmp[0];
 
@@ -1759,12 +1759,12 @@ static int http_authenticate(const String& logIdentifier,
       http.setAuthorizationType(""); // Default type is "Basic" and "Digest" is already part of the string generated by getDigestAuth()
 # endif
 # endif
-      const String authorization = getDigestAuth(authReq, user, pass, F("GET"), uri, 1);
+      const String authorization = getDigestAuth(authReq, user, pass, HttpMethod, uri, 1);
 
       http.end();
 # if defined(CORE_POST_2_6_0) || defined(ESP32)
 #  if FEATURE_TLS
-      const String fullURL = joinURL(user, pass, host, port, uri, EMPTY_STRING);
+      const String fullURL = joinURL(host, port, uri, protocol);
       if (fullURL.startsWith(F("https")))
         http.begin(fullURL, nullptr); // HTTPS
       else 
@@ -1776,6 +1776,7 @@ static int http_authenticate(const String& logIdentifier,
       http.begin(client, host, port, uri);
 # endif // if defined(CORE_POST_2_6_0) || defined(ESP32)
 
+      addHttpHeaders(http, header); // Headers are cleared by http.begin()
       http.addHeader(F("Authorization"), authorization);
 
       // start connection and send HTTP header (and body)
@@ -2045,9 +2046,16 @@ bool downloadFile(const String& url, String file_save, const String& user, const
       stream = &client;
     }
 
+    bool success = true;
+
+    if (len < 0) {
+      // Size is not known, f.e. when using chunked transfer encoding.
+      // Let the HTTP client handle this, or else the chunk headers will also be stored in the file.
+      success = http.writeToStream(&f) >= 0;
+    }
 
     // read all data from server
-    while (http.connected() && (len > 0 || len == -1)) {
+    while (http.connected() && (len > 0)) {
       // read up to downloadBuffSize at a time.
       size_t bytes_to_read = downloadBuffSize;
 
@@ -2088,6 +2096,13 @@ bool downloadFile(const String& url, String file_save, const String& user, const
     f.close();
     http.end();
     client.stop();
+
+    if (!success || (len > 0)) { // Connection lost before all data was received
+      error = concat(F("Incomplete download: "), file_save);
+      addLog(LOG_LEVEL_ERROR, error);
+      tryDeleteFile(file_save);
+      return false;
+    }
 #ifndef BUILD_NO_DEBUG
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
       addLog(LOG_LEVEL_INFO, strformat(F("downloadFile: %s Success"), file_save.c_str()));
@@ -2186,14 +2201,15 @@ bool downloadFirmware(const String& url, String& file_save, String& user, String
       }
       backgroundtasks();
     }
+
+    if (error.isEmpty() && (len > 0)) { // Connection lost before all data was received
+      error = concat(F("Incomplete download: "), file_save);
+    }
+  } else {
+    error = concat(F("Can't start firmware update: "), file_save);
   }
   http.end();
   client.stop();
-#ifndef BUILD_NO_DEBUG
-  if (error.isEmpty() && loglevelActiveFor(LOG_LEVEL_INFO)) {
-    addLog(LOG_LEVEL_INFO, strformat(F("downloadFile: %s Success"), file_save.c_str()));
-  }
-#endif
 
   uint8_t errorcode = 0;
 
@@ -2236,6 +2252,11 @@ bool downloadFirmware(const String& url, String& file_save, String& user, String
     error += concat(F(" Error: "), errorcode);
 # endif // ifdef ESP32
   } else {
+#ifndef BUILD_NO_DEBUG
+    if (loglevelActiveFor(LOG_LEVEL_INFO)) {
+      addLog(LOG_LEVEL_INFO, strformat(F("downloadFile: %s Success"), file_save.c_str()));
+    }
+#endif
     if (Settings.UseRules) {
       eventQueue.addMove(concat(F("ProvisionFirmware#success="), file_save));
     }

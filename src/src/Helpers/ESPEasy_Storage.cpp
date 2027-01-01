@@ -852,6 +852,10 @@ String SaveSettings(bool forFactoryReset)
                        0,
                        reinterpret_cast<const uint8_t *>(&Settings),
                        sizeof(Settings));
+
+      if (!err.isEmpty()) {
+        Settings.forceSave(); // Not saved, so clear the updated checksum to try again on next save
+      }
     }
 #ifndef BUILD_NO_DEBUG
     else {
@@ -968,6 +972,10 @@ String SaveSecuritySettings(bool forFactoryReset) {
                      0,
                      reinterpret_cast<const uint8_t *>(&SecuritySettings),
                      sizeof(SecuritySettings));
+
+    if (!err.isEmpty()) {
+      SecuritySettings.forceSave(); // Not saved, so clear the updated checksum to try again on next save
+    }
 
     // Security settings are saved, may be update of WiFi settings or hostname.
     if (!forFactoryReset) {
@@ -1332,6 +1340,10 @@ String SaveTaskSettings(taskIndex_t TaskIndex)
                      reinterpret_cast<const uint8_t *>(&ExtraTaskSettings),
                      sizeof(struct ExtraTaskSettingsStruct));
 
+    if (!err.isEmpty()) {
+      Cache.clearTaskCache(TaskIndex); // Not saved, so clear the updated checksum to try again on next save
+    }
+
 #ifndef BUILD_NO_DEBUG
     if (err.isEmpty()) {
       err = checkTaskSettings(TaskIndex);
@@ -1542,10 +1554,18 @@ String SaveControllerSettings(controllerIndex_t ControllerIndex, ControllerSetti
   const String res = SaveToFile(SettingsType::Enum::ControllerSettings_Type, ControllerIndex,
                                 reinterpret_cast<const uint8_t *>(&controller_settings), sizeof(controller_settings));
 
-  Cache.controllerSettings_checksums[ControllerIndex] = checksum;
-  #ifdef ESP32
-  Cache.setControllerSettings(ControllerIndex, controller_settings);
-  #endif // ifdef ESP32
+  if (res.isEmpty()) {
+    Cache.controllerSettings_checksums[ControllerIndex] = checksum;
+    #ifdef ESP32
+    Cache.setControllerSettings(ControllerIndex, controller_settings);
+    #endif // ifdef ESP32
+  } else {
+    // Not saved, so clear the checksum to try again on next save
+    Cache.controllerSettings_checksums[ControllerIndex] = ChecksumType();
+    #ifdef ESP32
+    Cache.clearControllerSettings(ControllerIndex);
+    #endif // ifdef ESP32
+  }
   STOP_TIMER(SAVE_CONTROLLER_SETTINGS);
 
   return res;
