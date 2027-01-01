@@ -428,17 +428,20 @@ boolean Plugin_052(uint8_t function, struct EventStruct *event, String& string) 
               int status = P052_data->modbus.readInputRegister(P052_IR29_FW_REV, errorcode);
 
               if (errorcode == 0) {
-                int relayStatus = (status >> 8) & 0x1;
-                UserVar.setFloat(event->TaskIndex, varnr, relayStatus);
-                log += F("relay status=");
-                log += relayStatus;
+                value = (status >> 8) & 0x1;
               }
+              logPrefix = F("relay status=");
               break;
             }
             case 5: {
               int temperatureAdjustment = P052_data->modbus.readInputRegister(P052_IR11_MEASURED_CONCENTRATION_UNFILTERED, errorcode);
               value     = static_cast<float>(temperatureAdjustment);
               logPrefix = F("temp adj=");
+              break;
+            }
+            case 6: {
+              value     = P052_data->modbus.readHoldingRegister(P052_HR14_ABC_PERIOD, errorcode);
+              logPrefix = F("abc_per=");
               break;
             }
 
