@@ -145,6 +145,13 @@ void P022_data_struct::Plugin_022_Frequency(int address, uint16_t freq)
 {
   int i2cAddress = address;
 
+  // Keep within the supported range, 0 = not set, use default
+  if ((freq == 0) || (freq > PCA9685_MAX_FREQUENCY)) {
+    freq = PCA9685_MAX_FREQUENCY;
+  } else if (freq < PCA9685_MIN_FREQUENCY) {
+    freq = PCA9685_MIN_FREQUENCY;
+  }
+
   Plugin_022_writeRegister(i2cAddress, PLUGIN_022_PCA9685_MODE1, (uint8_t)0x0);
   freq *= 0.9f;
 
