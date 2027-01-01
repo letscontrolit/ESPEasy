@@ -1,0 +1,191 @@
+.. include:: ../Plugin/_plugin_substitutions_p09x.repl
+.. _P096_page:
+
+|P096_typename|
+==================================================
+
+|P096_shortinfo|
+
+Plugin details
+--------------
+
+Type: |P096_type|
+
+Name: |P096_name|
+
+Status ESP32: |P096_status|
+
+Status ESP8266: |P096_status_lb|
+
+GitHub: |P096_github|_
+
+Maintainer: |P096_maintainer|
+
+Used libraries: |P096_usedlibraries|
+
+Description
+-----------
+
+An eInk, or ePaper, display keeps showing its content without using any power, and only needs power to change that content. Updating the display is rather slow, and the display usually flashes a few times during an update, so these displays are best used for information that doesn't change often.
+
+This plugin supports these display models:
+
+* **IL3897** with resolution 250 x 122 pixels, used on the Lolin ePaper 2.13" shield
+* **UC8151D** with resolution 212 x 104 pixels
+* **SSD1680** with resolution 250 x 122 pixels
+* **Waveshare 2.7"** with resolution 264 x 176 pixels
+
+The plugin can be configured to show predefined text, a reservation for up to 24 lines is made, but only the lines that can fit on-screen will be shown, or via commands, sent via http or from rules, text or graphical elements like lines, rectangles, circles, pixels, etc., can be shown.
+
+Hardware
+--------
+
+Connections
+^^^^^^^^^^^
+
+These displays are connected using the SPI interface, so SPI has to be enabled on the Hardware page.
+
+.. code-block:: none
+
+  ESP         eInk
+  --------    ------
+  3V3     --- VCC
+  GND     --- GND
+  MOSI    --> DIN/SDI
+  CLK     --> CLK/SCK
+  (gpio)  --> CS
+  (gpio)  --> DC
+  (gpio)  --> RST (optional, Reset)
+  (gpio)  <-- BUSY (optional)
+
+  (gpio) = configurable GPIO pin.
+
+
+Device configuration
+--------------------
+
+* **Name**: A unique name should be entered here.
+
+* **Enabled**: The device can be disabled or enabled. When not enabled the device should not use any resources.
+
+Actuator
+^^^^^^^^
+
+* **GPIO -> EPD CS**: Select the GPIO pin to use for the ``CS`` connection.
+
+* **GPIO -> EPD DC**: The GPIO pin to use for the ``DC`` connection (Data/Command).
+
+* **GPIO -> EPD RST**: Select the GPIO pin to use for the ``RST`` (reset) connection. If no free pin is available, it can be set to *None*. For proper operation it may then need to be wired to the Reset connection on the ESP, so the device is initialized correctly.
+
+Device Settings
+^^^^^^^^^^^^^^^
+
+* **GPIO -> EPD BUSY**: Select the GPIO pin to use for the ``BUSY`` connection, used by the display to signal that it is still updating. If set to *None*, a fixed delay is used instead.
+
+* **eInk display model**: Select the hardware model that is connected, see the list above.
+
+Layout
+^^^^^^
+
+* **Rotation**: Depending on how the display is to be mounted/installed, it may be needed to rotate the content. The available options, Normal, +90°, +180° and +270°, rotate the display in a clock-wise direction.
+
+* **Greyscale levels**: Select the colors that are supported by the display: Monochrome, black, white and red, or black, white and 2 levels of grey.
+
+* **Text print Mode**: Defines the handling of text when predefined text or text via the ``txt`` or ``txtfull`` subcommands (see below) is displayed.
+
+Available options:
+
+* *Continue to next line* Simply 'prints' all text to the display, with automatic overflow to the next line(s) if the text doesn't fit on the current line.
+* *Truncate exceeding message* Display the provided message, but any excess at the right border of the display is discarded.
+* *Clear then truncate exceeding message* Clear from the current cursor position to the end of the display, then display the provided message, but any excess at the right border of the display is discarded.
+* *Truncate, centered if maxWidth set* Like *Truncate exceeding message* but centered in available width when that is provided (in ``txtfull`` subcommand).
+
+Default setting is *Continue to next line*.
+
+* **Default font**: If fonts are available in the build (excluded from some builds because of .bin size issues), the default font at initialization can be selected. The names/numbers that can be used in the ``<trigger>,font,<fontname|fontnr>`` are shown in the combobox, and documented below in the **AdafruitGFX_Helper** documentation. The font numbers aren't consecutive if all fonts aren't included, to keep them consistent across builds.
+
+* **Font scaling**: The scaling factor for the currently active font. Select a factor between 1 and 10.
+
+* **Write Command trigger**: The command to handle any commands for this device can be selected here. This can make the commands compatible with other displays, using the same command structure via the ESPEasy Adafruit Graphics helper class.
+
+Available options:
+
+* *epd*
+* *eink*
+* *epaper*
+* *il3897*
+* *uc8151d*
+* *ssd1680*
+* *ws2in7*
+
+The command is handled non-case sensitive. See below for available commands and subcommands.
+
+* **Text Coordinates in col/row**: When checked, the coordinates for the ``txp``, ``txz`` and ``txtfull`` subcommands will be handled in cursor columns & rows, instead of pixels. Column and row are calculated from the current font size and font scaling settings.
+
+* **Use -1px offset for txp & txtfull**: For backward compatibility with the previous, non-AdafruitGFX_helper based, plugin implementation, that used 0-based coordinates, an offset of -1 pixel can be applied to the ``txp``, ``txz`` and ``txtfull`` subcommands. This option is enabled by default.
+
+* **Background-fill for text**: When checked, for any text-line sent to the screen, the entire background (including top and bottom lines) will have the provided background color, *unless* transparent is used (Background color == Foreground color). Default checked.
+
+Content
+^^^^^^^
+
+* **Foreground color**:
+
+* **Background color**:
+
+These are the default colors, used to display the content as configured below (if any). The background color is also used as the Clear screen color. By default, black text on a white background is used.
+
+The color names that can be used are: White, Black, Inverse, Red, Light and Dark, where Red is only available on displays supporting that color, and Light and Dark on displays supporting greyscales.
+
+If the Foreground and Background colors are the same, the background color will become ``transparent``.
+
+* **Line 1..24**: Predefined content can be specified. The number of lines available depends on the size of the display, the font used, the font scaling that is set and the selected rotation.
+
+The usual variables, like ``[Taskname#Valuename]``, or ``%v1%``, system variables, formulas and functions can be used.
+
+Input length is limited to 60 characters per line. If a longer calculated text is needed for a line, then it should be set from the rules or from an external source via http commands.
+
+Next to Line 24, the remaining capacity in characters is displayed. There is limited storage per task available for these settings, an error message will be shown after (trying to) save the settings if that is exceeded, **any excess content will be discarded!**
+
+* **Interval**: By default, Interval will be set to 0. If set to a non-zero value, the pre-configured content will be updated automatically using that interval (seconds). As updating the display is slow, and the number of updates during the lifetime of an eInk display is limited, using a short interval is not recommended.
+
+Values
+^^^^^^
+
+The current text-cursor position is available in 2 variables **CursorX** and **CursorY**, that will be updated on every change of text or received command. **No** events are generated, and these values will never be sent to controllers.
+
+The values can be used in rules, if desired. They will follow the **Text Coordinates in col/row** setting.
+
+Commands available
+^^^^^^^^^^^^^^^^^^
+
+Every drawing command updates the display, that can take a few seconds. To draw multiple items in a single update, use the ``seq_start`` and ``seq_end`` subcommands, for example from rules:
+
+.. code-block:: text
+
+  on ShowStatus do
+    epdcmd,seq_start,white
+    epd,txtfull,10,10,2,black,white,'Temperature'
+    epd,txtfull,10,40,3,black,white,'[BME#Temperature] C'
+    epdcmd,seq_end
+  endon
+
+.. include:: P096_commands.repl
+.. include:: AdaGFX_commands.repl
+
+Values
+------
+
+.. include:: AdaGFX_values.repl
+
+
+
+Change log
+----------
+
+.. versionchanged:: 2.0
+  ...
+
+  |added| 2027-01-01 Add documentation.
+
+  |added| 2025-08-13 Enable use of secondary SPI bus.

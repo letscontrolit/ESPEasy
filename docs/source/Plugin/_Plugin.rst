@@ -437,6 +437,7 @@ There are different released versions of ESP Easy:
    ":ref:`P093_page`","|P093_status|","|P093_status_lb|","P093"
    ":ref:`P094_page`","|P094_status|","|P094_status_lb|","P094"
    ":ref:`P095_page`","|P095_status|","|P095_status_lb|","P095"
+   ":ref:`P096_page`","|P096_status|","|P096_status_lb|","P096"
    ":ref:`P097_page`","|P097_status|","|P097_status_lb|","P097"
    ":ref:`P098_page`","|P098_status|","|P098_status_lb|","P098"
    ":ref:`P099_page`","|P099_status|","|P099_status_lb|","P099"

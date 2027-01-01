@@ -13,6 +13,10 @@ void initI2C();
 void I2CSelectHighClockSpeed(uint8_t i2cBus);
 void I2CSelectLowClockSpeed(uint8_t i2cBus);
 void I2CSelect_Max100kHz_ClockSpeed(uint8_t i2cBus);
+
+// Select the I2C bus that is configured for the PCF & MCP GPIO extenders.
+// Does nothing when only a single I2C bus is available.
+void I2CSelectPCFMCP_bus();
 void I2CForceResetBus_swap_pins(uint8_t i2cBus,
                                 uint8_t address);
 
@@ -59,6 +63,25 @@ private:
   #if FEATURE_I2CMULTIPLEXER
   uint8_t  _muxChannels[getI2CBusCount()];
   #endif // if FEATURE_I2CMULTIPLEXER
+};
+
+// Select the I2C bus that is configured for the PCF & MCP GPIO extenders,
+// and restore the previous selection when the object goes out of scope.
+// To be used when accessing PCF/MCP outside of a task, like for commands and timers.
+// Does nothing when only a single I2C bus is available.
+class I2C_PCFMCP_selection_guard {
+public:
+
+  I2C_PCFMCP_selection_guard();
+
+  I2C_PCFMCP_selection_guard(const I2C_PCFMCP_selection_guard&)            = delete;
+  I2C_PCFMCP_selection_guard& operator=(const I2C_PCFMCP_selection_guard&) = delete;
+
+private:
+
+  #if FEATURE_I2C_MULTIPLE
+  const I2C_selection_guard _guard;
+  #endif // if FEATURE_I2C_MULTIPLE
 };
 #endif
 #endif // ifndef HELPERS_HARDWARE_I2C_H

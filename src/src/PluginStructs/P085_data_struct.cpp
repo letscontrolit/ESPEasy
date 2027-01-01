@@ -63,7 +63,7 @@ int p085_storageValueToBaudrate(uint8_t baudrate_setting) {
     case 4:
       return 19200;
     case 5:
-      return 38500;
+      return 38400;
   }
   return 19200;
 }

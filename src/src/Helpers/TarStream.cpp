@@ -445,6 +445,18 @@ uint32_t TarStream::clearAndCalculateHeaderChecksum() {
   return chksum;
 }
 
+int TarStream::readCurrentFile() {
+  const int result = _currentFile.read(); // Always read, to move to the next position
+
+  for (auto it = _blankRanges.begin(); it != _blankRanges.end(); ++it) {
+    if ((_tarPosition >= it->offset) && ((_tarPosition - it->offset) < it->size) &&
+        matchFileType(_currentIndex.fileName, it->fileType)) {
+      return 0;
+    }
+  }
+  return result;
+}
+
 int TarStream::read() {
   int result = EOF;
 
@@ -495,7 +507,7 @@ int TarStream::read() {
 
         if (_currentFile) {
           if (_tarPosition < _currentFile.size()) {
-            result       = _currentFile.read();
+            result       = readCurrentFile();
             _streamState = TarStreamState_e::ReadingFile;
             # if TAR_STREAM_DEBUG
             addLog(LOG_LEVEL_INFO, F("TarStream: Switch from ReadingHeader to ReadingFile"));
@@ -528,7 +540,7 @@ int TarStream::read() {
         _tarPosition++;
 
         if (_tarPosition < _currentFile.size()) {
-          result = _currentFile.read();
+          result = readCurrentFile();
           break;
         } else if (_tarPosition < _currentIndex.tarSize) {
           _currentFile.close();
@@ -731,6 +743,12 @@ bool TarStream::addFile(const String& fileName,
   _tarRemaining = _tarSize;
 
   return true;
+}
+
+void TarStream::blankRange(FileType::Enum fileType,
+                           size_t         offset,
+                           size_t         size) {
+  _blankRanges.emplace_back(fileType, offset, size);
 }
 
 bool TarStream::isFileIncluded(const String& filename) {
