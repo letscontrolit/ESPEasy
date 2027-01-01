@@ -36,11 +36,11 @@ void ModbusRTU_struct::reset() {
   _reads_nodata     = 0;
 }
 
-bool ModbusRTU_struct::init(const ESPEasySerialPort port, const int16_t serial_rx, const int16_t serial_tx, int16_t baudrate, uint8_t address) {
+bool ModbusRTU_struct::init(const ESPEasySerialPort port, const int16_t serial_rx, const int16_t serial_tx, uint32_t baudrate, uint8_t address) {
   return init(port, serial_rx, serial_tx, baudrate, address, -1);
 }
 
-bool ModbusRTU_struct::init(const ESPEasySerialPort port, const int16_t serial_rx, const int16_t serial_tx, int16_t baudrate, uint8_t address, int8_t dere_pin) {
+bool ModbusRTU_struct::init(const ESPEasySerialPort port, const int16_t serial_rx, const int16_t serial_tx, uint32_t baudrate, uint8_t address, int8_t dere_pin) {
   if ((serial_rx < 0) || (serial_tx < 0)) {
     return false;
   }
@@ -210,7 +210,7 @@ void ModbusRTU_struct::buildFrame(uint8_t slaveAddress, uint8_t functionCode,
 void ModbusRTU_struct::build_modbus_MEI_frame(uint8_t slaveAddress, uint8_t device_id,
                                               uint8_t object_id) {
   _sendframe[0] = slaveAddress;
-  _sendframe[1] = 0x2B;
+  _sendframe[1] = MODBUS_CMD_READ_DEVICE_ID;
   _sendframe[2] = 0x0E;
 
   // The parameter "Read Device ID code" allows to define four access types :
@@ -421,6 +421,41 @@ void ModbusRTU_struct::logModbusException(uint8_t value) {
     return log;
    }
  */
+
+// Get the expected total length of a reply, including slave address and CRC
+// @retval 0 when not yet enough data is received to determine the length
+static size_t getExpectedReplyLength(const uint8_t *buf, size_t used) {
+  if (used < 3) { return 0; }
+  const uint8_t functionCode = buf[1];
+
+  if ((functionCode & 0x80) != 0) { return 5; } // Exception reply: address, function, exception code, CRC
+
+  switch (functionCode) {
+    case MODBUS_WRITE_SINGLE_REGISTER:
+    case MODBUS_WRITE_MULTIPLE_REGISTERS:
+      return 8; // address, function, 2x register, 2x value or nr. of registers, CRC
+    case MODBUS_CMD_WRITE_RAM:
+    case MODBUS_CMD_WRITE_EEPROM:
+      return 4; // address, function, CRC
+    case MODBUS_CMD_READ_DEVICE_ID:
+    {
+      // Header of 8 bytes, the last one is the number of objects.
+      // Each object has an id, a length and the object data.
+      if (used < 8) { return 0; }
+      size_t pos = 8;
+
+      for (uint8_t i = 0; i < buf[7]; ++i) {
+        if (used < (pos + 2)) { return 0; }
+        pos += 2 + buf[pos + 1];
+      }
+      return pos + 2;
+    }
+  }
+
+  // Read replies: address, function, nr. of bytes, data, CRC
+  return 3 + buf[2] + 2;
+}
+
 uint8_t ModbusRTU_struct::processCommand() {
   // CRC-calculation
   unsigned int crc =
@@ -470,12 +505,12 @@ uint8_t ModbusRTU_struct::processCommand() {
         _recv_buf[_recv_buf_used++] = easySerial->read();
       }
 
-      if (_recv_buf_used > 2) {                                         // got length
-        if (_recv_buf_used >= (3 + _recv_buf[2] + 2)) {                 // got whole pkt
-          crc          = ModRTU_CRC(_recv_buf, _recv_buf_used);         // crc16 is 0 for whole valid pkt
-          validPacket  = (crc == 0) && (_recv_buf[0] == _sendframe[0]); // check crc and address
-          return_value = 0;                                             // reset return value
-        }
+      const size_t expectedLength = getExpectedReplyLength(_recv_buf, _recv_buf_used);
+
+      if ((expectedLength != 0) && (_recv_buf_used >= expectedLength)) { // got whole pkt
+        crc          = ModRTU_CRC(_recv_buf, _recv_buf_used);            // crc16 is 0 for whole valid pkt
+        validPacket  = (crc == 0) && (_recv_buf[0] == _sendframe[0]);    // check crc and address
+        return_value = 0;                                                // reset return value
       }
       delay(0);
     }
