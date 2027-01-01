@@ -88,7 +88,7 @@ float p085_readValue(uint8_t query, struct EventStruct *event) {
         return P085_data->modbus.read_32b_HoldingRegister(0x304) * 10.0f;     // 0.01 kWh => Wh
       case P085_QUERY_Wh_net:
         // Net energy is a signed value
-        return static_cast<int32_t>(P085_data->modbus.read_32b_HoldingRegister(0x306)) * 10.0f; // 0.01 kWh => Wh
+        return fromTwosComplement(P085_data->modbus.read_32b_HoldingRegister(0x306), 32) * 10.0f; // 0.01 kWh => Wh
       case P085_QUERY_h_tot:
         return P085_data->modbus.read_32b_HoldingRegister(0x280) / 100.0f;
       case P085_QUERY_h_load:
