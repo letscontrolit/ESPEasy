@@ -1439,11 +1439,23 @@ int8_t SettingsStruct_tmpl<N_TASKS>::getI2CMultiplexerResetPin(uint8_t i2cBus) c
 #endif
 #if FEATURE_ETHERNET
 template<uint32_t N_TASKS>
+bool SettingsStruct_tmpl<N_TASKS>::isEthernetRMII_enabled() const {
+  // Network adapter type is set per network, NetworkMedium and ETH_Phy_Type are no longer updated.
+  constexpr uint8_t NWPLUGIN_ID_ETH_RMII = 3;
+
+  for (ESPEasy::net::networkIndex_t x = 0; x < NETWORK_MAX; ++x) {
+    if (getNetworkEnabled(x) && (getNWPluginID_for_network(x).value == NWPLUGIN_ID_ETH_RMII)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+template<uint32_t N_TASKS>
 bool SettingsStruct_tmpl<N_TASKS>::isEthernetPin(int8_t pin) const {
   #if FEATURE_ETHERNET
   if (pin < 0) return false;
-  if (NetworkMedium == ESPEasy::net::NetworkMedium_t::Ethernet &&
-      !ESPEasy::net::isSPI_EthernetType(ETH_Phy_Type)) {
+  if (isEthernetRMII_enabled()) {
   #if CONFIG_ETH_USE_ESP32_EMAC && FEATURE_ETHERNET
   #ifdef ESP32P4
   switch (pin) {
