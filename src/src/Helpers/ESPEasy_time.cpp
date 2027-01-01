@@ -926,7 +926,7 @@ String ESPEasy_time::getSunsetTimeString(char delimiter, int secOffset) const {
 float ESPEasy_time::sunDeclination(int doy) {
   // Declination of the sun in radians
   // Formula 2008 by Arnold(at)Barmettler.com, fit to 20 years of average declinations (2008-2027)
-  return 0.409526325277017 * sin(0.0169060504029192 * (doy - 80.0856919827619));
+  return 0.409526325277017 * sinf(0.0169060504029192 * (doy - 80.0856919827619));
 }
 
 float ESPEasy_time::diurnalArc(float dec, float lat) {
@@ -935,20 +935,20 @@ float ESPEasy_time::diurnalArc(float dec, float lat) {
   float height = -50.0f / 60.0f * rad;
   float latRad = lat * rad;
 
-  const float cosLat = std::max(static_cast<float>(cos(latRad)), 1.0e-6f); // Not 0 or negative at the poles
-  const float cosArc = (sin(height) - sin(latRad) * sin(dec)) / (cosLat * cos(dec));
+  const float cosLat = std::max(static_cast<float>(cosf(latRad)), 1.0e-6f); // Not 0 or negative at the poles
+  const float cosArc = (sinf(height) - sinf(latRad) * sinf(dec)) / (cosLat * cosf(dec));
 
   if (cosArc >= 1.0f) { return 0.0f; }   // Polar night, no sunrise
 
   if (cosArc <= -1.0f) { return 12.0f; } // Midnight sun, no sunset
 
-  return 12.0f * acos(cosArc) / M_PI;
+  return 12.0f * acosf(cosArc) / M_PI;
 }
 
 float ESPEasy_time::equationOfTime(int doy) {
   // Difference between apparent and mean solar time
   // Formula 2008 by Arnold(at)Barmettler.com, fit to 20 years of average equation of time (2008-2027)
-  return -0.170869921174742 * sin(0.0336997028793971 * doy + 0.465419984181394) - 0.129890681040717 * sin(
+  return -0.170869921174742 * sinf(0.0336997028793971 * doy + 0.465419984181394) - 0.129890681040717 * sinf(
     0.0178674832556871 * doy - 0.167936777524864);
 }
 
