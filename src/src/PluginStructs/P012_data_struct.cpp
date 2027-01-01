@@ -82,7 +82,7 @@ void P012_data_struct::lcdWrite(const String& text, uint8_t col, uint8_t row) {
   else {
     // Fix Weird (native) lcd display behaviour that split long string into row 1,3,2,4, instead of 1,2,3,4
     bool stillProcessing = 1;
-    uint8_t charCount    = 1;
+    size_t charCount    = 1;
 
     while (stillProcessing) {
       if (++col > Plugin_012_cols) { // have we printed 20 characters yet (+1 for the logic)

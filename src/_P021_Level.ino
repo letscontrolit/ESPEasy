@@ -601,10 +601,10 @@ void P021_check_autosave(struct EventStruct *event)
     UserVar.setUint32(event->TaskIndex, 3, autosaveTime);
 
     if (autosaveTime == 0) {
-      if ((UserVar.getUint32(event->TaskIndex, P021_VALUE_AUTOSAVE_FLAG) != 0) &&
-          !essentiallyEqual(P021_SETPOINT, P021_SETP_LAST_STORED)) {
+      // Flag is only set when either Setpoint or Hysteresis is changed
+      if (UserVar.getUint32(event->TaskIndex, P021_VALUE_AUTOSAVE_FLAG) != 0) {
         # ifndef P021_MIN_BUILD_SIZE
-        addLog(LOG_LEVEL_INFO, F("LEVEL: Auto-saving changed 'Set Level'."));
+        addLog(LOG_LEVEL_INFO, F("LEVEL: Auto-saving changed 'Set Level' or 'Hysteresis'."));
         # endif // ifndef P021_MIN_BUILD_SIZE
         P021_SETP_LAST_STORED = P021_SETPOINT;
         SaveSettings();

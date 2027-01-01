@@ -638,7 +638,7 @@ bool C023_data_struct::processReceived_RAK_3172(const String& receivedData, C023
   } else if (receivedData.indexOf(F("AT+BAT=")) != -1) {
     const float vbat    = getValueFromReceivedData(receivedData).toFloat();
     const int   vbat_mv = vbat * 1000.0f;
-    cacheValue(C023_AT_commands::AT_cmd::DEUI, String(vbat_mv));
+    cacheValue(C023_AT_commands::AT_cmd::BAT, String(vbat_mv));
   } else if (receivedData.indexOf(F("AT+RECVB=?")) != -1) {
     sendQuery(C023_AT_commands::AT_cmd::RECVB, true);
   } else if (receivedData.indexOf(F("AT+RECV=?")) != -1) {

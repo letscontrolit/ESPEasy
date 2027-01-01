@@ -1088,8 +1088,8 @@ bool MQTT_queueFull(controllerIndex_t controller_idx) {
     return true;
   }
 
-  if (MQTTDelayHandler->queueFull(controller_idx)) {
-    // The queue is full, try to make some room first.
+  if (MQTTDelayHandler->maxQueueDepthReached() || MQTTDelayHandler->queueFull(controller_idx)) {
+    // The queue is full, try to make some room first, also before deleting the oldest message.
     processMQTTdelayQueue();
     return MQTTDelayHandler->queueFull(controller_idx);
   }

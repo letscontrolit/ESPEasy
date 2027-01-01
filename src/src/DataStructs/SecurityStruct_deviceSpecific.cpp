@@ -183,9 +183,15 @@ bool SecurityStruct_deviceSpecific::getCredentials(KeyType keytype_key,
                                                    String& key,
                                                    String& secret) const
 {
-  return
-    _kvs.getValue(createKey(keytype_key, index), key, KVS_StorageType::Enum::string_type) &&
-    _kvs.getValue(createKey(keytype_secret, index), secret, KVS_StorageType::Enum::string_type);
+  if (!_kvs.getValue(createKey(keytype_key, index), key, KVS_StorageType::Enum::string_type)) {
+    return false;
+  }
+
+  if (!_kvs.getValue(createKey(keytype_secret, index), secret, KVS_StorageType::Enum::string_type)) {
+    // Empty strings are not restored when loading from file, f.e. for an open WiFi network
+    secret.clear();
+  }
+  return true;
 }
 
 void SecurityStruct_deviceSpecific::setCredentials(KeyType       keytype_key,

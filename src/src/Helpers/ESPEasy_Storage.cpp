@@ -1285,7 +1285,7 @@ String SaveStringArray(SettingsType::Enum settingsType,
   #if FEATURE_EXTENDED_CUSTOM_SETTINGS
 
   if ((SettingsType::Enum::CustomTaskSettings_Type == settingsType) &&
-      ((writePos - posInBlock) <= DAT_TASKS_CUSTOM_SIZE)) { // Not needed, so can be deleted
+      (writePos <= DAT_TASKS_CUSTOM_SIZE)) { // Not needed, so can be deleted
     DeleteExtendedCustomTaskSettingsFile(settingsType, index);
   }
   #endif // if FEATURE_EXTENDED_CUSTOM_SETTINGS

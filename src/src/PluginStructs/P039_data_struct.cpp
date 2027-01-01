@@ -125,8 +125,19 @@ bool P039_data_struct::read(EventStruct *event) {
       Plugin_039_Celsius = readMax31856(event);
       break;
     case P039_MAX31865:
-      Plugin_039_Celsius = readMax31865(event);
+    {
+      const bool resultAvailable = convReady;
+
+      Plugin_039_Celsius = readMax31865(event); // Also starts the next conversion
+
+      if (!resultAvailable) {
+        // No finished conversion yet, try again when the conversion that's just started should be ready
+        Scheduler.schedule_task_device_timer(event->TaskIndex,
+                                             millis() + MAX31865_BIAS_WAIT_TIME + MAX31865_CONVERSION_TIME + 100);
+        return false;
+      }
       break;
+    }
     case P039_LM7x:
       Plugin_039_Celsius = readLM7x(event);
       break;

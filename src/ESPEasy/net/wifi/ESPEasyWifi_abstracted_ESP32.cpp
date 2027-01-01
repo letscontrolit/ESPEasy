@@ -467,7 +467,7 @@ bool setProtocol(wifi_interface_t ifx, uint16_t protocol_2GHz, uint16_t protocol
     default:
     {
       wifi_protocols_t protocols { .ghz_2g = protocol_2GHz, .ghz_5g = protocol_5GHz };
-      err = esp_wifi_set_protocols(WIFI_IF_STA, &protocols);
+      err = esp_wifi_set_protocols(ifx, &protocols);
       break;
     }
   }
