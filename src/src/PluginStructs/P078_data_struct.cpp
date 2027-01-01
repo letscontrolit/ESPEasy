@@ -537,6 +537,30 @@ void SDM_addRegisterReadQueueElement(taskIndex_t TaskIndex, taskVarIndex_t TaskV
   }
 }
 
+bool SDM_registerReadQueueEmpty()
+{
+  return _SDM_RegisterReadQueue.empty();
+}
+
+bool SDM_hasValidReading(taskIndex_t TaskIndex, uint16_t& lastError)
+{
+  lastError = SDM_ERR_STILL_WAITING;
+
+  for (auto it = _SDM_RegisterReadQueue.begin(); it != _SDM_RegisterReadQueue.end(); ++it) {
+    if (it->taskIndex == TaskIndex) {
+      if (it->_lastError == SDM_ERR_NO_ERROR) {
+        lastError = SDM_ERR_NO_ERROR;
+        return true;
+      }
+
+      if (it->_lastError != SDM_ERR_STILL_WAITING) {
+        lastError = it->_lastError;
+      }
+    }
+  }
+  return false;
+}
+
 void SDM_loopRegisterReadQueue(SDM *sdm)
 {
   if (sdm == nullptr) { return; }
@@ -548,6 +572,7 @@ void SDM_loopRegisterReadQueue(SDM *sdm)
     uint16_t readErr = sdm->readValReady(it->_dev_id);
 
     if (readErr == SDM_ERR_STILL_WAITING) { return; }
+    it->_lastError = readErr;
 
     if (readErr == SDM_ERR_NO_ERROR) {
       const float value = sdm->decodeFloatValue();

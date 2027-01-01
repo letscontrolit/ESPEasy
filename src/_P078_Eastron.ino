@@ -244,8 +244,7 @@ boolean Plugin_078(uint8_t function, struct EventStruct *event, String& string)
       P078_SET_FLAG_COLL_DETECT(isFormItemChecked(F(P078_FLAG_COLL_DETECT_LABEL)));
       # endif // ifdef ESP32
 
-      Plugin_078_init = false; // Force device setup next time
-      success         = true;
+      success = true;
       break;
     }
 
@@ -325,13 +324,16 @@ boolean Plugin_078(uint8_t function, struct EventStruct *event, String& string)
         SDM_removeRegisterReadQueueElement(event->TaskIndex, i);
       }
 
-      Plugin_078_init = false;
+      // Serial port and SDM object are shared, so only clean up when no other task is using them.
+      if (SDM_registerReadQueueEmpty()) {
+        Plugin_078_init = false;
 
-      delete Plugin_078_ESPEasySerial;
-      Plugin_078_ESPEasySerial = nullptr;
+        delete Plugin_078_SDM;
+        Plugin_078_SDM = nullptr;
 
-      delete Plugin_078_SDM;
-      Plugin_078_SDM = nullptr;
+        delete Plugin_078_ESPEasySerial;
+        Plugin_078_ESPEasySerial = nullptr;
+      }
 
       break;
     }
@@ -349,8 +351,14 @@ boolean Plugin_078(uint8_t function, struct EventStruct *event, String& string)
     {
       if (Plugin_078_init)
       {
-        success = true;
-        break;
+        uint16_t lastError{};
+
+        // Values are read in the background, don't send old values when the meter isn't responding.
+        success = SDM_hasValidReading(event->TaskIndex, lastError);
+
+        if (!success && (lastError != SDM_ERR_STILL_WAITING) && loglevelActiveFor(LOG_LEVEL_ERROR)) {
+          addLogMove(LOG_LEVEL_ERROR, strformat(F("Eastron: No valid reading from ID %d, error: %u"), P078_DEV_ID, lastError));
+        }
       }
       break;
     }
