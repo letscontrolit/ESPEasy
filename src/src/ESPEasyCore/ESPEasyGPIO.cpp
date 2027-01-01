@@ -8,6 +8,7 @@
 #include "../../_Plugin_Helper.h"
 #include "../ESPEasyCore/ESPEasyRules.h"
 #include "../Globals/GlobalMapPortStatus.h"
+#include "../Helpers/Hardware_I2C.h"
 #include "../Helpers/PortStatus.h"
 
 
@@ -453,6 +454,10 @@ void GPIO_Monitor10xSec()
   // Rules can remove entries from globalMapPortStatus, so send the events after the loop
   std::vector<GPIO_MonitorEvent> events;
 
+  #if FEATURE_I2C_MULTIPLE
+  const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
+  #endif // if FEATURE_I2C_MULTIPLE
+
   for (auto it = globalMapPortStatus.begin(); it != globalMapPortStatus.end(); ++it) {
     // only call monitor function if there is the need to
     if (it->second.monitor || it->second.command || it->second.init) {
@@ -470,12 +475,14 @@ void GPIO_Monitor10xSec()
           break;
 #ifdef USES_P009
         case PLUGIN_MCP_INT:
+          I2CSelectPCFMCP_bus();
           currentState = GPIO_MCP_Read(gpioPort);
           eventString  = F("MCP");
           break;
 #endif // ifdef USES_P009
 #ifdef USES_P019
         case PLUGIN_PCF_INT:
+          I2CSelectPCFMCP_bus();
           currentState = GPIO_PCF_Read(gpioPort);
           eventString  = F("PCF");
           break;
@@ -573,12 +580,18 @@ bool GPIO_Write(pluginID_t pluginID, int port, uint8_t value, uint8_t pinMode)
       break;
     case PLUGIN_MCP_INT:
 #ifdef USES_P009
+    {
+      const I2C_PCFMCP_selection_guard guard;
       GPIO_MCP_Write(port, value);
+    }
 #endif // ifdef USES_P009
       break;
     case PLUGIN_PCF_INT:
 #ifdef USES_P019
+    {
+      const I2C_PCFMCP_selection_guard guard;
       GPIO_PCF_Write(port, value);
+    }
 #endif // ifdef USES_P019
       break;
     default:
@@ -602,12 +615,18 @@ bool GPIO_Read(pluginID_t pluginID, int port, int8_t& value)
       break;
     case PLUGIN_MCP_INT:
 #ifdef USES_P009
+    {
+      const I2C_PCFMCP_selection_guard guard;
       value = GPIO_MCP_Read(port);
+    }
 #endif // ifdef USES_P009
       break;
     case PLUGIN_PCF_INT:
 #ifdef USES_P019
+    {
+      const I2C_PCFMCP_selection_guard guard;
       value = GPIO_PCF_Read(port);
+    }
 #endif // ifdef USES_P019
       break;
     default:

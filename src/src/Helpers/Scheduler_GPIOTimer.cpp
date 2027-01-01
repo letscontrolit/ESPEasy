@@ -7,6 +7,7 @@
 
 #include "../Globals/GlobalMapPortStatus.h"
 
+#include "../Helpers/Hardware_I2C.h"
 #include "../Helpers/PortStatus.h"
 
 /*********************************************************************************************\
@@ -116,15 +117,21 @@ void ESPEasy_Scheduler::process_gpio_timer(SchedulerTimerID timerID, uint32_t la
       break;
 #ifdef USES_P009
     case GPIO_TYPE_MCP:
+    {
+      const I2C_PCFMCP_selection_guard guard;
       GPIO_MCP_Write(pinNumber, pinStateValue);
       pluginID = PLUGIN_MCP;
       break;
+    }
 #endif // ifdef USES_P009
 #ifdef USES_P019
     case GPIO_TYPE_PCF:
+    {
+      const I2C_PCFMCP_selection_guard guard;
       GPIO_PCF_Write(pinNumber, pinStateValue);
       pluginID = PLUGIN_PCF;
       break;
+    }
 #endif // ifdef USES_P019
     default:
       return;
