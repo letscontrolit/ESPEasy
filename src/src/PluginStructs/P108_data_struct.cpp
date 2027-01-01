@@ -87,10 +87,10 @@ float p108_readValue(uint8_t query, struct EventStruct *event) {
         value = P108_data->modbus.readHoldingRegister(0x0D, errorcode) / 100.0f; // 0.01 A => A
         break;
       case P108_QUERY_W:
-        value = static_cast<int16_t>(P108_data->modbus.readHoldingRegister(0x0E, errorcode)); // Signed value
+        value = fromTwosComplement(P108_data->modbus.readHoldingRegister(0x0E, errorcode), 16); // Signed value
         break;
       case P108_QUERY_VA:
-        value = static_cast<int16_t>(P108_data->modbus.readHoldingRegister(0x0F, errorcode)); // Signed value
+        value = fromTwosComplement(P108_data->modbus.readHoldingRegister(0x0F, errorcode), 16); // Signed value
         break;
       case P108_QUERY_PF:
         value = P108_data->modbus.readHoldingRegister(0x10, errorcode) / 1000.0f; // 0.001 Pf => Pf
