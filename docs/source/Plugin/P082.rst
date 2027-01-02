@@ -38,7 +38,7 @@ This often results in improved sensitivity and thus less time needed to get a fi
 Controlling GPS Receiver
 ------------------------
 
-A lot of GPS modules sold are based on u-blox modules, or at least they claim to use u-blox modules as there are lots of couterfeit modules on the market.
+A lot of GPS modules sold are based on u-blox modules, or at least they claim to use u-blox modules as there are lots of counterfeit modules on the market.
 
 Some (perfectly fine) modules are sold under a different name, but still use (real) u-blox modules.
 For example the BN-220 GPS modules are known to use u-blox modules and firmware from u-blox.
@@ -94,9 +94,9 @@ Starting from a "cold boot", it may take a while for the GPS receiver to get the
 If this takes longer than a few minutes, try taking the receiver outside, with as much non obstructed view to the sky as possible.
 
 
-Most GPS receivers do have a very small rechargable battery to keep the satellite trajectory information between runs.
+Most GPS receivers do have a very small rechargeable battery to keep the satellite trajectory information between runs.
 This may speed up the time to get a fix.
-However, those rechargable batteries take a long time to get charged (order of 50 hours) and they may sometimes be able to keep the data in the memory for about the same time.
+However, those rechargeable batteries take a long time to get charged (order of 50 hours) and they may sometimes be able to keep the data in the memory for about the same time.
 Thus when using the GPS for a short time and then disconnecting the power these batteries are quite useless.
 
 When used in low-power setups, it is best to turn the GPS into "backup mode" to keep the memory powered.

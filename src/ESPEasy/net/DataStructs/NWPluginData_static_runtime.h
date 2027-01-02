@@ -202,6 +202,12 @@ struct NWPluginData_static_runtime {
 
   uint16_t  _waitDHCP_sec{}; // Updated by NetworkDHCPWatchdog()
 
+#ifdef ESP8266
+  // Connected to AP, with or without IP.
+  // connected() and thus _connectedStats are only true when there is also an IP.
+  bool _associated{};
+#endif // ifdef ESP8266
+
 private:
 
 #ifdef ESP32

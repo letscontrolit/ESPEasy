@@ -279,7 +279,7 @@ Fill the desired address in the **Address of PZEM** field, change the **Confirm 
 
 When successful, a message :green:`Address programming done !` is displayed, and the **PZEM Mode** is set to the default ``Read value`` setting.
 
-* Disconnect the PZEM unit from the RS485 bus, connect the next PZEM unit, and repeat above steps, using a diferent **Address of PZEM** value, for all units to be connected.
+* Disconnect the PZEM unit from the RS485 bus, connect the next PZEM unit, and repeat above steps, using a different **Address of PZEM** value, for all units to be connected.
 
 N.B.: The last set Address of PZEM will be kept in the configuration, but can be changed to the desired first PZEM unit.
 

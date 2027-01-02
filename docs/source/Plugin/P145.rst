@@ -42,7 +42,7 @@ Basic algorithm
 ^^^^^^^^^^^^^^^
 
 The MQ-xxx series of sensors contain a resistor that depends on the concentration of certain gases in the environment. This relation is typically provided in the datasheets as a curve on a logarithmic plot. Figure below shows this relation for the MQ-3 sensor. In the indicated range the plot is close to linear. 
-The plugin uses a conversion algoritm based upon a linear relation in the log-log plot. This results in two parameters parA and parB that determine this linear relation.
+The plugin uses a conversion algorithm based upon a linear relation in the log-log plot. This results in two parameters parA and parB that determine this linear relation.
 
 Example MQ-xxx sensor gas level to resistance graph:
 
@@ -50,16 +50,16 @@ Example MQ-xxx sensor gas level to resistance graph:
    :alt: Relation between gas level and sensor resistance (``Rsensor/Rzero``)
 
 All plots use a normalized sensor resistance ratio (``Rsensor/Rzero``) as input. The ratio ``Rsensor/Rzero`` is the measured sensor resistance divided by a reference resistance value ``Rzero``. 
-The value of ``Rzero`` is the value the sensor has when a reference gas concentration is measured. As the plot is logaritmic, changing ``Rzero`` equals shifting the curve up or down. This means ``Rzero`` can be used to calibrate the sensor.
+The value of ``Rzero`` is the value the sensor has when a reference gas concentration is measured. As the plot is logarithmic, changing ``Rzero`` equals shifting the curve up or down. This means ``Rzero`` can be used to calibrate the sensor.
 
-The measurement algoritm is done in two steps: 
+The measurement algorithm is done in two steps: 
 1) Convert the measured voltage in the resistance value of ``Rsensor``. 
 2) Apply the approximated curve for the given sensor type and gas type.
 
 * The current plugin algorithm assumes the sensor is connected to a supply voltage of 5 Volt with an ESP analog input range of 3.3 Volt. As alternative configuration the sensor can be powered by a low voltage of 3.3 Volt. 
   The load resistance ``Rload`` is a device setting. Ohms law is used to determine the sensor's resistance ``Rsensor``.
 
-* Several examples were found in literature to apply the linear log-log relation to convert the measured ``Rsensor`` value into a gas concentation level. The plugin uses a table with sensor specific data. Per sensor the algorithma and associated parameters are provided.
+* Several examples were found in literature to apply the linear log-log relation to convert the measured ``Rsensor`` value into a gas concentration level. The plugin uses a table with sensor specific data. Per sensor the algorithm and associated parameters are provided.
   Other sensors can be added, given the correct data can be produced.
 
 Temperature and humidity compensation
@@ -73,7 +73,7 @@ Example MQ-xxx temperature and humidity influence on sensor resistance
 .. image:: P145_TemHumDependency.jpg
    :alt: Relation between temperature & humidity versus sensor resistance (``Rsensor/Rzero``)
 
-The plugin uses a calibration algorithm for the MQ-135 as found on the internet. Other sensors are waiting for proper measurement data and assocaited algorithms.
+The plugin uses a calibration algorithm for the MQ-135 as found on the internet. Other sensors are waiting for proper measurement data and associated algorithms.
 
 Compensation can be enabled for all sensors. The temperature and humidity values must be provided by external sensors. If enabled the plugin tasks and values for both temperature and Humidity must be configured. 
 In case a sensor type does not support compensation the output level will be the same as for compensation turned off.
@@ -92,12 +92,12 @@ Autocalibration
 ^^^^^^^^^^^^^^^
 
 The user can switch on autocalibration for the plugin. If autocalibration is switched on the plugin measures the calibration value ``Rcal`` over a full day. Once a day it uses the lowest value of the day as new value for ``Rzero``. 
-Note that this asumes that at least once a day the reference level is reached. Don't use autocalibration if levels can be high for a day or longer! Autocalibration will cause a jump in the value once a day when ``Rzero`` is updated.
+Note that this assumes that at least once a day the reference level is reached. Don't use autocalibration if levels can be high for a day or longer! Autocalibration will cause a jump in the value once a day when ``Rzero`` is updated.
 
 Heater control
 ^^^^^^^^^^^^^^
 
-Some sensors require manipulation of the heater part (e.g. MQ-7). An optional digital output pin can be selected to control the heater. As soon as a pin is assigned the plogin will apply a measurement pattern:
+Some sensors require manipulation of the heater part (e.g. MQ-7). An optional digital output pin can be selected to control the heater. As soon as a pin is assigned the plugin will apply a measurement pattern:
 
 * Apply a high level to heatup the sensor after starting the plugin or changing the heater pin assignment (90s)
 
@@ -109,7 +109,7 @@ Some sensors require manipulation of the heater part (e.g. MQ-7). An optional di
 
 * Repeat outgassing
 
-Note that when heater control is switched on the gas level is measured and updated once per 150 seconds. The ouput pin can be used to bypass a series resistor for the heater part of the sensor. 
+Note that when heater control is switched on the gas level is measured and updated once per 150 seconds. The output pin can be used to bypass a series resistor for the heater part of the sensor. 
 The value of this series resistor can be calculated from the sensor specifications in the datasheets.
 
 .. image:: P145_heaterCircuit.png
@@ -175,7 +175,7 @@ This shall be taken into account when determining the ``Rload`` value for the pl
 
 The plugin assumes a supply voltage of 5 Volt for the sensor and an input range of 3.3 Volt for the Analog input. This implies that the input may get out of range for very high gas levels. 
 Please check the expected range for the given sensor and Rload combination. If clipping is expected the load resistor might be decreased. Other options are to use/change the input divider resistors on the ESP board or apply a 3.3 volt power to the sensor. 
-Note that the plugin only supports the 3v3 supply option as alternative. Using 3v3 officailly uses the sensor out of specification range. For other configurations you have to change settings in the code and build the plugin yourself.
+Note that the plugin only supports the 3v3 supply option as alternative. Using 3v3 officially uses the sensor out of specification range. For other configurations you have to change settings in the code and build the plugin yourself.
 
 Device
 ------
@@ -189,7 +189,7 @@ Device
 
 * **Sensor type** Dropdown box to select one of the predefined sensors. Used to determine the correct conversion algorithm.
 
-* **Heater Pin** Optional selection of a heater control pin. If a valid pin is selected heater control algoritm is switched on
+* **Heater Pin** Optional selection of a heater control pin. If a valid pin is selected heater control algorithm is switched on
 
 * **Load Resistance** Value of the connected load resistor (``Rload``)
 
@@ -197,7 +197,7 @@ Device
 
 * **Reference Level** Reference gas concentration level for calibration of ``Rzero``.
 
-* **Low sensor supply voltage** Tick to switch the algoritm to assume a 3v3 power supply for the sensor.
+* **Low sensor supply voltage** Tick to switch the algorithm to assume a 3v3 power supply for the sensor.
 
 * **Enable automatic calibration** Checkbox to enable automatic calibration. 
 
@@ -223,7 +223,7 @@ On ESP32 the analog input can be selected.
 Commands
 ----------
 
-This plugin does not support additinal commands.
+This plugin does not support additional commands.
 
 Values
 ------

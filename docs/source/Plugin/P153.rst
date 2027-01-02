@@ -57,7 +57,7 @@ Device Settings
 
 * **Temperature offset**: An offset from the current temperature can be applied in 0.01°C steps. The offset can be set here.
 
-* **Startup Configuration**: To enable conditioning of the sensor, a Startup Configuration can be selected that enables an internal heater for a limited amount of measurements. Here that statup setting can be selected. The sensors don't allow the heater to be used combined with Low or Medium resolution measurements.
+* **Startup Configuration**: To enable conditioning of the sensor, a Startup Configuration can be selected that enables an internal heater for a limited amount of measurements. Here that startup setting can be selected. The sensors don't allow the heater to be used combined with Low or Medium resolution measurements.
 
 .. image:: P153_StartupConfigurationOptions.png
 

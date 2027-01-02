@@ -99,7 +99,7 @@ Supported Hardware
     :alt: image showing the Adafruit MAX 31865 adapter shield for SPI bus
 
   The adapter can be purchased prepared for the required senor type (PT 100 or PT 1000). Basically this will influence the choice of the reference 
-  resistor. Those resistors are usualy chosen with the following values, but can be adjusted to the needs of the user and the application.
+  resistor. Those resistors are usually chosen with the following values, but can be adjusted to the needs of the user and the application.
 
   ============  ===============================
   Sensor Type   Reference Resistor Value
@@ -138,7 +138,7 @@ Configuration in ESPEasy
 
 .. image:: P039_select_plugin.png
   :width: 400
-  :alt: inmage showing the plugin name to choose in ESPEasy devices tab
+  :alt: image showing the plugin name to choose in ESPEasy devices tab
 
 Within ESPEasy tab "Devices" chose the plugin "Environment - Thermosensors" to use the plugin.
 
@@ -178,7 +178,7 @@ After that, the configuration page of the device provides a three step configura
   
 #.  **Choose the type of the adapter device you use**
 
-    In case you want to use RTD adatpers the further configuration looks like the following:
+    In case you want to use RTD adapters the further configuration looks like the following:
 
     When page has been updated after the submit you can decide on which adapter device you plan to use. 
 
@@ -332,7 +332,7 @@ For this box you need to define the value of your reference resistor.
   :width: 600
   :alt: image showing setting a value for constant offset calculation
 
-In this configuration box you can define an offset value which is added to the sensor result. It can be negative/positiv value and can be given with 0.01 K accuracy.
+In this configuration box you can define an offset value which is added to the sensor result. It can be negative/positive value and can be given with 0.01 K accuracy.
 
 
 LM 7x
@@ -362,6 +362,6 @@ Generic Plugin Configuration
   :width: 600
   :alt: image showing the plugin configuration details on DAQ mode and controller communication
 
-Finally the plugin requires configuration of DAQ Mode and you can activate the communication to an exisiting controller from the ESPEasy "Controller" Tab.
+Finally the plugin requires configuration of DAQ Mode and you can activate the communication to an existing controller from the ESPEasy "Controller" Tab.
 
 

@@ -76,7 +76,7 @@ And an example for when 3 I2C Buses are available (compile-time option!) and con
 I2C Multiplexer
 ---------------
 
-Since build 20110, there is the option of using an I2C multiplexer. This option is not available in all builds, because of the size of the code. It is usually available in the normal, testing and custom builds, but ommitted from minimal, IR and hardware-specific builds.
+Since build 20110, there is the option of using an I2C multiplexer. This option is not available in all builds, because of the size of the code. It is usually available in the normal, testing and custom builds, but omitted from minimal, IR and hardware-specific builds.
 
 Possible use-cases for an I2C multiplexer are:
 
