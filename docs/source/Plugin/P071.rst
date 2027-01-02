@@ -46,6 +46,8 @@ Change log
 .. versionchanged:: 2.0
   ...
 
+  |fixed| 2026-12-31: Receive the data from the meter in the background, so it doesn't block other tasks.
+
   |added|
   Major overhaul for 2.0 release.
 

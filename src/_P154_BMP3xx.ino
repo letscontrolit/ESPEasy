@@ -95,11 +95,15 @@ boolean Plugin_154(uint8_t function, struct EventStruct *event, String& string)
         break;
       }
 
-      float temp, pressure{};
+      float temp{};
+      float pressure{};
 
       success = P154_data->read(temp, pressure);
-      UserVar.setFloat(event->TaskIndex, 0, temp);
-      UserVar.setFloat(event->TaskIndex, 1, pressure);
+
+      if (success) {
+        UserVar.setFloat(event->TaskIndex, 0, temp);
+        UserVar.setFloat(event->TaskIndex, 1, pressure);
+      }
       break;
     }
 

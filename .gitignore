@@ -20,6 +20,7 @@ pre_extra_script.py
 ## Project #####################
 lib/readme.txt
 src/Custom.h
+platformio_local.ini
 /ESPEasy
 test/output_export.cpp
 .vscode

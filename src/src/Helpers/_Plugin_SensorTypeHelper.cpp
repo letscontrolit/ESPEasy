@@ -63,7 +63,7 @@ void sensorTypeHelper_webformLoad_simple(struct EventStruct *event, int pconfigI
 static void sensorTypeHelper_Selector(const String& id, int optionCount, const uint8_t options[], Sensor_VType choice) {
   addSelector_Head(id);
 
-  for (uint8_t x = 0; x < optionCount; x++)
+  for (int x = 0; x < optionCount; x++)
   {
     const Sensor_VType optionVType = static_cast<Sensor_VType>(options[x]);
     addSelector_Item(getSensorTypeLabel(optionVType),

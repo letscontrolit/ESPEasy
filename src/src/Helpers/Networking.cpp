@@ -21,6 +21,7 @@
 
 #include "../Globals/EventQueue.h"
 #include "../../ESPEasy/net/Globals/NetworkState.h"
+#include "../../ESPEasy/net/Globals/NWPlugins.h"
 #include "../Globals/Nodes.h"
 #include "../Globals/ResetFactoryDefaultPref.h"
 #include "../Globals/Settings.h"
@@ -95,7 +96,7 @@ void etharp_gratuitous_r(struct netif *netif)     { tcpip_callback_with_block((t
 /*********************************************************************************************\
    Send UDP message to specific unit (unit 255=broadcast)
 \*********************************************************************************************/
-static void sendUDP(uint8_t unit, const uint8_t *data, uint8_t size)
+static void sendUDP(uint8_t unit, const uint8_t *data, size_t size)
 {
   if (!NetworkConnected(10)) {
     return;
@@ -131,7 +132,7 @@ static void sendUDP(uint8_t unit, const uint8_t *data, uint8_t size)
 /*********************************************************************************************\
    Send event using UDP message
 \*********************************************************************************************/
-void SendUDPCommand(uint8_t destUnit, const char *data, uint8_t dataLength)
+void SendUDPCommand(uint8_t destUnit, const char *data, size_t dataLength)
 {
   if (!NetworkConnected(10)) {
     return;
@@ -157,6 +158,7 @@ void SendUDPCommand(uint8_t destUnit, const char *data, uint8_t dataLength)
    Update UDP port (ESPEasy propiertary protocol)
 \*********************************************************************************************/
 uint16_t lastUsedUDPPort = 0;
+static uint32_t lastUDPportCheck = 0; // Last moment the port was open or checkUDP() tried to open it
 
 void stopUDPport()
 {
@@ -221,6 +223,7 @@ void checkUDP()
   if (!ESPEasy::net::NetworkConnected(true)) {
     portUDP.PR_9453_FLUSH_TO_CLEAR();
     portUDP.stop();
+    lastUsedUDPPort = 0; // Make sure the port is opened again once connected
     return;
   }
 
@@ -231,6 +234,20 @@ void checkUDP()
   if (runningUPDCheck) {
     return;
   }
+
+  if (lastUsedUDPPort != Settings.UDPPort) {
+    // Port was closed, f.e. because a network interface was stopped while another is still connected
+    if (timePassedSince(lastUDPportCheck) < 1000) {
+      return;
+    }
+    lastUDPportCheck = millis();
+    updateUDPport(false);
+
+    if (lastUsedUDPPort != Settings.UDPPort) {
+      return;
+    }
+  }
+  lastUDPportCheck = millis(); // Keep updated while the port is open, as timePassedSince() is limited to 24.9 days
   START_TIMER
 
     runningUPDCheck = true;
@@ -334,6 +351,7 @@ void checkUDP()
               default:
               {
                 struct EventStruct TempEvent;
+                TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_UDP;
                 TempEvent.Data = reinterpret_cast<uint8_t *>(&packetBuffer[0]);
                 TempEvent.Par1 = remoteIP[3];
                 TempEvent.Par2 = len;
@@ -554,26 +572,26 @@ void sendSysInfoUDP(uint8_t repeats)
 
 #endif // FEATURE_ESPEASY_P2P
 
-#if defined(ESP8266)
-
 # if FEATURE_SSDP
 
 /********************************************************************************************\
    Respond to HTTP XML requests for SSDP information
  \*********************************************************************************************/
+static String getSSDP_UUID()
+{
+  const uint32_t  chipId = ESP.getChipId();
+  return strformat(F("38323636-4558-4dda-9188-cda0e6%02x%02x%02x"),
+            (uint16_t)((chipId >> 16) & 0xff),
+            (uint16_t)((chipId >>  8) & 0xff),
+            (uint16_t)chipId        & 0xff);
+}
+
 void SSDP_schema() {
   if (!NetworkConnected(10)) {
     return;
   }
 
   const IPAddress ip     = ESPEasy::net::NetworkLocalIP();
-  const uint32_t  chipId = ESP.getChipId();
-  char uuid[64];
-
-  sprintf_P(uuid, PSTR("38323636-4558-4dda-9188-cda0e6%02x%02x%02x"),
-            (uint16_t)((chipId >> 16) & 0xff),
-            (uint16_t)((chipId >>  8) & 0xff),
-            (uint16_t)chipId        & 0xff);
 
   web_server.client().print(F(
                               "HTTP/1.1 200 OK\r\n"
@@ -592,7 +610,8 @@ void SSDP_schema() {
   web_server.client().print(formatIP(ip));
   web_server.client().print(F(":80/</URLBase>"
                               "<device>"
-                              "<deviceType>urn:schemas-upnp-org:device:BinaryLight:1</deviceType>"
+                              "<pnpx:X_deviceCategory xmlns:pnpx=\"http://schemas.microsoft.com/windows/pnpx/2005/11\">NetworkInfrastructure.Gateway</pnpx:X_deviceCategory>"
+                              "<deviceType>urn:schemas-upnp-org:device:Basic:1</deviceType>"
                               "<friendlyName>"));
   web_server.client().print(Settings.getName());
   web_server.client().print(F("</friendlyName>"
@@ -608,7 +627,7 @@ void SSDP_schema() {
                               "<manufacturer>http://www.letscontrolit.com</manufacturer>"
                               "<manufacturerURL>http://www.letscontrolit.com</manufacturerURL>"
                               "<UDN>uuid:"));
-  web_server.client().print(String(uuid));
+  web_server.client().print(getSSDP_UUID());
   web_server.client().print(F("</UDN></device>"
                               "</root>\r\n"
                               "\r\n"));
@@ -618,22 +637,22 @@ void SSDP_schema() {
    Global SSDP stuff
  \*********************************************************************************************/
 
-UdpContext *_server;
+UdpContext *_server=nullptr;
 
-IPAddress _respondToAddr;
-uint16_t  _respondToPort;
+IPAddress _respondToAddr{};
+uint16_t  _respondToPort{};
 
-bool _pending;
-unsigned short _delay;
-uint32_t  _process_time;
-uint32_t  _notify_time;
+bool _pending{};
+unsigned short _delay{};
+uint32_t  _process_time{};
+uint32_t  _notify_time{};
 
 #  define SSDP_INTERVAL     1200
 #  define SSDP_PORT         1900
 #  define SSDP_METHOD_SIZE  10
 #  define SSDP_URI_SIZE     2
 #  define SSDP_BUFFER_SIZE  64
-#  define SSDP_MULTICAST_TTL 2
+#  define SSDP_MULTICAST_TTL 3
 
 static const IPAddress SSDP_MULTICAST_ADDR(239, 255, 255, 250);
 
@@ -645,6 +664,8 @@ bool SSDP_begin() {
 
   if (_server != nullptr) {
     _server->unref();
+
+    delete _server;
 
     // FIXME TD-er: Shouldn't this also call delete _server ?
 
@@ -712,58 +733,39 @@ bool SSDP_begin() {
    Send SSDP messages (notify & responses)
  \*********************************************************************************************/
 static void SSDP_send(uint8_t method) {
-  uint32_t ip = ESPEasy::net::NetworkLocalIP();
-
-  // FIXME TD-er: Why create String objects of these flashstrings?
-  String _ssdp_response_template = F(
-    "HTTP/1.1 200 OK\r\n"
-    "EXT:\r\n"
-    "ST: upnp:rootdevice\r\n");
-
-  String _ssdp_notify_template = F(
-    "NOTIFY * HTTP/1.1\r\n"
-    "HOST: 239.255.255.250:1900\r\n"
-    "NT: upnp:rootdevice\r\n"
-    "NTS: ssdp:alive\r\n");
-
-  String _ssdp_packet_template = F(
-    "%s"                                           // _ssdp_response_template / _ssdp_notify_template
-    "CACHE-CONTROL: max-age=%u\r\n"                // SSDP_INTERVAL
-    "SERVER: Arduino/1.0 UPNP/1.1 ESPEasy/%u\r\n"  // _modelNumber
-    "USN: uuid:%s\r\n"                             // _uuid
-    "LOCATION: http://%u.%u.%u.%u:80/ssdp.xml\r\n" // NetworkLocalIP(),
-    "\r\n");
+  if (_server == nullptr) return;
   {
-    char uuid[64]   = { 0 };
-    uint32_t chipId = ESP.getChipId();
-    sprintf_P(uuid, PSTR("38323636-4558-4dda-9188-cda0e6%02x%02x%02x"),
-              (uint16_t)((chipId >> 16) & 0xff),
-              (uint16_t)((chipId >>  8) & 0xff),
-              (uint16_t)chipId        & 0xff);
+    const __FlashStringHelper *_ssdp_response_template = F(
+      "HTTP/1.1 200 OK\r\n"
+      "EXT:\r\n"
+      "ST: upnp:rootdevice\r\n");
 
-    char *buffer = nullptr;
-    # ifdef USE_SECOND_HEAP
-    {
-      HeapSelectIram ephemeral;
-      buffer = new (std::nothrow) char[1460]();
-    }
-    # endif // ifdef USE_SECOND_HEAP
-    if (buffer == nullptr) {
-      buffer = new (std::nothrow) char[1460]();
-    }
+    const __FlashStringHelper *_ssdp_notify_template = F(
+      "NOTIFY * HTTP/1.1\r\n"
+      "HOST: 239.255.255.250:1900\r\n"
+      "NT: upnp:rootdevice\r\n"
+      "NTS: ssdp:alive\r\n");
 
-    if (buffer == nullptr) { return; }
-    int len = snprintf(buffer, 1460,
-                       _ssdp_packet_template.c_str(),
-                       (method == 0) ? _ssdp_response_template.c_str() : _ssdp_notify_template.c_str(),
-                       SSDP_INTERVAL,
-                       Settings.Build,
-                       uuid,
-                       IPADDR2STR(&ip)
-                       );
+    const __FlashStringHelper *_ssdp_packet_template = F(
+      "CACHE-CONTROL: max-age=%u\r\n"                // SSDP_INTERVAL
+      "SERVER: Arduino/1.0 UPNP/1.1 ESPEasy/%u\r\n"  // _modelNumber
+      "USN: uuid:%s\r\n"                             // _uuid
+      "LOCATION: http://%u.%u.%u.%u:%u/description.xml\r\n" // NetworkLocalIP(), port
+      "\r\n");
 
-    _server->append(buffer, len);
-    delete[] buffer;
+    uint32_t ip      = ESPEasy::net::NetworkLocalIP();
+    const String res = concat(
+      (method == 0) ? _ssdp_response_template : _ssdp_notify_template,
+      strformat(
+        _ssdp_packet_template,
+        SSDP_INTERVAL,
+        Settings.Build,
+        getSSDP_UUID().c_str(),
+        IPADDR2STR(&ip),
+        Settings.WebserverPort
+        ));
+
+    _server->append(res.c_str(), res.length());
   }
 
   ip_addr_t remoteAddr;
@@ -784,6 +786,7 @@ static void SSDP_send(uint8_t method) {
    SSDP message processing
  \*********************************************************************************************/
 void SSDP_update() {
+  if (_server == nullptr) return;
   if (!_pending && _server->next()) {
     ssdp_method_t method = NONE;
 
@@ -939,7 +942,6 @@ void SSDP_update() {
 }
 
 # endif // if FEATURE_SSDP
-#endif  // if defined(ESP8266)
 
 // ********************************************************************************
 // Return subnet range of active network interface.
@@ -1125,18 +1127,21 @@ bool connectClient(WiFiClient& client, IPAddress ip, uint16_t port, uint32_t tim
 #endif // FEATURE_HTTP_CLIENT
 
 static void scrubDNS() {
-  /*
-  #if FEATURE_ETHERNET
+  # ifdef ESP32
 
-  if (active_network_medium == ESPEasy::net::NetworkMedium_t::Ethernet) {
-    if (EthEventData.EthServicesInitialized()) {
-      setDNS(0, EthEventData.dns0_cache);
-      setDNS(1, EthEventData.dns1_cache);
+  // lwIP uses a single, global DNS server table, shared by all interfaces.
+  // When multiple network interfaces are active, another interface may have
+  // (re)set those DNS servers, so restore the DNS servers as cached
+  // for the interface with the highest route priority.
+  // setDNS() only writes when the entry is valid and differs from the current one.
+  const auto data = ESPEasy::net::getDefaultRoute_NWPluginData_static_runtime();
+
+  if ((data != nullptr) && data->operational()) {
+    for (size_t i = 0; i < NR_ELEMENTS(data->_dns_cache); ++i) {
+      setDNS(i, data->_dns_cache[i]);
     }
-    return;
   }
-  #endif // if FEATURE_ETHERNET
-  */
+  # endif // ifdef ESP32
 }
 
 #ifdef ESP32
@@ -1164,7 +1169,8 @@ bool valid_DNS_address(const IPAddress& dns) {
 
          // Bug where IPv6 global prefix is set as DNS
          // Global IPv6 prefixes currently start with 2xxx::
-         (dns[0] & 0xF0) != 0x20 &&
+         // Do not check IPv4 addresses, as 32.x.x.x ... 47.x.x.x are valid
+         !(dns.type() == IPv6 && (dns[0] & 0xF0) == 0x20) &&
 #endif // ifdef ESP32
          IPAddressSet(dns);
 }
@@ -1271,6 +1277,15 @@ bool hostReachable(const String& hostname) {
 // Create a random port for the UDP connection.
 // Return true when successful.
 bool beginWiFiUDP_randomPort(WiFiUDP& udp) {
+  return beginWiFiUDP_randomPort(udp, IPAddress());
+}
+
+// Create a random port for the UDP connection,
+// using a socket of the same address family (IPv4/IPv6) as remoteIP.
+// N.B. udp.begin(port) always creates an IPv4 socket and beginPacket() will reuse it,
+// so sending to an IPv6 address would then fail in endPacket().
+// Return true when successful.
+bool beginWiFiUDP_randomPort(WiFiUDP& udp, const IPAddress& remoteIP) {
   if (!ESPEasy::net::NetworkConnected(true)) {
     return false;
   }
@@ -1278,7 +1293,16 @@ bool beginWiFiUDP_randomPort(WiFiUDP& udp) {
 
   while (attempts > 0) {
     --attempts;
-    long port = HwRandom(1025, 65535);
+    const long port = HwRandom(1025, 65535);
+#if FEATURE_USE_IPV6
+
+    if (remoteIP.type() == IPv6) {
+      if (udp.begin(IN6ADDR_ANY, port) != 0) {
+        return true;
+      }
+      continue;
+    }
+#endif // if FEATURE_USE_IPV6
 
     if (udp.begin(port) != 0) {
       return true;
@@ -1336,7 +1360,7 @@ static bool splitHostPortString(const String& hostPortString, String& host, uint
 
 bool splitUserPass_HostPortString(const String& hostPortString, String& user, String& pass, String& host, uint16_t& port)
 {
-  const int pos_at = hostPortString.indexOf('@');
+  const int pos_at = hostPortString.lastIndexOf('@'); // Password may also contain a '@'
 
   if (pos_at != -1) {
     user = hostPortString.substring(0, pos_at);
@@ -1364,10 +1388,7 @@ String splitURL(const String& fullURL, String& user, String& pass, String& host,
   const int endhost = fullURL.indexOf('/', starthost);
   splitUserPass_HostPortString(fullURL.substring(starthost, endhost), user, pass, host, port);
 
-  if (endhost == -1) {
-    return EMPTY_STRING;
-  }
-
+  // Must be handled before checking for a path, as "https://hostname" is also valid
   if (starthost > 3) {
     protocol = fullURL.substring(0, starthost - 3);
     protocol.toLowerCase(); // Shouldn't be problematic
@@ -1377,6 +1398,10 @@ String splitURL(const String& fullURL, String& user, String& pass, String& host,
       port = 443;
     }
     #endif // if FEATURE_HTTP_TLS
+  }
+
+  if (endhost == -1) {
+    return EMPTY_STRING;
   }
 
   int startfile = fullURL.lastIndexOf('/');
@@ -1390,7 +1415,9 @@ String splitURL(const String& fullURL, String& user, String& pass, String& host,
 # if defined(CORE_POST_2_6_0) || defined(ESP32)
 #  if FEATURE_TLS
 
-static String joinURL(const String& user, const String& pass, const String& host, uint16_t& port, const String& uri, const String& protocol)
+// Credentials should not be included in the URL, as a '/' or '@' in the password will break the URL.
+// Use http.setAuthorization() instead.
+static String joinURL(const String& host, uint16_t& port, const String& uri, const String& protocol)
 {
   String fullURL;
   if (protocol.isEmpty()) {
@@ -1399,12 +1426,6 @@ static String joinURL(const String& user, const String& pass, const String& host
   } else {
     fullURL += protocol;
     if (!fullURL.endsWith(F("://"))) { fullURL += F("://"); }
-  }
-  if (!user.isEmpty() && !pass.isEmpty()) {
-    fullURL += user;
-    fullURL += ':';
-    fullURL += pass;
-    fullURL += '@';
   }
   if (host.isEmpty()) { return EMPTY_STRING; }
   fullURL += host;
@@ -1573,6 +1594,28 @@ static void log_http_result(const ESPEasy_HTTPClient& http,
 }
 
 # endif // ifndef BUILD_NO_DEBUG
+// Add all headers from a multi-line string
+static void addHttpHeaders(ESPEasy_HTTPClient& http, const String& header)
+{
+  int headerpos = 0;
+  String name, value;
+
+  while (splitHeaders(headerpos, header, name, value)) {
+    // Disabled the check to exclude "Authorization", due to:
+    //   https://github.com/letscontrolit/ESPEasy/issues/4364
+    // Check was added for: https://github.com/letscontrolit/ESPEasy/issues/4355
+    // However, I doubt this was the actual bug. More likely the supplied credential strings were not entirely empty for whatever reason.
+    //
+    // Work-around to not add Authorization header since the HTTPClient code
+    // only ignores this when base64Authorication is set.
+
+    //      if (!name.equalsIgnoreCase(F("Authorization"))) {
+    http.addHeader(name, value);
+
+    //      }
+  }
+}
+
 // Initiate the HTTP connection.
 // Also try to authenticate using either Basic auth or Digest.
 // @retval HTTP return code.
@@ -1669,7 +1712,7 @@ static int http_authenticate(const String& logIdentifier,
   scrubDNS();
 # if defined(CORE_POST_2_6_0) || defined(ESP32)
 #  if FEATURE_TLS
-  const String fullURL = joinURL(user, pass, host, port, uri, protocol);
+  const String fullURL = joinURL(host, port, uri, protocol);
 #ifndef LIMIT_BUILD_SIZE
   addLog(LOG_LEVEL_INFO, concat(F("SendToHTTP full URL: "), fullURL));
 #endif
@@ -1687,25 +1730,7 @@ static int http_authenticate(const String& logIdentifier,
   const char *keys[] = { "WWW-Authenticate" };
   http.collectHeaders(keys, 1);
 
-  {
-    int headerpos = 0;
-    String name, value;
-
-    while (splitHeaders(headerpos, header, name, value)) {
-      // Disabled the check to exclude "Authorization", due to:
-      //   https://github.com/letscontrolit/ESPEasy/issues/4364
-      // Check was added for: https://github.com/letscontrolit/ESPEasy/issues/4355
-      // However, I doubt this was the actual bug. More likely the supplied credential strings were not entirely empty for whatever reason.
-      //
-      // Work-around to not add Authorization header since the HTTPClient code
-      // only ignores this when base64Authorication is set.
-
-      //      if (!name.equalsIgnoreCase(F("Authorization"))) {
-      http.addHeader(name, value);
-
-      //      }
-    }
-  }
+  addHttpHeaders(http, header);
   String tmp = HttpMethod;
   const char* httpMethod_cstr = &tmp[0];
 
@@ -1734,12 +1759,12 @@ static int http_authenticate(const String& logIdentifier,
       http.setAuthorizationType(""); // Default type is "Basic" and "Digest" is already part of the string generated by getDigestAuth()
 # endif
 # endif
-      const String authorization = getDigestAuth(authReq, user, pass, F("GET"), uri, 1);
+      const String authorization = getDigestAuth(authReq, user, pass, HttpMethod, uri, 1);
 
       http.end();
 # if defined(CORE_POST_2_6_0) || defined(ESP32)
 #  if FEATURE_TLS
-      const String fullURL = joinURL(user, pass, host, port, uri, EMPTY_STRING);
+      const String fullURL = joinURL(host, port, uri, protocol);
       if (fullURL.startsWith(F("https")))
         http.begin(fullURL, nullptr); // HTTPS
       else 
@@ -1751,6 +1776,7 @@ static int http_authenticate(const String& logIdentifier,
       http.begin(client, host, port, uri);
 # endif // if defined(CORE_POST_2_6_0) || defined(ESP32)
 
+      addHttpHeaders(http, header); // Headers are cleared by http.begin()
       http.addHeader(F("Authorization"), authorization);
 
       // start connection and send HTTP header (and body)
@@ -1947,8 +1973,8 @@ static bool start_downloadFile(WiFiClient  & client,
 # ifndef BUILD_NO_DEBUG
 
   if (loglevelActiveFor(LOG_LEVEL_DEBUG)) {
-    addLogMove(LOG_LEVEL_DEBUG, strformat(F("downloadFile: URL: %s decoded: %s:%d%s"),
-                                          url.c_str(), host.c_str(), port, uri.c_str()));
+    addLogMove(LOG_LEVEL_DEBUG, strformat(F("downloadFile: URL decoded: %s:%d%s"), // Do not log url, may contain credentials
+                                          host.c_str(), port, uri.c_str()));
   }
 # endif // ifndef BUILD_NO_DEBUG
 
@@ -2020,9 +2046,16 @@ bool downloadFile(const String& url, String file_save, const String& user, const
       stream = &client;
     }
 
+    bool success = true;
+
+    if (len < 0) {
+      // Size is not known, f.e. when using chunked transfer encoding.
+      // Let the HTTP client handle this, or else the chunk headers will also be stored in the file.
+      success = http.writeToStream(&f) >= 0;
+    }
 
     // read all data from server
-    while (http.connected() && (len > 0 || len == -1)) {
+    while (http.connected() && (len > 0)) {
       // read up to downloadBuffSize at a time.
       size_t bytes_to_read = downloadBuffSize;
 
@@ -2063,6 +2096,13 @@ bool downloadFile(const String& url, String file_save, const String& user, const
     f.close();
     http.end();
     client.stop();
+
+    if (!success || (len > 0)) { // Connection lost before all data was received
+      error = concat(F("Incomplete download: "), file_save);
+      addLog(LOG_LEVEL_ERROR, error);
+      tryDeleteFile(file_save);
+      return false;
+    }
 #ifndef BUILD_NO_DEBUG
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
       addLog(LOG_LEVEL_INFO, strformat(F("downloadFile: %s Success"), file_save.c_str()));
@@ -2161,14 +2201,15 @@ bool downloadFirmware(const String& url, String& file_save, String& user, String
       }
       backgroundtasks();
     }
+
+    if (error.isEmpty() && (len > 0)) { // Connection lost before all data was received
+      error = concat(F("Incomplete download: "), file_save);
+    }
+  } else {
+    error = concat(F("Can't start firmware update: "), file_save);
   }
   http.end();
   client.stop();
-#ifndef BUILD_NO_DEBUG
-  if (error.isEmpty() && loglevelActiveFor(LOG_LEVEL_INFO)) {
-    addLog(LOG_LEVEL_INFO, strformat(F("downloadFile: %s Success"), file_save.c_str()));
-  }
-#endif
 
   uint8_t errorcode = 0;
 
@@ -2211,6 +2252,11 @@ bool downloadFirmware(const String& url, String& file_save, String& user, String
     error += concat(F(" Error: "), errorcode);
 # endif // ifdef ESP32
   } else {
+#ifndef BUILD_NO_DEBUG
+    if (loglevelActiveFor(LOG_LEVEL_INFO)) {
+      addLog(LOG_LEVEL_INFO, strformat(F("downloadFile: %s Success"), file_save.c_str()));
+    }
+#endif
     if (Settings.UseRules) {
       eventQueue.addMove(concat(F("ProvisionFirmware#success="), file_save));
     }

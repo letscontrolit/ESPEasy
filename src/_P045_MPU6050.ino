@@ -199,9 +199,9 @@ boolean Plugin_045(uint8_t function, struct EventStruct *event, String& string)
         // If this is instance function 0, setup webform for additional vars
         // Show some user information about the webform and what the vars mean.
 
-        addFormNumericBox(F("Detection threshold X"), F("pthld_x"), PCONFIG(2), 0, 65535);
-        addFormNumericBox(F("Detection threshold Y"), F("pthld_y"), PCONFIG(3), 0, 65535);
-        addFormNumericBox(F("Detection threshold Z"), F("pthld_z"), PCONFIG(4), 0, 65535);
+        addFormNumericBox(F("Detection threshold X"), F("pthld_x"), static_cast<uint16_t>(PCONFIG(2)), 0, 65535);
+        addFormNumericBox(F("Detection threshold Y"), F("pthld_y"), static_cast<uint16_t>(PCONFIG(3)), 0, 65535);
+        addFormNumericBox(F("Detection threshold Z"), F("pthld_z"), static_cast<uint16_t>(PCONFIG(4)), 0, 65535);
         addFormNote(F("A Detection threshold value of 0 disables movement detection for that axis."));
 
         addFormCheckBox(F("Detection on all 3 axes"), F("pmultiaxes"), PCONFIG_LONG(2) == 0);
@@ -300,7 +300,7 @@ boolean Plugin_045(uint8_t function, struct EventStruct *event, String& string)
             {
               // for each axis:
               if (PCONFIG(i + 2) != 0) {    // not disabled, check threshold
-                if (P045_data->_axis[i][2] >= PCONFIG(i + 2)) { threscount++; } // Logic inverted
+                if (P045_data->_axis[i][2] >= static_cast<uint16_t>(PCONFIG(i + 2))) { threscount++; } // Logic inverted
               } else { count++; }           // If disabled count + 1
             }
 

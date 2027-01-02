@@ -1,5 +1,6 @@
 #include "../WebServer/JSON.h"
 
+#include "../WebServer/AccessControl.h"
 #include "../WebServer/JSON.h"
 #include "../WebServer/Markup_Forms.h"
 
@@ -38,6 +39,8 @@ static void stream_comma_newline() { addHtml(',', '\n'); }
 
 void handle_csvval()
 {
+  if (!clientIPallowed()) { return; }
+
   TXBuffer.startJsonStream();
   const int printHeader = getFormItemInt(F("header"), 1);
   bool printHeaderValid = true;
@@ -120,9 +123,11 @@ void handle_csvval()
 // ********************************************************************************
 void handle_json()
 {
+  if (!clientIPallowed()) { return; }
+
   START_TIMER
-  const taskIndex_t taskNr    = getFormItemInt(F("tasknr"), INVALID_TASK_INDEX);
-  const bool showSpecificTask = validTaskIndex(taskNr);
+  const int  taskNr           = getFormItemInt(F("tasknr"), 0); // 1-based task number
+  const bool showSpecificTask = taskNr >= 1 && taskNr <= static_cast<int>(TASKS_MAX);
   bool showSystem             = true;
   bool showWifi               = true;
 
@@ -289,7 +294,8 @@ void handle_json()
 #   ifndef LIMIT_BUILD_SIZE
                 ESPEasy::net::write_NetworkAdapterPort(x, writer->createChild(F("Port")).get());
 #   endif
-                ESPEasy::net::write_IP_config(x, writer->createChild(F("IP")).get());
+                if (isLoggedIn(false))
+                  ESPEasy::net::write_IP_config(x, writer->createChild(F("IP")).get());
 #  endif // ifdef ESP32
 # endif // ifdef WEBSERVER_NETWORK
                 ESPEasy::net::write_NetworkConnectionInfo(x, writer->createChild(F("Connection")).get());
@@ -556,8 +562,6 @@ void handle_json()
 
                     KeyValueStruct kv(F("I2CBus"));
 
-                    addHtml(F("\"I2CBus\" : ["));
-
                     for (uint8_t c = 0; c < I2CMultiplexerMaxChannels(i2cBus); ++c) {
                       if (bitRead(channel, c)) {
                         kv.appendValue(concat(F("Multiplexer channel "), c));
@@ -664,6 +668,8 @@ void handle_json_stream_task_value_data(TaskValuesWriterHelper*data)
 #ifdef WEBSERVER_NEW_UI
 
 void handle_timingstats_json() {
+  if (!clientIPallowed()) { return; }
+
   TXBuffer.startJsonStream();
   json_init();
   json_open();

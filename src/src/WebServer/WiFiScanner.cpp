@@ -1,5 +1,6 @@
 #include "../WebServer/WiFiScanner.h"
 
+#include "../WebServer/AccessControl.h"
 #include "../WebServer/ESPEasy_WebServer.h"
 #include "../WebServer/HTML_wrappers.h"
 #include "../Helpers/StringConverter.h"
@@ -67,7 +68,7 @@ void handle_wifiscanner() {
   WiFiMode_t cur_wifimode = WiFi.getMode();
   ESPEasy::net::wifi::WifiScan(false);
   ESPEasy::net::wifi::WiFi_AP_Candidates.process_WiFiscan();
-  int8_t scanCompleteStatus = ESPEasy::net::wifi::WiFi_AP_Candidates.scanComplete();
+  int16_t scanCompleteStatus = ESPEasy::net::wifi::WiFi_AP_Candidates.scanComplete();
   ESPEasy::net::wifi::setWifiMode(cur_wifimode);
 
   if (!startStream_send_stdTemplate(MENU_INDEX_TOOLS)) { return; }

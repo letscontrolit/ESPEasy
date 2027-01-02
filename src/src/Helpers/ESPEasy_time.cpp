@@ -52,6 +52,22 @@
 #define ESPEASY_NTP_DEBUG  0
 #endif
 
+#if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
+  #define ESPEASY_SIN(x)   sin(x) 
+  #define ESPEASY_ASIN(x)  asin(x)
+  #define ESPEASY_COS(x)   cos(x)
+  #define ESPEASY_ACOS(x)  acos(x)
+  // #define ESPEASY_TAN(x)   tan(x)
+  // #define ESPEASY_ATAN(x)  atan(x)
+#else
+  #define ESPEASY_SIN(x)   sinf(x)
+  #define ESPEASY_ASIN(x)  asinf(x)
+  #define ESPEASY_COS(x)   cosf(x)
+  #define ESPEASY_ACOS(x)  acosf(x)
+  // #define ESPEASY_TAN(x)   tanf(x)
+  // #define ESPEASY_ATAN(x)  atanf(x)
+#endif
+
 
 #define ESPEASY_NTP_TIMEOUT   1000
 
@@ -534,11 +550,12 @@ bool ESPEasy_time::getNtpTime(double& unixTime_d)
   IPAddress timeServerIP;
   String    log = F("NTP  : NTP host ");
 
-  bool useNTPpool = false;
+  bool useNTPpool   = false;
+  bool hostResolved = false;
 
   if (Settings.NTPHost[0] != 0) {
-    if (!resolveHostByName(Settings.NTPHost, timeServerIP)) return false;
     log += Settings.NTPHost;
+    hostResolved = resolveHostByName(Settings.NTPHost, timeServerIP);
 
     // When single set host fails, retry again in 20 seconds
     nextSyncTime = getUptime_in_sec() + HwRandom(20, 60);
@@ -546,12 +563,21 @@ bool ESPEasy_time::getNtpTime(double& unixTime_d)
     // Have to do a lookup each time, since the NTP pool always returns another IP
     const String ntpServerName = strformat(
       F("%d.pool.ntp.org"), HwRandom(0, 3));
-    if (!resolveHostByName(ntpServerName.c_str(), timeServerIP)) return false;
     log += ntpServerName;
+    hostResolved = resolveHostByName(ntpServerName.c_str(), timeServerIP);
 
     // When pool host fails, retry can be much sooner
     nextSyncTime = getUptime_in_sec() + HwRandom(5, 20);
     useNTPpool   = true;
+  }
+
+  if (!hostResolved) {
+    // DNS lookup is blocking, so don't retry too soon
+    nextSyncTime = getUptime_in_sec() + HwRandom(20, 60);
+    log         += F(" DNS lookup failed");
+    addLogMove(LOG_LEVEL_ERROR, log);
+    STOP_TIMER(NTP_FAIL);
+    return false;
   }
 
   log += F(" (");
@@ -567,7 +593,7 @@ bool ESPEasy_time::getNtpTime(double& unixTime_d)
 
   WiFiUDP udp;
 
-  if (!beginWiFiUDP_randomPort(udp)) {
+  if (!beginWiFiUDP_randomPort(udp, timeServerIP)) {
 #if ESPEASY_NTP_DEBUG
     log += F(" failed beginWiFiUDP_randomPort");
     addLogMove(LOG_LEVEL_ERROR, log);
@@ -601,7 +627,15 @@ bool ESPEasy_time::getNtpTime(double& unixTime_d)
   const uint64_t txMicros        = getMicros64() + unixTime_usec_uptime_offset;
   ntp_packet.setTxTimestamp(txMicros);
   udp.write(ntp_packet.data, NTP_packet_size);
-  udp.endPacket();
+
+  if (udp.endPacket() == 0) {
+    FeedSW_watchdog();
+    udp.stop();
+    STOP_TIMER(NTP_FAIL);
+    log += F(" failed sending request");
+    addLogMove(LOG_LEVEL_ERROR, log);
+    return false;
+  }
 
   const uint32_t beginWait = millis();
 
@@ -908,7 +942,7 @@ String ESPEasy_time::getSunsetTimeString(char delimiter, int secOffset) const {
 float ESPEasy_time::sunDeclination(int doy) {
   // Declination of the sun in radians
   // Formula 2008 by Arnold(at)Barmettler.com, fit to 20 years of average declinations (2008-2027)
-  return 0.409526325277017 * sin(0.0169060504029192 * (doy - 80.0856919827619));
+  return 0.409526325277017 * ESPEASY_SIN(0.0169060504029192 * (doy - 80.0856919827619));
 }
 
 float ESPEasy_time::diurnalArc(float dec, float lat) {
@@ -917,13 +951,20 @@ float ESPEasy_time::diurnalArc(float dec, float lat) {
   float height = -50.0f / 60.0f * rad;
   float latRad = lat * rad;
 
-  return 12.0f * acos((sin(height) - sin(latRad) * sin(dec)) / (cos(latRad) * cos(dec))) / M_PI;
+  const float cosLat = std::max(static_cast<float>(ESPEASY_COS(latRad)), 1.0e-6f); // Not 0 or negative at the poles
+  const float cosArc = (ESPEASY_SIN(height) - ESPEASY_SIN(latRad) * ESPEASY_SIN(dec)) / (cosLat * ESPEASY_COS(dec));
+
+  if (cosArc >= 1.0f) { return 0.0f; }   // Polar night, no sunrise
+
+  if (cosArc <= -1.0f) { return 12.0f; } // Midnight sun, no sunset
+
+  return 12.0f * ESPEASY_ACOS(cosArc) / M_PI;
 }
 
 float ESPEasy_time::equationOfTime(int doy) {
   // Difference between apparent and mean solar time
   // Formula 2008 by Arnold(at)Barmettler.com, fit to 20 years of average equation of time (2008-2027)
-  return -0.170869921174742 * sin(0.0336997028793971 * doy + 0.465419984181394) - 0.129890681040717 * sin(
+  return -0.170869921174742 * ESPEASY_SIN(0.0336997028793971 * doy + 0.465419984181394) - 0.129890681040717 * ESPEASY_SIN(
     0.0178674832556871 * doy - 0.167936777524864);
 }
 
@@ -945,10 +986,11 @@ int ESPEasy_time::dayOfYear(int year, int month, int day) {
 
 void ESPEasy_time::calcSunRiseAndSet(bool timeSynced) {
   if (!timeSynced &&
-      (tsSet.tm_mday == local_tm.tm_mday)) {
+      (_sunCalculatedDay == local_tm.tm_mday)) {
     // No need to recalculate if already calculated for this day
     return;
   }
+  _sunCalculatedDay = local_tm.tm_mday;
 
   const int   doy  = dayOfYear(local_tm.tm_year, local_tm.tm_mon + 1, local_tm.tm_mday);
   const float eqt  = equationOfTime(doy);
@@ -957,19 +999,32 @@ void ESPEasy_time::calcSunRiseAndSet(bool timeSynced) {
   const float rise = 12 - da - eqt;
   const float set  = 12 + da - eqt;
 
-  tsRise.tm_hour = rise;
-  tsRise.tm_min  = (rise - static_cast<int>(rise)) * 60.0f;
-  tsSet.tm_hour  = set;
-  tsSet.tm_min   = (set - static_cast<int>(set)) * 60.0f;
   tsRise.tm_mday = tsSet.tm_mday = local_tm.tm_mday;
   tsRise.tm_mon  = tsSet.tm_mon = local_tm.tm_mon;
   tsRise.tm_year = tsSet.tm_year = local_tm.tm_year;
+  tsRise.tm_sec  = tsSet.tm_sec = 0;
 
-  // Now apply the longitude
-  const int secOffset_longitude = -1.0f * (Settings.Longitude / 15.0f) * 3600;
+  if (da >= 12.0f) {
+    // Midnight sun, use the entire local day: 00:00 - 23:59
+    tsRise.tm_hour = 0;
+    tsRise.tm_min  = 0;
+    tsSet.tm_hour  = 23;
+    tsSet.tm_min   = 59;
 
-  tsSet  = addSeconds(tsSet, secOffset_longitude, false);
-  tsRise = addSeconds(tsRise, secOffset_longitude, false);
+    tsSet  = addSeconds(tsSet, 0, false, true);
+    tsRise = addSeconds(tsRise, 0, false, true);
+  } else {
+    tsRise.tm_hour = rise;
+    tsRise.tm_min  = (rise - static_cast<int>(rise)) * 60.0f;
+    tsSet.tm_hour  = set;
+    tsSet.tm_min   = (set - static_cast<int>(set)) * 60.0f;
+
+    // Now apply the longitude
+    const int secOffset_longitude = -1.0f * (Settings.Longitude / 15.0f) * 3600;
+
+    tsSet  = addSeconds(tsSet, secOffset_longitude, false);
+    tsRise = addSeconds(tsRise, secOffset_longitude, false);
+  }
 
   breakTime(time_zone.toLocal(makeTime(tsRise)), sunRise);
   breakTime(time_zone.toLocal(makeTime(tsSet)),  sunSet);
@@ -992,6 +1047,8 @@ bool ESPEasy_time::ExtRTC_get(uint32_t& unixtime)
   #else
   const uint8_t i2cBus = 0;
   #endif // if FEATURE_I2C_MULTIPLE
+
+  const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
 
   switch (Settings.ExtTimeSource()) {
     case ExtTimeSource_e::None:
@@ -1118,6 +1175,8 @@ bool ESPEasy_time::ExtRTC_set(uint32_t unixtime)
   #else
   const uint8_t i2cBus = 0;
   #endif // if FEATURE_I2C_MULTIPLE
+
+  const I2C_selection_guard guard; // Restore I2C bus, speed and multiplexer when done
 
   switch (Settings.ExtTimeSource()) {
     case ExtTimeSource_e::None:

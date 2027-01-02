@@ -45,7 +45,7 @@ static bool getNextMailAddress(const String& data, String& address, int index)
 }
 
 
-static bool NPlugin_001_MTA(WiFiClient& client, const String& aStr, uint16_t aWaitForPattern, uint16_t timeout)
+static bool NPlugin_001_MTA(WiFiClient& client, const String& aStr, uint16_t aWaitForPattern, uint16_t timeout, bool hideInLog = false)
 {
   # ifndef BUILD_NO_DEBUG
 
@@ -54,7 +54,7 @@ static bool NPlugin_001_MTA(WiFiClient& client, const String& aStr, uint16_t aWa
              F("NPlugin_001_MTA:  Waitfor: %u Timeout: %u ms Send: '%s'"),
              aWaitForPattern,
              timeout,
-             aStr.c_str()));
+             hideInLog ? "***" : aStr.c_str()));
   }
   # endif // ifndef BUILD_NO_DEBUG
 
@@ -98,7 +98,7 @@ static bool NPlugin_001_MTA(WiFiClient& client, const String& aStr, uint16_t aWa
   if (timeOutReached(timer)) {
     if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
       addLogMove(LOG_LEVEL_ERROR,
-                 concat(F("NPlugin_001_MTA: timeout. "), aStr));
+                 concat(F("NPlugin_001_MTA: timeout. "), hideInLog ? String(F("***")) : aStr));
     }
   }
 
@@ -117,9 +117,9 @@ static bool NPlugin_001_Auth(WiFiClient& client, const String& user, const Strin
 
   if (!NPlugin_001_MTA(client, F("AUTH LOGIN"), 334, timeout)) { success = false; }
 
-  if (!NPlugin_001_MTA(client, encoder.encode(user), 334, timeout)) { success = false; }
+  if (!NPlugin_001_MTA(client, encoder.encode(user), 334, timeout, true)) { success = false; }
 
-  if (!NPlugin_001_MTA(client, encoder.encode(pass), 235, timeout)) { success = false; }
+  if (!NPlugin_001_MTA(client, encoder.encode(pass), 235, timeout, true)) { success = false; }
 #ifndef BUILD_NO_DEBUG
   if (success) {
     addLog(LOG_LEVEL_INFO, F("Email: Credentials Accepted"));
@@ -423,6 +423,7 @@ bool NPlugin_001_send(const NotificationSettingsStruct& notificationsettings, St
 
         if (!failFlag) {
           bool   nextAddressAvailable = true;
+          bool   anyAccepted          = false;
           int    i                    = 0;
           String emailTo;
           const String receiver(tmp_ato);
@@ -442,12 +443,19 @@ bool NPlugin_001_send(const NotificationSettingsStruct& notificationsettings, St
             }
 #endif
 
-            if (!NPlugin_001_MTA(*client, strformat(F("RCPT TO:<%s>"), emailTo.c_str()), 250, clientTimeout))
-            {
-              break;
+            if (NPlugin_001_MTA(*client, strformat(F("RCPT TO:<%s>"), emailTo.c_str()), 250, clientTimeout)) {
+              anyAccepted = true;
+            } else {
+              // Continue with the next receiver
+              addLog(LOG_LEVEL_ERROR, concat(F("Email: Receiver not accepted: "), emailTo));
             }
             ++i;
             nextAddressAvailable = getNextMailAddress(receiver, emailTo, i);
+          }
+
+          if (!anyAccepted) {
+            failFlag = true;
+            break;
           }
         }
 

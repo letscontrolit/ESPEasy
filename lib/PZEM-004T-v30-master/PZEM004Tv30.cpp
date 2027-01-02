@@ -464,7 +464,7 @@ bool PZEM004Tv30::resetEnergy(){
 uint16_t PZEM004Tv30::recieve(uint8_t *resp, uint16_t len)
 {
     unsigned long startTime = millis(); // Start time for Timeout
-    uint8_t index = 0; // Bytes we have read
+    uint16_t index = 0; // Bytes we have read
     while((index < len) && (millis() - startTime < READ_TIMEOUT))
     {
         if(swSerial->available() > 0)

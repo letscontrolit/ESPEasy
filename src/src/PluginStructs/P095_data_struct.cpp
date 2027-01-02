@@ -592,10 +592,12 @@ void P095_data_struct::displayOnOff(bool state) {
   # if P095_ENABLE_ILI948X
 
   if (useILI9488) {
-    ili9488->writecommand(state ? ILI9341_DISPON : ILI9341_DISPOFF);
+    if (nullptr != ili9488) {
+      ili9488->writecommand(state ? ILI9341_DISPON : ILI9341_DISPOFF);
+    }
   } else
   # endif // if P095_ENABLE_ILI948X
-  {
+  if (nullptr != tft) {
     tft->sendCommand(state ? ILI9341_DISPON : ILI9341_DISPOFF);
   }
   _displayTimer = (state ? _displayTimeout : 0);

@@ -178,6 +178,8 @@ void runOncePerSecond()
     }
   }
 
+  ESPEasy::net::NetworkDHCPWatchdog();
+
   if (cmd_within_mainloop != 0)
   {
     switch (cmd_within_mainloop)
@@ -254,6 +256,13 @@ void runOncePerSecond()
   # endif // ifdef ESP8266
   #endif // if FEATURE_MDNS
 
+  # if FEATURE_SSDP
+  if (Settings.UseSSDP) {
+    SSDP_update();
+  }
+  # endif // if FEATURE_SSDP
+
+
   #if FEATURE_INTERNAL_TEMPERATURE && defined(ESP32_CLASSIC)
   getInternalTemperature(); // Just read the value every second to hopefully get a valid next reading on original ESP32
   #endif // if FEATURE_INTERNAL_TEMPERATURE && defined(ESP32_CLASSIC)
@@ -324,15 +333,6 @@ void runEach30Seconds()
   // sending $stats to homie controller
   CPluginCall(CPlugin::Function::CPLUGIN_INTERVAL, 0);
 
-  #if defined(ESP8266)
-  # if FEATURE_SSDP
-
-  if (Settings.UseSSDP) {
-    SSDP_update();
-  }
-
-  # endif // if FEATURE_SSDP
-  #endif // if defined(ESP8266)
 #if FEATURE_ADC_VCC
 
   //  if (!WiFiEventData.wifiConnectInProgress) {
@@ -445,7 +445,7 @@ void updateMQTTclient_connected() {
       // Make sure PubSubClient isn't trying to do a graceful disconnect
       // FIXME TD-er: This seems to cause a crash on ESP32-xx, though no idea how to fix.
       // See also: https://github.com/espressif/arduino-esp32/issues/12517
-      mqtt.stop();
+      MQTTclient.disconnect();
     }
     MQTTclient_connected_stats.set(actual_MQTTclient_connected);
 
@@ -515,16 +515,7 @@ void runPeriodicalMQTT() {
     }
   } else {
     if (MQTTclient.connected()) {
-      # if FEATURE_MQTT_CONNECT_BACKGROUND
-
-      if (MQTT_task_data.taskHandle) {
-        vTaskDelete(MQTT_task_data.taskHandle);
-        MQTT_task_data.taskHandle = NULL;
-      }
-      MQTT_task_data.status = MQTT_connect_status_e::Disconnected;
-      # endif // if FEATURE_MQTT_CONNECT_BACKGROUND
-      MQTTclient.disconnect();
-      updateMQTTclient_connected();
+      MQTTDisconnect();
     }
   }
   STOP_TIMER(PERIODICAL_MQTT);
@@ -587,16 +578,7 @@ static void flushAndDisconnectAllClients() {
 #if FEATURE_MQTT
 
     if (mqttControllerEnabled && MQTTclient.connected()) {
-      # if FEATURE_MQTT_CONNECT_BACKGROUND
-
-      if (MQTT_task_data.taskHandle) {
-        vTaskDelete(MQTT_task_data.taskHandle);
-        MQTT_task_data.taskHandle = NULL;
-      }
-      MQTT_task_data.status = MQTT_connect_status_e::Disconnected;
-      # endif // if FEATURE_MQTT_CONNECT_BACKGROUND
-      MQTTclient.disconnect();
-      updateMQTTclient_connected();
+      MQTTDisconnect();
     }
 #endif // if FEATURE_MQTT
     saveToRTC();

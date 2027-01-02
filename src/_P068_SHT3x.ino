@@ -18,6 +18,7 @@
 // #######################################################################################################
 
 /** Changelog:
+ * 2026-12-28 tonhuisman: Don't send values when reading the sensor failed
  * 2026-07-03 tonhuisman: Cap humidity at 100% when applying temperature compensation value
  *                        Reformat Changelog
  * 2023-04-28 @iz8mbw: Rename sensor to SHT3x from SHT30/31/35
@@ -128,7 +129,7 @@ boolean Plugin_068(uint8_t function, struct EventStruct *event, String& string)
       }
 
       sht3x->tmpOff = PCONFIG(1) / 10.0f;
-      sht3x->readFromSensor();
+      success       = sht3x->readFromSensor();
       UserVar.setFloat(event->TaskIndex, 0, sht3x->tmp);
       UserVar.setFloat(event->TaskIndex, 1, sht3x->hum);
 
@@ -138,7 +139,6 @@ boolean Plugin_068(uint8_t function, struct EventStruct *event, String& string)
         addLogMove(LOG_LEVEL_INFO, concat(F("SHT3x: Humidity: "), formatUserVarNoCheck(event, 1)));
       }
       #endif // ifndef BUILD_NO_DEBUG
-      success = true;
       break;
     }
   }

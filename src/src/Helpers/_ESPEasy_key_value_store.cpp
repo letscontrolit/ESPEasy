@@ -348,7 +348,7 @@ bool ESPEasy_key_value_store::store(
   buffer[bufPos++] = (id_to_match >> 8) & 0xFF;
   const size_t payloadSize      = getPayloadStorageSize();
   const size_t totalSize        = 6 + payloadSize + 16; // header + payload + checksum
-  const size_t startChecksumPos = offset_in_block + 4 + payloadSize;
+  const size_t startChecksumPos = offset_in_block + 6 + payloadSize;
 
   if ((offset_in_block + totalSize) > static_cast<size_t>(max_size)) {
     _state = State::ErrorOnSave;
@@ -482,9 +482,8 @@ bool ESPEasy_key_value_store::store(
               memcpy(buf_start + bufPos, it_4byte->second.getBinary(), bytesLeftPerType);
             }
             bufPos += bytesLeftPerType;
-            ++it_4byte;
           }
-
+          ++it_4byte; // Also needed for bool types, which only store the key
         }
       } else {
         _state = State::ErrorOnSave;
@@ -520,6 +519,16 @@ bool ESPEasy_key_value_store::store(
     writePos       += bufPos;
     mustFlushToFile = false;
     bufPos          = 0;
+  }
+
+  if (!result.isEmpty()) {
+    // Not (completely) saved, keep a state that will try again on next store
+    _state = State::ErrorOnSave;
+    # ifndef BUILD_NO_DEBUG
+    _lastError = concat(F("KVS: "), result);
+    addLog(LOG_LEVEL_ERROR, _lastError);
+    # endif // ifndef BUILD_NO_DEBUG
+    return false;
   }
 
   // Consider a successful save the same as a fresh load.

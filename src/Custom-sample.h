@@ -298,6 +298,7 @@
 //  #define DEFAULT_PROVISIONING_FETCH_RULES4      false
 //  #define DEFAULT_PROVISIONING_FETCH_NOTIFICATIONS false
 //  #define DEFAULT_PROVISIONING_FETCH_SECURITY     false
+//  #define DEFAULT_PROVISIONING_FETCH_DEV_SECURITY false
 //  #define DEFAULT_PROVISIONING_FETCH_CONFIG       false
 //  #define DEFAULT_PROVISIONING_FETCH_PROVISIONING false
 //  #define DEFAULT_PROVISIONING_FETCH_FIRMWARE     false
@@ -350,6 +351,7 @@
 #define MENU_INDEX_RULES_VISIBLE         false
 #define MENU_INDEX_NOTIFICATIONS_VISIBLE false
 #define MENU_INDEX_TOOLS_VISIBLE         false
+#define MENU_INDEX_LOGOUT_VISIBLE        false
 */
 
 #define MAIN_PAGE_SHOW_SYSINFO_BUTTON    true
@@ -608,6 +610,7 @@ static const char DATA_ESPEASY_DEFAULT_MIN_CSS[] PROGMEM = {
 // #define USES_P152   // ESP32 DAC
 // #define USES_P153   // SHT4x
 // #define USES_P154   // BMP3xx I2C
+// #define USES_P157   // Display - HT16K33 14-/7-segment
 
 // #define USES_P159   // Presence - LD2410 Radar detection
 

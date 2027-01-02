@@ -222,19 +222,22 @@ bool  doubleToValidString(String& str,
     uint64_t int_value = round(tmp_value);
 
     if (trimTrailingZeros_b) {
-      while (decimalPlaces > 0 && int_value % 10 == 0) {
-        int_value /= 10;
-        factor /= 10;
-        --decimalPlaces;
-      }
-
-      if (decimalPlaces > 2) {
+      // Fix the last digit when it is most likely a rounding error, like 40.299999 or 60.200001
+      // Only when showing more than 7 digits, the accuracy of a float, to not change correct values like 0.199 or 1.001
+      // This must be done before trimming the zeros, as the last digit then no longer is the least accurate one.
+      if ((decimalPlaces > 2) && (int_value >= 10000000ull)) {
         const uint32_t last2digits = int_value % 100;
         if (last2digits == 99u) {
           ++int_value;
         } else if (last2digits == 1u) {
           --int_value;
         }
+      }
+
+      while (decimalPlaces > 0 && int_value % 10 == 0) {
+        int_value /= 10;
+        factor /= 10;
+        --decimalPlaces;
       }
     }
 
@@ -421,8 +424,10 @@ String formatToHex(uint32_t value, unsigned int minimal_hex_digits) {
 }
 
 String formatToHex_no_prefix(uint32_t value, unsigned int minimal_hex_digits) {
-  const String fmt = strformat(F("%%0%dX"), minimal_hex_digits);
-  return strformat(fmt, value);
+//  const String fmt = strformat(F("%%0%dX"), minimal_hex_digits);
+  String res = strformat(F("%X"), value);
+  prefixToMinimumLength(res, std::min(minimal_hex_digits, 255u), '0'); // Can be set by the user, so limit the length
+  return res;
 }
 
 String formatHumanReadable(uint64_t value,

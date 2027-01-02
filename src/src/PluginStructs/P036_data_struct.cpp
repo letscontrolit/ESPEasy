@@ -76,7 +76,9 @@ String P036_LineContent::saveDisplayLines(taskIndex_t taskIndex) {
         taskIndex,
         reinterpret_cast<uint8_t *>(tmp),
         sizeof(tDisplayLines_storage_full));
-      delete tmp;
+//      delete tmp;
+      tmp->~tDisplayLines_storage_full();
+      free(ptr);
       return error;
     }
   }
@@ -516,7 +518,7 @@ bool P036_data_struct::plugin_write(struct EventStruct *event, const String& str
       case p036_subcommands_e::linecount:
 
         if ((event->Par2 >= 1) &&
-            (event->Par2 <= 4)) {
+            (event->Par2 <= getDisplaySizeSettings(disp_resolution).MaxLines)) {
           #  if P036_ENABLE_TICKER
 
           if (static_cast<ePageScrollSpeed>(P036_SCROLL) == ePageScrollSpeed::ePSS_Ticker) {
@@ -764,7 +766,8 @@ void P036_data_struct::RestoreLineContent(taskIndex_t taskIndex,
     else {
       *(&LineContent->DisplayLinesV1[LineNo - 1].Content) = TempContent->DisplayLinesV1[LineNo - 1].Content;
     }
-    delete TempContent;
+    TempContent->~P036_LineContent();
+    free(ptr);
   }
 }
 
@@ -1160,7 +1163,7 @@ tIndividualFontSettings P036_data_struct::CalculateIndividualFontSettings(uint8_
 
       if (deltaHeight < (-1 * (lLinesPerFrame - 1))) {
         if ((result.IdxForBiggestFontUsed == (NR_ELEMENTS(FontSizes) - 1)) &&
-            (LinesPerFrame == SizeSettings[static_cast<int>(disp_resolution)].MaxLines)) {
+            (LinesPerFrame == getDisplaySizeSettings(disp_resolution).MaxLines)) {
           // max lines for used display and smallest font reached -> use special space between the lines and return 'fits'
           // overlapping (lSpace<0) depends on the absolute display height
           switch (disp_resolution) {
@@ -1421,7 +1424,9 @@ void P036_data_struct::prepare_pagescrolling(ePageScrollSpeed lscrollspeed,
   else
   # endif // if P036_ENABLE_TICKER
   {
-    ScrollingPages.linesPerFrameDef = NrLines;
+    // More lines than supported by the display never fit, causing an endless loop in CalculateFontSettings()
+    const uint8_t maxLines = getDisplaySizeSettings(disp_resolution).MaxLines;
+    ScrollingPages.linesPerFrameDef = constrain(NrLines, 1, maxLines);
   }
   CalculateFontSettings(0);
 }
@@ -1540,9 +1545,13 @@ uint8_t P036_data_struct::display_scroll(ePageScrollSpeed lscrollspeed, int lTas
                                          static_cast<float>(iScrollTime);
           ScrollingLines.SLine[j].SLcontent = EMPTY_STRING;
 
-          ScrollingLines.Ticker.TickerAvgPixPerChar = lround(static_cast<float>(display->getStringWidth(
-                                                                                  ScrollingLines.Ticker.Tcontent)) /
-                                                             static_cast<float>(ScrollingLines.Ticker.len));
+          ScrollingLines.Ticker.TickerAvgPixPerChar = 0;
+
+          if (ScrollingLines.Ticker.len > 0) {
+            ScrollingLines.Ticker.TickerAvgPixPerChar = lround(static_cast<float>(display->getStringWidth(
+                                                                                    ScrollingLines.Ticker.Tcontent)) /
+                                                               static_cast<float>(ScrollingLines.Ticker.len));
+          }
 
           if (ScrollingLines.Ticker.TickerAvgPixPerChar < ScrollingLines.SLine[j].dPix) {
             ScrollingLines.Ticker.TickerAvgPixPerChar = round(2 * ScrollingLines.SLine[j].dPix);
@@ -1550,7 +1559,7 @@ uint8_t P036_data_struct::display_scroll(ePageScrollSpeed lscrollspeed, int lTas
           ScrollingLines.Ticker.MaxPixLen = getDisplaySizeSettings(disp_resolution).Width + 2 * ScrollingLines.Ticker.TickerAvgPixPerChar;
 
           // add more characters to display
-          while (true) {
+          while (ScrollingLines.Ticker.IdxEnd < ScrollingLines.Ticker.len) { // Stop at end of string
             char c             = ScrollingLines.Ticker.Tcontent.charAt(ScrollingLines.Ticker.IdxEnd);
             uint8_t PixForChar = display->getCharWidth(c);
 
@@ -2093,6 +2102,10 @@ void P036_data_struct::P036_DisplayPage(struct EventStruct *event)
 
     for (uint8_t i = 0; i < ScrollingPages.linesPerFrameDef; ++i)
     {
+      if ((lineCounter + i) >= P36_Nlines) {
+        break;
+      }
+
       if (LineSettings[lineCounter + i].frame != frameCounter) {
         continue;
       }
@@ -2149,6 +2162,10 @@ void P036_data_struct::P036_DisplayPage(struct EventStruct *event)
 
       for (uint8_t i = 0; i < ScrollingPages.linesPerFrameDef; ++i)
       {
+        if ((lineCounter + i) >= P36_Nlines) {
+          break;
+        }
+
         if (LineSettings[lineCounter + i].frame != frameCounter) {
           continue;
         }

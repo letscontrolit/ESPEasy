@@ -16,6 +16,7 @@
 // only i2c mode is supported
 
 /** Changelog:
+ * 2026-12-31 tonhuisman: Fix Dew point checkbox, ORP calibration, and keep the values when reading fails
  * 2025-06-14 tonhuisman: Add support for Custom Value Type per task value
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery (not supported yet for Atlas EZO)
  * 2024-10-19 tonhuisman: Fix javascript errors, some code improvements
@@ -442,7 +443,7 @@ boolean Plugin_103(uint8_t function, struct EventStruct *event, String& string)
       if (AtlasEZO_Sensors_e::HUM == board_type) {
         addFormSubHeader(F("HUM Options"));
         addFormCheckBox(F("Enable Temperature reading"), F("hum_temp"), _HUMhasTemp);
-        addFormCheckBox(F("Enable Dew point reading"),   F("hum_dew"),  _HUMhasTemp);
+        addFormCheckBox(F("Enable Dew point reading"),   F("hum_dew"),  _HUMhasDew);
       }
 
       success = true;
@@ -512,6 +513,7 @@ boolean Plugin_103(uint8_t function, struct EventStruct *event, String& string)
 
       if (triggerCalibrate &&
           ((AtlasEZO_Sensors_e::PH == board_type) ||
+           (AtlasEZO_Sensors_e::ORP == board_type) ||
            (AtlasEZO_Sensors_e::EC == board_type) ||
            (AtlasEZO_Sensors_e::DO == board_type))
           ) {
@@ -601,7 +603,6 @@ boolean Plugin_103(uint8_t function, struct EventStruct *event, String& string)
 
       // ok, now we can read the sensor data
       memset(boarddata, 0, ATLAS_EZO_RETURN_ARRAY_SIZE); // Cleanup
-      UserVar.setFloat(event->TaskIndex, 0, -1);
 
       if (P103_send_I2C_command(P103_I2C_ADDRESS, readCommand, boarddata)) {
         const String sensorString(boarddata);
@@ -613,6 +614,7 @@ boolean Plugin_103(uint8_t function, struct EventStruct *event, String& string)
 
         if (string2float(parseString(sensorString, 1), sensor_f)) {
           UserVar.setFloat(event->TaskIndex, 0, sensor_f);
+          success = true;
         }
 
         if (board_type == AtlasEZO_Sensors_e::HUM) { // TODO Fix reading Dew point without Temperature enabled
@@ -637,22 +639,20 @@ boolean Plugin_103(uint8_t function, struct EventStruct *event, String& string)
           UserVar.setFloat(event->TaskIndex, 2, sensor_f);
         }
         # endif // if P103_USE_FLOW
-        string2float(sensorString, sensor_f);
-        UserVar.setFloat(event->TaskIndex, 0, sensor_f);
       }
 
       // we read the voltagedata
       memset(boarddata, 0, ATLAS_EZO_RETURN_ARRAY_SIZE); // Cleanup
-      UserVar.setFloat(event->TaskIndex, 1, -1);
 
       if (P103_send_I2C_command(P103_I2C_ADDRESS, F("Status"), boarddata)) {
         const String voltage(boarddata);
         float volt_f{};
-        string2float(voltage.substring(voltage.lastIndexOf(',') + 1), volt_f);
-        UserVar.setFloat(event->TaskIndex, 1, volt_f);
+
+        if (string2float(voltage.substring(voltage.lastIndexOf(',') + 1), volt_f)) {
+          UserVar.setFloat(event->TaskIndex, 1, volt_f);
+        }
       }
 
-      success = true;
       break;
     }
   }

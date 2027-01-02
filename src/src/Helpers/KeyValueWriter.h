@@ -53,6 +53,10 @@ public:
 
   virtual void write(const KeyValueStruct& kv) = 0;
 
+  void         writeLabel(const LabelType::Enum label,
+                           bool                 extendedValues = false);
+
+
   void         writeLabels(const LabelType::Enum labels[],
                            bool                  extendedValues = false);
 

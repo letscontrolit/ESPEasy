@@ -196,6 +196,26 @@ void P016_infoLogMemory(const __FlashStringHelper *text) {
 
 # endif // ifdef PLUGIN_016_DEBUG
 
+// Create and start the IR receiver, shared by all tasks using this plugin, if not yet active
+void P016_startReceiver(int irPin, uint16_t bufsize) {
+  if ((irReceiver != nullptr) || !validGpio(irPin)) { return; }
+
+  if ((bufsize < P016_MIN_BUFFERSIZE) || (bufsize > P016_MAX_BUFFERSIZE)) { bufsize = P016_DEFAULT_BUFFERSIZE; } // safety check
+
+  irReceiver = new (std::nothrow) IRrecv(irPin, bufsize, P016_TIMEOUT, true);
+  # ifdef PLUGIN_016_DEBUG
+  addLog(LOG_LEVEL_INFO, F("P016 IR receiver created"));
+  # endif // PLUGIN_016_DEBUG
+
+  if (nullptr != irReceiver) {
+    irReceiver->setUnknownThreshold(kMinUnknownSize); // Ignore messages with less than minimum on or off pulses.
+    irReceiver->enableIRIn();                         // Start the receiver
+    # ifdef PLUGIN_016_DEBUG
+    addLog(LOG_LEVEL_INFO, F("P016 IR receiver initialized"));
+    # endif // PLUGIN_016_DEBUG
+  }
+}
+
 boolean Plugin_016(uint8_t function, struct EventStruct *event, String& string)
 {
   boolean success = false;
@@ -272,22 +292,7 @@ boolean Plugin_016(uint8_t function, struct EventStruct *event, String& string)
           addLog(LOG_LEVEL_INFO, F("IR lib Version: " _IRREMOTEESP8266_VERSION_));
         }
 
-        uint16_t bufsize = P016_BUFFERSIZE;
-
-        if ((bufsize < P016_MIN_BUFFERSIZE) || (bufsize > P016_MAX_BUFFERSIZE)) { bufsize = P016_DEFAULT_BUFFERSIZE; } // safety check
-
-        irReceiver = new (std::nothrow) IRrecv(irPin, bufsize, P016_TIMEOUT, true);
-        # ifdef PLUGIN_016_DEBUG
-        addLog(LOG_LEVEL_INFO, F("P016_PLUGIN_INIT IR receiver created"));
-        # endif // PLUGIN_016_DEBUG
-
-        if (nullptr != irReceiver) {
-          irReceiver->setUnknownThreshold(kMinUnknownSize); // Ignore messages with less than minimum on or off pulses.
-          irReceiver->enableIRIn();                         // Start the receiver
-          # ifdef PLUGIN_016_DEBUG
-          addLog(LOG_LEVEL_INFO, F("P016_PLUGIN_INIT IR receiver initialized"));
-          # endif // PLUGIN_016_DEBUG
-        }
+        P016_startReceiver(irPin, P016_BUFFERSIZE);
       }
 
       // if ((nullptr != irReceiver) && (irPin == -1)) // Unreachable code
@@ -321,6 +326,16 @@ boolean Plugin_016(uint8_t function, struct EventStruct *event, String& string)
         # ifdef PLUGIN_016_DEBUG
         addLog(LOG_LEVEL_INFO, F("P016_PLUGIN_EXIT IR receiver destroyed"));
         # endif // PLUGIN_016_DEBUG
+      }
+
+      // The receiver is shared, so restart it when another task is still using it
+      for (taskIndex_t x = 0; x < TASKS_MAX && nullptr == irReceiver; ++x) {
+        if ((x != event->TaskIndex) &&
+            Settings.TaskDeviceEnabled[x] &&
+            (Settings.getPluginID_for_task(x) == pluginID_t(PLUGIN_ID_016)) &&
+            (nullptr != getPluginTaskData(x))) {
+          P016_startReceiver(Settings.getTaskDevicePin(x, 1), Settings.TaskDevicePluginConfig[x][2]); // P016_BUFFERSIZE
+        }
       }
 
       # ifdef PLUGIN_016_DEBUG
@@ -646,7 +661,7 @@ boolean Plugin_016(uint8_t function, struct EventStruct *event, String& string)
       fFreeStack = getCurrentFreeStack();
       # endif // ifdef P016_CHECK_HEAP
 
-      if (irReceiver->decode(&results))
+      if ((nullptr != irReceiver) && irReceiver->decode(&results))
       {
         success = true;
         yield(); // Feed the WDT after a time expensive decoding procedure
@@ -1025,7 +1040,9 @@ boolean displayRawToReadableB32Hex(String& outputStr, decode_results results)
 
   // serialPrintln(line);
 
-  char out[total];
+  // The available space is checked once per pass, for 5 characters, but a single pass can add up to 8 characters.
+  // After the last pass, up to 3 values of max. 3 characters and the closing 0 are added.
+  char out[total + 16];
   unsigned int iOut = 0, s = 2, d = 0;
 
   for (; s + 1 < total; d = s, s += 2)
@@ -1038,7 +1055,7 @@ boolean displayRawToReadableB32Hex(String& outputStr, decode_results results)
       s    += 2;
     }
 
-    if ((iOut + 5 > sizeof(out)) || (tmOut[d] >= 32 * 32) || (tmOut[d + 1] >= 32 * 32) || (vals >= 64))
+    if ((iOut + 5 > total) || (tmOut[d] >= 32 * 32) || (tmOut[d + 1] >= 32 * 32) || (vals >= 64))
     {
       // addLog(LOG_LEVEL_INFO, F("IR2: Raw code too long. Try again..."));
       return false;

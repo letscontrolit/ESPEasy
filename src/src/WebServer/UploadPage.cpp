@@ -1,5 +1,6 @@
 #include "../WebServer/UploadPage.h"
 
+#include "../WebServer/AccessControl.h"
 #include "../WebServer/ESPEasy_WebServer.h"
 #include "../WebServer/Markup_Buttons.h"
 #include "../WebServer/HTML_wrappers.h"
@@ -71,6 +72,11 @@ void handle_upload_post() {
       addHtml(F("No filename!"));
       addHtml(F("</font><BR>"));
       break;
+    case uploadResult_e::WriteError:
+      addHtml(F("<font color='red'>"));
+      addHtml(F("Upload failed, not all data is stored! Check the log and free space."));
+      addHtml(F("</font><BR>"));
+      break;
     case uploadResult_e::UploadStarted:
       break;
   }
@@ -108,10 +114,27 @@ fs::File uploadFile;
 TarStream *tarStream = nullptr;
 # endif // if FEATURE_TARSTREAM_SUPPORT
 
+// Check before deleting the existing file, so that's not lost when the new file won't fit
+static bool uploadFileFits(const String& filename, FileDestination_e destination) {
+  if (FileDestination_e::SD == destination) { return true; } // Check flash storage only
+
+  // Length of the entire request, so somewhat more than the file size. 0 when not available.
+  const int contentLength = web_server.header(F("Content-Length")).toInt();
+  size_t    available     = SpiffsFreeSpace() + 1024u; // Compensate for the extra data in the request
+  fs::File  currentFile   = tryOpenFile(filename, F("r"), destination);
+
+  if (currentFile) {
+    available += currentFile.size(); // Existing file will be deleted
+    currentFile.close();
+  }
+  return contentLength <= static_cast<int>(available);
+}
+
 static void handleFileUploadBase(bool toSDcard) {
   if (!isLoggedIn()) { return; }
 
   static boolean valid                = false;
+  static bool writeError              = false;
   bool receivedConfigDat              = false;
   const FileDestination_e destination = toSDcard ? FileDestination_e::SD : FileDestination_e::ANY;
 
@@ -131,6 +154,7 @@ static void handleFileUploadBase(bool toSDcard) {
     }
 #endif
     valid        = false;
+    writeError   = false;
     uploadResult = uploadResult_e::UploadStarted;
   }
   else if (upload.status == UPLOAD_FILE_WRITE)
@@ -155,6 +179,9 @@ static void handleFileUploadBase(bool toSDcard) {
     
           if (ptr != nullptr) {  
             tarStream = new (ptr) TarStream(upload.filename, destination);
+          } else {
+            writeError = true;
+            addLog(LOG_LEVEL_ERROR, F("Upload: Not enough memory"));
           }
           #  ifndef BUILD_NO_DEBUG
 
@@ -164,10 +191,18 @@ static void handleFileUploadBase(bool toSDcard) {
           #  endif // ifndef BUILD_NO_DEBUG
         } else
         # endif // if FEATURE_TARSTREAM_SUPPORT
-        {
+        if (uploadFileFits(upload.filename, destination)) {
           // once we're safe, remove file and create empty one...
           tryDeleteFile(upload.filename, destination);
           uploadFile = tryOpenFile(upload.filename, F("w"), destination);
+
+          if (!uploadFile) {
+            writeError = true;
+            addLog(LOG_LEVEL_ERROR, concat(F("Upload: Can't create file: "), upload.filename));
+          }
+        } else {
+          writeError = true;
+          addLog(LOG_LEVEL_ERROR, concat(F("Upload: Not enough space to save file: "), upload.filename));
         }
 
         // dont count manual uploads: flashCount();
@@ -181,7 +216,11 @@ static void handleFileUploadBase(bool toSDcard) {
     } else
     # endif // if FEATURE_TARSTREAM_SUPPORT
     {
-      if (uploadFile) { uploadFile.write(upload.buf, upload.currentSize); }
+      if (uploadFile && (uploadFile.write(upload.buf, upload.currentSize) != upload.currentSize)) {
+        uploadFile.close(); // Skip the rest of this file
+        writeError = true;
+        addLog(LOG_LEVEL_ERROR, concat(F("Upload: Error writing file: "), upload.filename));
+      }
     }
 #ifndef BUILD_NO_DEBUG
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
@@ -195,12 +234,14 @@ static void handleFileUploadBase(bool toSDcard) {
 
     if (nullptr != tarStream) {
       tarStream->flush();
+
+      if (tarStream->hasWriteError()) { writeError = true; }
       #  if FEATURE_EXTENDED_CUSTOM_SETTINGS && FEATURE_UPLOAD_CLEANUP_CONFIG
 
       // If we have received a valid config.dat, and extended custom settings is available,
       // delete all NOT included extcfg<tasknr>.dat files
       // FIXME Keep this feature enabled ??? (the extra files _can't_ be deleted manually)
-      if (tarStream->isFileIncluded(getFileName(FileType::CONFIG_DAT))) { // Is config.dat included?
+      if (!writeError && tarStream->isFileIncluded(getFileName(FileType::CONFIG_DAT))) { // Is config.dat included?
         receivedConfigDat = true;
 
         for (uint8_t n = 0; n < TASKS_MAX; n++) {
@@ -214,10 +255,23 @@ static void handleFileUploadBase(bool toSDcard) {
       }
       #  endif // if FEATURE_EXTENDED_CUSTOM_SETTINGS && FEATURE_UPLOAD_CLEANUP_CONFIG
       delete tarStream;
+      tarStream = nullptr;
     } else
     # endif // if FEATURE_TARSTREAM_SUPPORT
     {
-      if (uploadFile) { uploadFile.close(); }
+      if (uploadFile) {
+        uploadFile.close();
+
+        // Writes can be buffered, so check the stored size after closing the file
+        uploadFile = tryOpenFile(upload.filename, F("r"), destination);
+
+        if (!uploadFile || (uploadFile.size() != upload.totalSize)) {
+          writeError = true;
+          addLog(LOG_LEVEL_ERROR, concat(F("Upload: File not stored correctly: "), upload.filename));
+        }
+
+        if (uploadFile) { uploadFile.close(); }
+      }
     }
 #ifndef BUILD_NO_DEBUG
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
@@ -225,8 +279,25 @@ static void handleFileUploadBase(bool toSDcard) {
     }
 #endif
   }
+  else if (upload.status == UPLOAD_FILE_ABORTED)
+  {
+    # if FEATURE_TARSTREAM_SUPPORT
 
-  if (valid) {
+    if (nullptr != tarStream) {
+      delete tarStream; // Also closes the file being extracted
+      tarStream = nullptr;
+    }
+    # endif // if FEATURE_TARSTREAM_SUPPORT
+
+    if (uploadFile) { uploadFile.close(); }
+    valid = false;
+    addLog(LOG_LEVEL_ERROR, F("Upload: Aborted"));
+  }
+
+  if (writeError) {
+    uploadResult = uploadResult_e::WriteError;
+  }
+  else if (valid) {
     if (receivedConfigDat) {
       uploadResult = uploadResult_e::SuccessReboot;
     } else {

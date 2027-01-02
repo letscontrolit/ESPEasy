@@ -29,6 +29,11 @@
 #include "../Helpers/StringParser.h"
 #include "../Helpers/SystemVariables.h"
 
+
+// #ifdef ESP8266
+// #include <ext_printf.h> // Needed for "%.2f" like formats when using our own stripped Arduino
+// #endif
+
 // #include "../Helpers/_Plugin_SensorTypeHelper.h"
 
 // -V::569
@@ -240,74 +245,317 @@ void free_string(String& str) {
    Format string using vsnprintf
  \*********************************************************************************************/
 
+
+enum class ExpectedArgType {
+  TypeUnknown,
+  TypeLiteral,
+  TypeChar,
+  TypeCharStr,
+  TypeInt,
+  TypeUnsigned,
+  TypeBin,
+  TypeHex_upper,
+  TypeHex_lower,
+  TypeDouble,
+  TypePointer,
+
+  Dot,
+  Minus,
+  Numerical
+
+};
+
+static ExpectedArgType getExpectedArgType(const char& c)
+{
+  switch (c)
+  {
+    case '%': return ExpectedArgType::TypeLiteral;
+    case 'c': return ExpectedArgType::TypeChar;
+    case 's': return ExpectedArgType::TypeCharStr;
+    case 'i':
+    case 'd': return ExpectedArgType::TypeInt;
+    case 'u': return ExpectedArgType::TypeUnsigned;
+    case 'b': return ExpectedArgType::TypeBin;
+    case 'x': return ExpectedArgType::TypeHex_lower;
+    case 'X': return ExpectedArgType::TypeHex_upper;
+    case 'f': return ExpectedArgType::TypeDouble;
+    case 'p': return ExpectedArgType::TypePointer;
+    case '.': return ExpectedArgType::Dot;
+    case '-': return ExpectedArgType::Minus;
+  }
+
+  if ((c >= '0') && (c <= '9')) {
+    return ExpectedArgType::Numerical;
+  }
+
+  return ExpectedArgType::TypeUnknown;
+}
+
+// Limit the width and nr of decimals, as the format can also be set by the user.
+# define STRFORMAT_MAX_WIDTH     255
+# define STRFORMAT_MAX_DECIMALS  32
+
+// Positive minLength: right-justify, prefix with prefixChar
+// Negative minLength: left-justify, append spaces
+static void applyMinimumLength(String& str, int minLength, char prefixChar)
+{
+  if (minLength < 0) {
+    padToMinimumLength(str, -minLength, ' ');
+  } else {
+    prefixToMinimumLength(str, minLength, prefixChar);
+  }
+}
+
+static ExpectedArgType parseArgType(const String& format_str, unsigned int& pos, char& prefixChar, int& minLength, int& nrDecimals)
+{
+  const auto format_str_length = format_str.length();
+
+  if (pos >= format_str_length) { return ExpectedArgType::TypeUnknown; }
+
+  if (format_str[pos] != '%') { return ExpectedArgType::TypeLiteral; }
+  ++pos;
+
+  if (pos >= format_str_length) { return ExpectedArgType::TypeUnknown; }
+
+  minLength  = 0;
+  nrDecimals = 0;
+  prefixChar = '0';
+  bool dotSeen   = false;
+  bool minusSeen = false;
+
+  bool done = false;
+
+  ExpectedArgType argType = ExpectedArgType::TypeUnknown;
+
+  while (pos < format_str_length && !done) {
+    const char c = format_str[pos];
+    argType = getExpectedArgType(c);
+
+    switch (argType)
+    {
+      case ExpectedArgType::Dot:
+
+        if (dotSeen) { return ExpectedArgType::TypeUnknown; }
+        dotSeen = true;
+
+        if (minusSeen) {
+          minLength *= -1;
+          minusSeen  = false;
+        }
+        break;
+      case ExpectedArgType::Minus:
+        minusSeen = true;
+        break;
+      case ExpectedArgType::Numerical:
+
+        if (dotSeen) { nrDecimals = std::min(nrDecimals * 10 + (c - '0'), STRFORMAT_MAX_DECIMALS); }
+        else { minLength = std::min(minLength * 10 + (c - '0'), STRFORMAT_MAX_WIDTH); }
+        break;
+
+      default:
+
+        if (argType == ExpectedArgType::TypeDouble) {
+          if (!dotSeen) { nrDecimals = 2; }
+        }
+
+        if (argType == ExpectedArgType::TypeCharStr) { prefixChar = ' '; }
+        done = true;
+        break;
+    }
+
+    if (!done) { ++pos; }
+  }
+
+  if (done) {
+    if (minusSeen && !dotSeen) { // A minus sign after the dot has no meaning
+      if (minLength > 0) { minLength *= -1; }
+    }
+
+    return argType;
+  }
+
+  return ExpectedArgType::TypeUnknown;
+}
+#if FEATURE_STRING_VARIABLES
 String strformat(const String& format, ...)
 {
   String res;
+  const auto   format_str_length = format.length();
+
+  res.reserve(format_str_length); // Best guess right now.
+
+  va_list args;
+  va_start(args, format);         // variable args start after parameter 'format'
+
+  for (unsigned int pos = 0; pos < format_str_length && pos >= 0; ++pos)
   {
-    va_list arg;
-    va_start(arg, format); // variable args start after parameter 'format'
-    static char temp[64];
-    char*buffer = temp;
-    int  len    = vsnprintf_P(temp, sizeof(temp), format.c_str(), arg);
-    va_end(arg);
+    char prefixChar('0');
+    int  minLength{};
+    int  nrDecimals{};
 
-    if (len > static_cast<int>(sizeof(temp) - 1)) {
-      buffer = new (std::nothrow) char[len + 1];
+    const auto argType = parseArgType(format, pos, prefixChar, minLength, nrDecimals);
 
-      if (!buffer) {
-        return res;
+    switch (argType)
+    {
+      case ExpectedArgType::TypeLiteral:
+      {
+        const char c = format[pos];
+
+        if (c != '\0') {
+          res += c;
+        }
+        continue;
       }
-      va_start(arg, format);
-      vsnprintf_P(buffer, len + 1, format.c_str(), arg);
-      va_end(arg);
-    }
+      case ExpectedArgType::TypeChar:
+        res += static_cast<char>(va_arg(args, int));
+        continue;
+      case ExpectedArgType::TypeCharStr:
+      {
+        String val_str(va_arg(args, const char *));
+        applyMinimumLength(val_str, minLength, prefixChar);
+        res += val_str;
+        continue;
+      }
+      case ExpectedArgType::TypeInt:
+      {
+        String val_str(va_arg(args, int));
+        applyMinimumLength(val_str, minLength, prefixChar);
+        res += val_str;
+        continue;
+      }
+      case ExpectedArgType::TypeUnsigned:
+      case ExpectedArgType::TypeBin:
+      case ExpectedArgType::TypeHex_lower:
+      case ExpectedArgType::TypeHex_upper:
+      {
+        const unsigned char base =
+          (argType == ExpectedArgType::TypeBin) ? BIN :
+          (argType == ExpectedArgType::TypeUnsigned) ? DEC :
+          HEX;
 
-    if (len > 64) {
-      reserve_special(res, len + 1);
-    }
-    res = buffer;
+        String val_str(va_arg(args, unsigned int), base);
+        applyMinimumLength(val_str, minLength, prefixChar);
 
-    if (buffer != temp) {
-      delete[] buffer;
+        if (argType == ExpectedArgType::TypeHex_upper) { val_str.toUpperCase(); }
+        res += val_str;
+        continue;
+      }
+      case ExpectedArgType::TypeDouble:
+      {
+        String val_str(doubleToString(va_arg(args, double), nrDecimals));
+
+        if (nrDecimals > 0) { minLength += (minLength < 0) ? -(nrDecimals + 1) : (nrDecimals + 1); }
+        applyMinimumLength(val_str, minLength, prefixChar);
+        res += val_str;
+        continue;
+      }
+
+      default:
+        continue;
     }
   }
 
+  va_end(args);
+
   return res;
 }
+#endif
 
 String strformat(const __FlashStringHelper *format, ...)
 {
   String res;
+  const String format_str(format);
+  const auto   format_str_length = format_str.length();
+
+  res.reserve(format_str_length); // Best guess right now.
+
+  va_list args;
+  va_start(args, format);         // variable args start after parameter 'format'
+
+  for (unsigned int pos = 0; pos < format_str_length && pos >= 0; ++pos)
   {
-    va_list arg;
-    va_start(arg, format); // variable args start after parameter 'format'
-    static char temp[64];
-    char*buffer = temp;
-    int  len    = vsnprintf_P(temp, sizeof(temp), (PGM_P)format, arg);
-    va_end(arg);
+    char prefixChar('0');
+    int  minLength{};
+    int  nrDecimals{};
 
-    if (len > static_cast<int>(sizeof(temp) - 1)) {
-      buffer = new (std::nothrow) char[len + 1];
+    const auto argType = parseArgType(format_str, pos, prefixChar, minLength, nrDecimals);
 
-      if (!buffer) {
-        return res;
+    switch (argType)
+    {
+      case ExpectedArgType::TypeLiteral:
+      {
+        const char c = format_str[pos];
+
+        if (c != '\0') {
+          res += c;
+        }
+        continue;
       }
-      va_start(arg, format);
-      vsnprintf_P(buffer, len + 1, (PGM_P)format, arg);
-      va_end(arg);
-    }
+      case ExpectedArgType::TypeChar:
+        res += static_cast<char>(va_arg(args, int));
+        continue;
+      case ExpectedArgType::TypeCharStr:
+      {
+        String val_str(va_arg(args, const char *));
+        applyMinimumLength(val_str, minLength, prefixChar);
+        res += val_str;
+        continue;
+      }
+      case ExpectedArgType::TypeInt:
+      {
+        String val_str(va_arg(args, int));
+        applyMinimumLength(val_str, minLength, prefixChar);
+        res += val_str;
+        continue;
+      }
+      case ExpectedArgType::TypeUnsigned:
+      case ExpectedArgType::TypeBin:
+      case ExpectedArgType::TypeHex_lower:
+      case ExpectedArgType::TypeHex_upper:
+      {
+        const unsigned char base =
+          (argType == ExpectedArgType::TypeBin) ? BIN :
+          (argType == ExpectedArgType::TypeUnsigned) ? DEC :
+          HEX;
 
-    if (len > 64) {
-      reserve_special(res, len + 1);
-    }
-    res = buffer;
+        String val_str(va_arg(args, unsigned int), base);
+        applyMinimumLength(val_str, minLength, prefixChar);
 
-    if (buffer != temp) {
-      delete[] buffer;
+        if (argType == ExpectedArgType::TypeHex_upper) { val_str.toUpperCase(); }
+        res += val_str;
+        continue;
+      }
+      case ExpectedArgType::TypeDouble:
+      {
+        String val_str(doubleToString(va_arg(args, double), nrDecimals));
+
+        if (nrDecimals > 0) { minLength += (minLength < 0) ? -(nrDecimals + 1) : (nrDecimals + 1); }
+        applyMinimumLength(val_str, minLength, prefixChar);
+        res += val_str;
+        continue;
+      }
+
+      default:
+        continue;
     }
   }
 
+  va_end(args);
+
   return res;
+
+
+  /*
+  // FIXME TD-er: can't call a single function to process the variadic arguments from different call signatures.
+  // For example with flash string and String as format.
+  // Does not work, maybe try this later: https://stackoverflow.com/a/75157587/8708166
+     va_list arg;
+
+     va_start(arg, format); // variable args start after parameter 'format'
+     String res = do_strformat(format, arg);
+     va_end(arg);
+     return res;
+   */
 }
 
 /********************************************************************************************\
@@ -427,7 +675,8 @@ void replaceUnicodeByChar(String& line, char replChar) {
 void padToMinimumLength(String& line, uint32_t minimumLength, char padChar)
 {
   if ((minimumLength == 0) || (line.length() >= minimumLength)) {                                                             return; }
-  line.reserve(minimumLength);
+
+  if (!line.reserve(minimumLength)) { return; } // Not enough memory, would never reach the minimum length
 
   while (line.length() < minimumLength) { line += padChar;
   }
@@ -796,42 +1045,38 @@ String to_json_value(const String& value, bool wrapInQuotes) {
     // Is not a numerical value, or BIN/HEX notation, thus wrap with quotes
 
     // First we check for not allowed special characters.
-
-    // Most frequently found in a string
-    const bool backslash_or_doubleQuote_found =
-      value.indexOf('\\') != -1 ||
-      value.indexOf('"') != -1;
-
     const size_t val_length = value.length();
+    String result;
+    
+    result.reserve(val_length + 2);
+    result += '"';
 
     for (size_t i = 0; i < val_length; ++i) {
       const char c = value[i];
 
-      // Special characters not allowed in JSON:
-      if (backslash_or_doubleQuote_found ||
-          ((c >= '\b') && (c <= '\r'))
+      switch (c) {
+        case '"':  //  Double quote
+        case '\\': //  Backslash
+          result += '\\';
+          result += c;
+          break;
+        case '\b': result += F("\\b"); break; //  \b  Backspace (ascii code 08)
+        case '\f': result += F("\\f"); break; //  \f  Form feed (ascii code 0C)
+        case '\n': result += F("\\n"); break; //  \n  New line
+        case '\r': result += F("\\r"); break; //  \r  Carriage return
+        case '\t': result += F("\\t"); break; //  \t  Tab
+        default:
 
-          /*
-                    c == '\b'|| //  \b  Backspace (ascii code 08)
-                    c == '\t'|| //  \t  Tab
-                    c == '\n'|| //  \n  New line
-                    c == '\f'|| //  \f  Form feed (ascii code 0C)
-                    c == '\r'|| //  \r  Carriage return
-           */
-          ) {
-        // Must replace characters, so make a deepcopy
-        String tmpValue = stripWrappingChar(value, '"');
-        tmpValue.replace('\b',    '^');       //  \b  Backspace (ascii code 08)
-        tmpValue.replace('\t',    ' ');       //  \t  Tab
-        tmpValue.replace('\n',    '^');       //  \n  New line
-        tmpValue.replace('\f',    '^');       //  \f  Form feed (ascii code 0C)
-        tmpValue.replace('\r',    '^');       //  \r  Carriage return
-        tmpValue.replace('\\',    '^');       //  Backslash
-        tmpValue.replace(F("\""), F("\\\"")); //  Double quote
-        return wrap_String(tmpValue, '"');
+          if (static_cast<uint8_t>(c) < 0x20) {
+            result += strformat(F("\\u%04x"), c);
+          } else {
+            result += c;
+          }
+          break;
       }
     }
-    return wrap_String(value, '"');
+    result += '"';
+    return result;
   }
 
   // It is a numerical
@@ -903,25 +1148,17 @@ static bool GetArgvBeginEnd(const char        *string,
 
   while (string_pos < string_len)
   {
-    char c, d, e; // c = current char, d,e = next char (if available)
+    char c, d; // c = current char, d = next char (if available)
     c = string[string_pos];
     d = 0;
-    e = 0;
 
     if ((string_pos + 1) < string_len) {
       d = string[string_pos + 1];
     }
 
-    if ((string_pos + 2) < string_len) {
-      e = string[string_pos + 2];
-    }
-
     if  (!parenthesis && (((c == ' ') && (d == ' ')) ||
                           ((c == separator) && (d == ' ')))) {
       // Consider multiple consecutive spaces as one.
-    }
-    else if  (!parenthesis && ((d == ' ') && (e == separator))) {
-      // Skip the space.
     }
     else
     {
@@ -947,7 +1184,18 @@ static bool GetArgvBeginEnd(const char        *string,
         parenthesis = false;
       }
 
-      if (!parenthesis && (isParameterSeparatorChar(d) || (d == separator) || (d == 0))) // end of word
+      bool endOfWord = !parenthesis && (isParameterSeparatorChar(d) || (d == separator) || (d == 0));
+
+      if (endOfWord && (d == ' ') && (separator != ' ')) {
+        // Spaces before a separator belong to that separator, so don't count these as an extra (empty) argument
+        size_t next = string_pos + 1;
+
+        while (next < string_len && string[next] == ' ') { ++next; }
+
+        endOfWord = (next >= string_len) || (string[next] != separator);
+      }
+
+      if (endOfWord)
       {
         argc_pos++;
 
@@ -1097,14 +1345,8 @@ std::vector<uint8_t>parseHexTextData(const String& argument, int index) {
         j += 2;
 
         // Skip characters we need to ignore
-        if ((j + 1 < arg.length()) && (skipChars.indexOf(arg[j + 1]) != -1)) {
-          int c = -1;
-
-          do
-          {
-            ++j;
-            c = (j < arg.length()) ? skipChars.indexOf(arg[j]) : -1;
-          } while (c > -1);
+        while ((j < arg.length()) && (skipChars.indexOf(arg[j]) != -1)) {
+          ++j;
         }
       }
     } else {
@@ -1635,27 +1877,38 @@ static bool getConvertArgumentString(const __FlashStringHelper *marker,
   return getConvertArgumentString(String(marker), s, argumentString, startIndex, endIndex);
 }
 
-static bool getConvertArgument(const __FlashStringHelper *marker, const String& s, float& argument, int& startIndex, int& endIndex) {
+// Get the argument also as integer, as a float can't represent all integer values above 2^24, like a timestamp
+static bool getFloatAndIntArgument(const String& argumentString, float& argument, int64_t& intArgument) {
+  if (!validFloatFromString(argumentString, argument)) { return false; }
+
+  if (!validInt64FromString(argumentString, intArgument)) {
+    intArgument = static_cast<int64_t>(argument);
+  }
+  return true;
+}
+
+static bool getConvertArgument(const __FlashStringHelper *marker, const String& s, float& argument, int64_t& intArgument,
+                               int& startIndex, int& endIndex) {
   String argumentString;
 
   if (getConvertArgumentString(marker, s, argumentString, startIndex, endIndex)) {
-    return validFloatFromString(argumentString, argument);
+    return getFloatAndIntArgument(argumentString, argument, intArgument);
   }
   return false;
 }
 
-static bool getConvertArgument2(const __FlashStringHelper *marker, const String& s, float& arg1, float& arg2, int& startIndex,
-                                int& endIndex) {
+static bool getConvertArgument2(const __FlashStringHelper *marker, const String& s, float& arg1, int64_t& intArg1, float& arg2,
+                                int& startIndex, int& endIndex) {
   String argumentString;
 
   if (getConvertArgumentString(marker, s, argumentString, startIndex, endIndex)) {
     const int pos_comma = argumentString.indexOf(',');
 
     if (pos_comma == -1) {
-      return validFloatFromString(argumentString, arg1); // Accept single argument, with second argument 0
+      return getFloatAndIntArgument(argumentString, arg1, intArg1); // Accept single argument, with second argument 0
     }
 
-    if (validFloatFromString(argumentString.substring(0, pos_comma), arg1)) {
+    if (getFloatAndIntArgument(argumentString.substring(0, pos_comma), arg1, intArg1)) {
       return validFloatFromString(argumentString.substring(pos_comma + 1), arg2);
     }
   }
@@ -1669,9 +1922,43 @@ static bool getConvertArgumentStr(const __FlashStringHelper *marker, const Strin
 }
 
 
-
 # define _MAX_STRFORMAT_ARGUMENTS 2 // Max. 2 numeric arguments for now to avoid strformat() from crashing when reading the 3rd argument
                                     // that's not there
+
+// strformat() is called with 2 floating point values, so check the format only uses those.
+// Any other format specifier would interpret the floating point value as something else, for example as a pointer to a string.
+static bool isValidFloatFormat(const String& format) {
+  const size_t length = format.length();
+  int argCount{};
+
+  for (size_t pos = 0; pos < length; ++pos) {
+    if (format[pos] != '%') { continue; }
+    ++pos;
+
+    while (pos < length && (isDigit(format[pos]) || (format[pos] == '.') || (format[pos] == '-'))) { ++pos; }
+
+    if (pos >= length) { break; }
+
+    switch (format[pos])
+    {
+      case 'f':
+        ++argCount;
+        break;
+      case 'c':
+      case 's':
+      case 'i':
+      case 'd':
+      case 'u':
+      case 'b':
+      case 'x':
+      case 'X':
+        return false;
+      default: // Not using an argument
+        break;
+    }
+  }
+  return argCount <= _MAX_STRFORMAT_ARGUMENTS;
+}
 
 static bool getConvertArgumentStrFormat(const __FlashStringHelper *marker,
                                         const String             & s,
@@ -1707,6 +1994,8 @@ static bool getConvertArgumentStrFormat(const __FlashStringHelper *marker,
 
     argStr.replace('$', '%'); // Change to regular strformat() format specifiers
 
+    if (!isValidFloatFormat(argStr)) { return false; }
+
     const int pos_comma2 = argumentString.indexOf(',', pos_comma + 1);
 
     if (pos_comma2 == -1) {
@@ -1726,13 +2015,14 @@ static bool getConvertArgumentStrFormat(const __FlashStringHelper *marker,
 // FIXME TD-er: These macros really increase build size
 struct ConvertArgumentData {
   ConvertArgumentData(String& s, bool useURLencode)
-    : str(s), arg1(0.0f), arg2(0.0f), startIndex(0), endIndex(0),
+    : str(s), intArg1(0), arg1(0.0f), arg2(0.0f), startIndex(0), endIndex(0),
     URLencode(useURLencode) {}
 
   ConvertArgumentData() = delete;
 
   String& str;
   String  str1;
+  int64_t intArg1; // arg1 as integer
   float   arg1, arg2;
   int     startIndex;
   int     endIndex;
@@ -1745,12 +2035,13 @@ bool repl(ConvertArgumentData& data, const String& repl_str) {
 }
 
 static bool getConvertArgument(const __FlashStringHelper *marker, ConvertArgumentData& data) {
-  return getConvertArgument(marker, data.str, data.arg1, data.startIndex, data.endIndex);
+  return getConvertArgument(marker, data.str, data.arg1, data.intArg1, data.startIndex, data.endIndex);
 }
 
 static bool getConvertArgument2(const __FlashStringHelper *marker, ConvertArgumentData& data) {
-  return getConvertArgument2(marker, data.str, data.arg1, data.arg2, data.startIndex, data.endIndex);
+  return getConvertArgument2(marker, data.str, data.arg1, data.intArg1, data.arg2, data.startIndex, data.endIndex);
 }
+
 #if FEATURE_STRING_VARIABLES
 
 static bool getConvertArgumentStr(const __FlashStringHelper *marker, ConvertArgumentData& data) {
@@ -1807,7 +2098,7 @@ void parseStandardConversions(String& s, bool useURLencode) {
   SMART_CONV(F("%c_m2dh%"),      minutesToDayHour(data.arg1))
   SMART_CONV(F("%c_m2dhm%"),     minutesToDayHourMinute(data.arg1))
   SMART_CONV(F("%c_m2hcm%"),     minutesToHourColonMinute(data.arg1))
-  SMART_CONV(F("%c_s2dhms%"),    secondsToDayHourMinuteSecond(data.arg1))
+  SMART_CONV(F("%c_s2dhms%"),    secondsToDayHourMinuteSecond(static_cast<int>(data.intArg1)))
   #if FEATURE_ESPEASY_P2P
   SMART_CONV(F("%c_uname%"),     getNameForUnit(data.arg1))
   SMART_CONV(F("%c_uage%"),      String(static_cast<int32_t>(getAgeForUnit(data.arg1) / 1000)))
@@ -1818,7 +2109,7 @@ void parseStandardConversions(String& s, bool useURLencode) {
   SMART_CONV(F("%c_utypestr%"),  getTypeStringForUnit(data.arg1))
   #endif // if FEATURE_ESPEASY_P2P
   #if FEATURE_STRING_VARIABLES
-  SMART_CONV(F("%c_ts2wday%"),   get_weekday_from_timestamp(static_cast<uint32_t>(data.arg1)))
+  SMART_CONV(F("%c_ts2wday%"),   get_weekday_from_timestamp(static_cast<uint32_t>(data.intArg1)))
   #endif // if FEATURE_STRING_VARIABLES
   #ifndef LIMIT_BUILD_SIZE
   SMART_CONV(F("%c_d2r%"),       doubleToString(radians(data.arg1)))
@@ -1830,15 +2121,15 @@ void parseStandardConversions(String& s, bool useURLencode) {
   #define SMART_CONV(T, FUN) \
           while (getConvertArgument2((T), data)) { repl(data, (FUN)); }
   SMART_CONV(F("%c_dew_th%"),       toString(compute_dew_point_temp(data.arg1, data.arg2), 2))
-  SMART_CONV(F("%c_2hex%"),         formatToHex_no_prefix(data.arg1, data.arg2))
+  SMART_CONV(F("%c_2hex%"),         formatToHex_no_prefix(static_cast<uint32_t>(data.intArg1), data.arg2))
   #if FEATURE_ESPEASY_P2P
   SMART_CONV(F("%c_u2ip%"),         formatUnitToIPAddress(data.arg1, data.arg2))
   #endif
   SMART_CONV(F("%c_alt_pres_sea%"), toString(altitudeFromPressure(data.arg1, data.arg2), 2))
   SMART_CONV(F("%c_sea_pres_alt%"), toString(pressureElevation(data.arg1, data.arg2), 2))
   #if FEATURE_STRING_VARIABLES
-  SMART_CONV(F("%c_ts2date%"),      get_date_time_from_timestamp(static_cast<uint32_t>(data.arg1), !essentiallyZero(data.arg2), false))
-  SMART_CONV(F("%c_ts2isodate%"),   get_date_time_from_timestamp(static_cast<uint32_t>(data.arg1), !essentiallyZero(data.arg2), true))
+  SMART_CONV(F("%c_ts2date%"),      get_date_time_from_timestamp(static_cast<uint32_t>(data.intArg1), !essentiallyZero(data.arg2), false))
+  SMART_CONV(F("%c_ts2isodate%"),   get_date_time_from_timestamp(static_cast<uint32_t>(data.intArg1), !essentiallyZero(data.arg2), true))
   #endif // if FEATURE_STRING_VARIABLES
 
   #if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
@@ -1846,8 +2137,8 @@ void parseStandardConversions(String& s, bool useURLencode) {
   #else
   SMART_CONV(F("%c_random%"), floatToString(HwRandom_f(data.arg1, data.arg2), 3, true))
   #endif // if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
-  SMART_CONV(F("%c_to2c%"), toString(toTwosComplement(static_cast<int32_t>(data.arg1), static_cast<uint8_t>(data.arg2)), 0))
-  SMART_CONV(F("%c_fr2c%"), toString(fromTwosComplement(static_cast<uint32_t>(data.arg1), static_cast<uint8_t>(data.arg2)), 0))
+  SMART_CONV(F("%c_to2c%"),   toString(toTwosComplement(static_cast<int32_t>(data.intArg1), static_cast<uint8_t>(data.arg2)), 0))
+  SMART_CONV(F("%c_fr2c%"),   toString(fromTwosComplement(static_cast<uint32_t>(data.intArg1), static_cast<uint8_t>(data.arg2)), 0))
   #undef SMART_CONV
 
   #if FEATURE_STRING_VARIABLES

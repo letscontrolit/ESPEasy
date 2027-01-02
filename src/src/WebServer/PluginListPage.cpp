@@ -3,6 +3,7 @@
 
 #if FEATURE_PLUGIN_LIST
 
+# include "../WebServer/AccessControl.h"
 # include "../WebServer/ESPEasy_WebServer.h"
 # include "../WebServer/HTML_wrappers.h"
 
@@ -21,6 +22,8 @@ void handle_pluginlist() {
   # ifndef BUILD_NO_RAM_TRACKER
   checkRAM(F("handle_pluginlist"));
   # endif // ifndef BUILD_NO_RAM_TRACKER
+
+  if (!clientIPallowed()) { return; }
 
   # if FEATURE_MQTT_TLS || FEATURE_HTTP_TLS
   const int colspan = 6;
@@ -138,7 +141,7 @@ void handle_pluginlist() {
     #  endif // if FEATURE_MQTT_TLS || FEATURE_HTTP_TLS || FEATURE_EMAIL_TLS
     html_table_header(F(""));
 
-    for (uint8_t x = 0; x <= notificationCount; x++)
+    for (int x = 0; x <= notificationCount && x < NR_ELEMENTS(Notification); x++)
     {
       html_TR_TD();
       const npluginID_t plugin(Notification[x].Number);

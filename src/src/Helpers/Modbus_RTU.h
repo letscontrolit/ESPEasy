@@ -22,6 +22,8 @@
 #define MODBUS_CMD_WRITE_RAM     0x41
 #define MODBUS_CMD_WRITE_EEPROM  0x43
 
+#define MODBUS_CMD_READ_DEVICE_ID 0x2B
+
 
 #define MODBUS_EXCEPTION_ILLEGAL_FUNCTION        1
 #define MODBUS_EXCEPTION_ILLEGAL_DATA_ADDRESS    2
@@ -56,13 +58,13 @@ struct ModbusRTU_struct  {
   bool init(const ESPEasySerialPort port,
             const int16_t serial_rx,
             const int16_t serial_tx,
-            int16_t       baudrate,
+            uint32_t      baudrate,
             uint8_t          address);
 
   bool init(const ESPEasySerialPort port,
             const int16_t serial_rx,
             const int16_t serial_tx,
-            int16_t       baudrate,
+            uint32_t      baudrate,
             uint8_t          address,
             int8_t        dere_pin);
 

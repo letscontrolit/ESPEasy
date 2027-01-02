@@ -17,6 +17,8 @@
 # define PLUGIN_NAME_040       "RFID - ID12LA/RDM6300"
 # define PLUGIN_VALUENAME1_040 "Tag"
 
+# define P040_READ_TIMEOUT     100 // msec, receiving a complete tag takes ~15 msec at 9600 baud
+
 boolean Plugin_040_init = false;
 
 boolean Plugin_040(uint8_t function, struct EventStruct *event, String& string)
@@ -100,8 +102,13 @@ boolean Plugin_040(uint8_t function, struct EventStruct *event, String& string)
         if ((val = ESPEASY_SERIAL_0.read()) == 2)
         {                          // check for header
           bytesread = 0;
+          const uint32_t start = millis();
 
           while (bytesread < 12) { // read 10 digit code + 2 digit checksum
+            if (timePassedSince(start) > P040_READ_TIMEOUT) {
+              break;               // Incomplete message, don't wait forever
+            }
+
             if (ESPEASY_SERIAL_0.available() > 0) {
               val = ESPEASY_SERIAL_0.read();
 
@@ -132,6 +139,8 @@ boolean Plugin_040(uint8_t function, struct EventStruct *event, String& string)
                 tempbyte = val; // Store the first hex digit first...
               }
               bytesread++;      // ready to read next digit
+            } else {
+              delay(0);
             }
           }
         }

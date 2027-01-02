@@ -2,6 +2,8 @@
 
 #ifdef USES_P092
 
+#include <GPIO_Direct_Access.h>
+
 //
 // DLBus reads and decodes the DL-Bus.
 // The DL-Bus is used in heating control units e.g. sold by Technische Alternative (www.ta.co.at).
@@ -92,14 +94,14 @@ void IRAM_ATTR DLBus::ISR(void)
 void IRAM_ATTR DLBus::ISR_PinChanged(void)
 {
   //  int32_t TimeDiff = usecPassedSince(ISR_TimeLastBitChange); // time difference to previous pulse in Âµs
-  uint32_t _now     = micros();
-  int32_t  TimeDiff = (int32_t)(_now - ISR_TimeLastBitChange);
+  const uint32_t _now     = micros();
+  const int32_t  TimeDiff = (int32_t)(_now - ISR_TimeLastBitChange);
 
   //  ISR_TimeLastBitChange = micros();                           // save last pin change time
   ISR_TimeLastBitChange = _now;             // save last pin change time
 
   if (ISR_Receiving) {
-    uint8_t val = digitalRead(ISR_DLB_Pin); // read state
+    uint8_t val = DIRECT_pinRead_ISR(ISR_DLB_Pin); // read state
 
     // check pulse width
     if (TimeDiff >= 2 * ISR_MinDoublePulseWidth) {
@@ -248,17 +250,23 @@ boolean DLBus::CheckTimings(void) {
 void DLBus::ProcessBit(uint8_t b) {
   // ignore first pulse
   ISR_PulseCount++;
+  // Always make a copy of volatile values first before processing
+  const uint16_t pulseCount = ISR_PulseCount;
 
-  if (ISR_PulseCount % 2) {
+  if (pulseCount & 1) {
     return;
   }
-  BitNumber = (ISR_PulseCount / 2);
+  BitNumber = (pulseCount >> 1);
+
+  const uint32_t streamOffset = BitNumber >> 3;
+  if (streamOffset >= NR_ELEMENTS(ByteStream)) return;
+  const uint8_t mask = 1 << (BitNumber & 0x07);
 
   if (b) {
-    ByteStream[BitNumber / 8] |= (1 << (BitNumber % 8));  // set bit
+    ByteStream[streamOffset] |= mask;  // set bit
   }
   else {
-    ByteStream[BitNumber / 8] &= ~(1 << (BitNumber % 8)); // clear bit
+    ByteStream[streamOffset] &= ~mask; // clear bit
   }
 }
 
@@ -285,7 +293,7 @@ boolean DLBus::Processing(void) {
       AddToErrorLog(F("Error: No data frame available!"));
       return false;
     }
-    uint16_t RequiredBitStreamLength = (ISR_PulseNumber - DLBus_ReserveBytes) / DLBus_BitChangeFactor;
+    const uint16_t RequiredBitStreamLength = (ISR_PulseNumber - DLBus_ReserveBytes) / DLBus_BitChangeFactor;
 
     if ((BitNumber - StartBit) < RequiredBitStreamLength) {
       // no complete data frame available (difference between start_bit and received bits is < RequiredBitStreamLength)
@@ -477,6 +485,12 @@ P092_data_struct::~P092_data_struct() {
 }
 
 bool P092_data_struct::init(int8_t pin1, int P092DeviceIndex, eP092pinmode P092pinmode) {
+  if (DLbus_Data != nullptr) { // Called again, f.e. after changing the pin
+    if (DLbus_Data->ISR_DLB_Pin != 0xFF) {
+      detachInterrupt(digitalPinToInterrupt(DLbus_Data->ISR_DLB_Pin));
+    }
+    delete DLbus_Data;
+  }
   DLbus_Data = new (std::nothrow) DLBus;
 
   if (DLbus_Data == nullptr) {
@@ -834,7 +848,7 @@ boolean P092_data_struct::P092_fetch_sensor(int number, sP092_ReadData *ReadData
         break;
       case DLbus_Sensor_ROOM:
         ReadData->mode = (sensorvalue & 0x600) >> 9;
-        value          = static_cast<float>((sensorvalue & 0x1ff) - 0x10000) * 0.1f;
+        value          = static_cast<float>((sensorvalue & 0x1ff) - 0x200) * 0.1f;
         break;
       default:
         return false;
@@ -957,7 +971,7 @@ boolean P092_data_struct::P092_fetch_heatpower(int number, sP092_ReadData *ReadD
       ReadData->value = static_cast<float>(10 * high + low) / 100.0f;
     }
     else {              // sign negative
-      ReadData->value = static_cast<float>(10 * (high - 0x10000) - low) / 100.0f;
+      ReadData->value = static_cast<float>(10 * (high - 0x1000000) + low) / 100.0f;
     }
   }
   else {

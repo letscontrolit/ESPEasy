@@ -58,8 +58,8 @@ bool P119_data_struct::read_sensor() {
 
     _aUsed++;
 
-    if ((_aMax < _aUsed) && (_aUsed < _aSize)) {
-      _aMax = _aUsed;
+    if (_aMax < _aUsed) {
+      _aMax = _aUsed; // Number of samples available
     }
 
     if (_aUsed == _aSize) {
@@ -87,8 +87,8 @@ bool P119_data_struct::read_data(int& X, int& Y, int& Z) {
   Y = 0;
   Z = 0;
 
-  if (initialized()) {
-    for (uint8_t n = 0; n <= _aMax; ++n) {
+  if (initialized() && (_aMax > 0)) {
+    for (uint8_t n = 0; n < _aMax; ++n) {
       X += _XA[n];
       Y += _YA[n];
       Z += _ZA[n];

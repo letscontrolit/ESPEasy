@@ -16,7 +16,7 @@ P150_data_struct::P150_data_struct(struct EventStruct *event) {
 /**
  * init(): Initialize sensor
  * - Set config
- * - Set temperature offset if <> 0
+ * - Set temperature offset, also when 0, as the sensor keeps the previous offset until power is cycled
  * Will fail if no sensor is found, or the device id doesn't match (0x0117)
  */
 bool P150_data_struct::init() {
@@ -38,11 +38,9 @@ bool P150_data_struct::init() {
 
   setConfig();
 
-  if (!essentiallyZero(_temperatureOffset)) {
-    setTemperatureOffset(_temperatureOffset); // set offset
-  }
+  setTemperatureOffset(_temperatureOffset); // set offset
 
-  return true;                                // returns true if all the checks pass
+  return true;                              // returns true if all the checks pass
 }
 
 /**

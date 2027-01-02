@@ -16,10 +16,9 @@ P127_data_struct::P127_data_struct(const int8_t   i2caddr,
 bool P127_data_struct::init() {
   // delay required to store config byte to EEPROM, device pulls SCL low
   if (initPhase == P127_initPhases::Undefined) {
-    setPowerDown();
     timeToWait = 100;
     initPhase  = P127_initPhases::InitDelay1;
-    return false;
+    return setPowerDown(); // Sensor responds, next phases are handled from plugin_fifty_per_second()
   }
 
   uint8_t elev = _alt / 10; // Altitude is as 'finegrained' per 10 meter

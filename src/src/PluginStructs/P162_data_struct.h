@@ -45,6 +45,7 @@ struct P162_data_struct : public PluginTaskData_base {
 private:
 
   bool hw_reset();
+  bool release_hw_shutdown();
   void write_pot(
     struct EventStruct *event,
     uint8_t cmd,

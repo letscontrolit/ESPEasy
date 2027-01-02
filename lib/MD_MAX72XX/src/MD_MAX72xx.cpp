@@ -119,7 +119,7 @@ void MD_MAX72XX::begin(void)
   _spiData = (uint8_t *)malloc(SPI_DATA_SIZE);
 
 #if USE_LOCAL_FONT
-  setFont(_sysfont);
+  setFont(MD_MAX72XX::getSysFont());
 #endif // INCLUDE_LOCAL_FONT
 
   // Initialize the display devices. On initial power-up
@@ -141,9 +141,7 @@ void MD_MAX72XX::begin(void)
 
 MD_MAX72XX::~MD_MAX72XX(void)
 {
-#ifdef ARDUINO
-  if (_hardwareSPI) _spiRef.end();  // reset SPI mode
-#endif
+  // ESPEasy: Do not call _spiRef.end() here, as the SPI bus is shared with other devices
 
   free(_matrix);
   free(_spiData);

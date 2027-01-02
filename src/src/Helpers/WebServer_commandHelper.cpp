@@ -1,6 +1,7 @@
 #include "../Helpers/WebServer_commandHelper.h"
 
 #include "../../ESPEasy-Globals.h"
+#include "../Commands/Common.h"
 #include "../Commands/ExecuteCommand.h"
 #include "../Commands/InternalCommands_decoder.h"
 #include "../Globals/EventQueue.h"

@@ -5,7 +5,9 @@
 
 struct EventValueSourceGroup {
   enum class Enum : uint8_t {
+    CREDENTIALS,
     RESTRICTED,
+    RESTRICTED_LOCAL_ONLY,  // Accept only from local or serial
     ALL
 
   };
@@ -30,9 +32,13 @@ struct EventValueSource {
 
   };
 
-  static bool SourceNeedsStatusUpdate(EventValueSource::Enum eventSource);
+  static bool                       allowedRestricted(EventValueSource::Enum eventSource);
+  static bool                       allowedRestricted(struct EventStruct *event);
 
-  static bool isExternalSource(EventValueSource::Enum eventSource);
+
+  static bool                       SourceNeedsStatusUpdate(EventValueSource::Enum eventSource);
+
+  static bool                       isExternalSource(EventValueSource::Enum eventSource);
 
   static const __FlashStringHelper* toString(Enum);
 

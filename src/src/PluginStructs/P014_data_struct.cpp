@@ -146,6 +146,10 @@ bool P014_data_struct::update(uint8_t i2caddr, uint8_t resolution, uint8_t filte
     case P014_state::Ready:
         if (!I2C_write8(i2caddr,SI70xx_CMD_MEASURE_HUM)) { //measure humidity and temperature at the same time
           addLog(LOG_LEVEL_ERROR,F("SI70xx: startConv Failed!"));
+          //sensor is lost, initialize it again, this includes a waiting time between the retries
+          last_measurement_time = millis();
+          errCount++;
+          state = P014_state::Uninitialized;
           return false;
         }
       

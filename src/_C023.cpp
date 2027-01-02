@@ -131,7 +131,7 @@ bool CPlugin_023(CPlugin::Function function, struct EventStruct *event, String& 
         delete C023_data;
         C023_data = nullptr;
       }
-      exit_c023_delay_queue();
+      exit_c023_delay_queue(event->ControllerIndex);
       break;
     }
 
@@ -302,12 +302,17 @@ bool CPlugin_023(CPlugin::Function function, struct EventStruct *event, String& 
             const String subcommand = parseString(string, 2);
 
             if (equals(subcommand, F("write"))) {
-              const String loraWriteCommand = parseStringToEnd(string, 3);
+              const String loraWriteCommand = parseStringToEndKeepCase(string, 3);
               const String res              = C023_data->sendRawCommand(loraWriteCommand);
               String logstr                 = F("LoRaWAN cmd: ");
-              logstr += loraWriteCommand;
+              logstr += C023_data_struct::hideKeyInLog(loraWriteCommand);
               logstr += F(" -> ");
-              logstr += res;
+
+              if (res.isEmpty()) {
+                logstr += F("No reply");
+              } else {
+                logstr += res;
+              }
               addLog(LOG_LEVEL_INFO, logstr);
               SendStatus(event, logstr);
               success = true;
@@ -420,9 +425,8 @@ bool C023_init(struct EventStruct *event) {
   if (customConfig->getJoinMethod() == LoRa_Helper::LoRaWAN_JoinMethod::OTAA) {
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
       addLogMove(LOG_LEVEL_INFO, strformat(
-                   F("OTAA: AppEUI: %s AppKey: %s DevEUI: %s"),
+                   F("OTAA: AppEUI: %s AppKey: *** DevEUI: %s"),
                    AppEUI.c_str(),
-                   AppKey.c_str(),
                    customConfig->DeviceEUI));
     }
 
@@ -451,6 +455,8 @@ bool C023_init(struct EventStruct *event) {
 bool do_process_c023_delay_queue(cpluginID_t cpluginID, const Queue_element_base& element_base, ControllerSettingsStruct& ControllerSettings) {
   const C023_queue_element& element = static_cast<const C023_queue_element&>(element_base);
 // *INDENT-ON*
+if (C023_data == nullptr) { return false; }
+
 uint8_t pl           = (element.packed.length() / 2);
 float   airtime_ms   = C023_data->getLoRaAirTime(pl);
 bool    mustSetDelay = false;
@@ -478,7 +484,7 @@ if (!C023_data->command_finished()) {
 }
 String error = C023_data->getLastError(); // Clear the error string.
 
-if (error.indexOf(F("no_free_ch")) != -1) {
+if (error.indexOf(F("AT_BUSY_ERROR")) != -1) {
   mustSetDelay = true;
 }
 

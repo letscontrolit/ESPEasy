@@ -638,15 +638,19 @@ static uint8_t Dallas_read(int8_t gpio_pin_rx, int8_t gpio_pin_tx)
 
 /*********************************************************************************************\
 *  Dallas Calculate CRC8 and compare it of addr[0-7] and compares it to addr[8]
+*  All zeros (data line stuck low) has a matching CRC, but is never valid scratchpad data
 \*********************************************************************************************/
 static bool Dallas_crc8(const uint8_t *addr)
 {
-  uint8_t crc = 0;
-  uint8_t len = 8;
+  uint8_t crc     = 0;
+  uint8_t len     = 8;
+  bool    allZero = true;
 
   while (len--)
   {
     uint8_t inbyte = *addr++; // from 0 to 7
+
+    if (inbyte != 0) { allZero = false; }
 
     for (uint8_t i = 8; i; i--)
     {
@@ -657,7 +661,7 @@ static bool Dallas_crc8(const uint8_t *addr)
       inbyte >>= 1;
     }
   }
-  return crc == *addr; // addr 8
+  return !allZero && crc == *addr; // addr 8
 }
 
 /*********************************************************************************************\
@@ -790,6 +794,11 @@ static Dallas_read_result Dallas_readTemp(const uint8_t ROM[8], float *value, in
   {
     if (ScratchPad[0] == 0xaa) { // power-on reset value
       return Dallas_read_result::PowerOnResetValue;
+    }
+
+    if (ScratchPad[7] == 0) { // Count per degree C is never 0, avoid division by zero
+      *value = 0;
+      return Dallas_read_result::CRCerr;
     }
     DSTemp = (ScratchPad[1] << 11) | ScratchPad[0] << 3;
     DSTemp = ((DSTemp & 0xfff0) << 3) - 16 +

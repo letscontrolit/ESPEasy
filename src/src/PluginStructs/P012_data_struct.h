@@ -17,13 +17,13 @@ struct P012_data_struct : public PluginTaskData_base {
   P012_data_struct(uint8_t addr,
                    uint8_t lcd_size,
                    uint8_t mode,
-                   uint8_t timer);
+                   uint16_t timer);
   P012_data_struct()          = delete;
   virtual ~P012_data_struct() = default;
 
   void init();
 
-  void setBacklightTimer(uint8_t timer);
+  void setBacklightTimer(uint16_t timer);
 
   void checkTimer();
 
@@ -41,7 +41,7 @@ struct P012_data_struct : public PluginTaskData_base {
   int                Plugin_012_cols = 16;
   int                Plugin_012_rows = 2;
   int                Plugin_012_mode = 1;
-  uint8_t            displayTimer    = 0;
+  uint16_t           displayTimer    = 0;
   P012_splashState_e splashState     = P012_splashState_e::SplashInitial;
 };
 

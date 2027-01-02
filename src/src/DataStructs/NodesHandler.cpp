@@ -82,7 +82,7 @@ bool NodesHandler::addNode(const NodeStruct& node)
     }
     const MAC_address node_ap(node.ap_mac);
     if (node_ap.all_zero()) {
-      _nodes[node.unit].setAP_MAC(node_ap);
+      _nodes[node.unit].setAP_MAC(match_ap); // Keep the AP MAC we already know
     }
     if (node.ESPEasy_Now_MAC().all_zero()) {
       _nodes[node.unit].setESPEasyNow_mac(ESPEasy_NOW_MAC);
@@ -417,7 +417,9 @@ void NodesHandler::updateThisNode() {
 
   thisNode.unit  = Settings.Unit;
   thisNode.build = Settings.Build;
-  memcpy(thisNode.nodeName, Settings.getName().c_str(), 25);
+
+  // A name of exactly 25 characters is sent without terminating 0, the receiver does handle this.
+  strncpy(reinterpret_cast<char *>(thisNode.nodeName), Settings.getName().c_str(), sizeof(thisNode.nodeName));
   thisNode.nodeType = NODE_TYPE_ID;
 
   thisNode.webgui_portnumber = Settings.WebserverPort;

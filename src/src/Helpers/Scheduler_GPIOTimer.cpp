@@ -7,6 +7,7 @@
 
 #include "../Globals/GlobalMapPortStatus.h"
 
+#include "../Helpers/Hardware_I2C.h"
 #include "../Helpers/PortStatus.h"
 
 /*********************************************************************************************\
@@ -39,12 +40,12 @@ void ESPEasy_Scheduler::setGPIOTimer(
   if (GPIOType != GPIO_TYPE_INVALID) {
     // Par1 & Par2 & GPIOType form a unique key
     const GPIOTimerID timerID(GPIOType, pinnr, state);
-    const systemTimerStruct timer_data(
+    systemTimerStruct timer_data(
       recurringCount,
       repeatInterval,
       state,
       alternateInterval);
-    systemTimers[timerID.mixed_id] = timer_data;
+    systemTimers[timerID.mixed_id] = std::move(timer_data);
     setNewTimerAt(timerID, millis() + msecFromNow);
   }
 }
@@ -116,15 +117,21 @@ void ESPEasy_Scheduler::process_gpio_timer(SchedulerTimerID timerID, uint32_t la
       break;
 #ifdef USES_P009
     case GPIO_TYPE_MCP:
+    {
+      const I2C_PCFMCP_selection_guard guard;
       GPIO_MCP_Write(pinNumber, pinStateValue);
       pluginID = PLUGIN_MCP;
       break;
+    }
 #endif // ifdef USES_P009
 #ifdef USES_P019
     case GPIO_TYPE_PCF:
+    {
+      const I2C_PCFMCP_selection_guard guard;
       GPIO_PCF_Write(pinNumber, pinStateValue);
       pluginID = PLUGIN_PCF;
       break;
+    }
 #endif // ifdef USES_P019
     default:
       return;

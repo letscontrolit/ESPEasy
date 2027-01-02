@@ -866,7 +866,7 @@ void transformValue(
                 value.toLowerCase();
                 bool nextCapital = true;
 
-                for (uint8_t i = 0; i < value.length(); i++) {
+                for (size_t i = 0; i < value.length(); i++) {
                   if (nextCapital) {
                     value[i] = toupper(value[i]);
                   }
@@ -892,7 +892,7 @@ void transformValue(
         // TODO TD-er: Check if we can use prefixToMinimumLength here
         int filler = lineSize - newString.length() - value.length() - tmpString.length();
 
-        for (uint8_t f = 0; f < filler; f++) {
+        for (int f = 0; f < filler; f++) {
           newString += ' ';
         }
       }
@@ -1015,30 +1015,33 @@ uint8_t findDeviceValueIndexByName(const String& valueName, taskIndex_t taskInde
 bool findNextValMarkInString(const String& input, int& startpos, int& hashpos, int& endpos) {
   int tmpStartpos = input.indexOf('[', startpos);
 
-  if (tmpStartpos == -1) { return false; }
-  const int tmpHashpos = input.indexOf('#', tmpStartpos);
+  while (tmpStartpos != -1) {
+    const int tmpHashpos = input.indexOf('#', tmpStartpos);
 
-  if (tmpHashpos == -1) { return false; }
+    if (tmpHashpos == -1) { return false; }
 
-  // We found a hash position, check if there is another '[' inbetween.
-  for (int i = tmpStartpos; i < tmpHashpos; ++i) {
-    if (input[i] == '[') {
-      tmpStartpos = i;
+    // We found a hash position, check if there is another '[' inbetween.
+    for (int i = tmpStartpos; i < tmpHashpos; ++i) {
+      if (input[i] == '[') {
+        tmpStartpos = i;
+      }
     }
+
+    const int tmpEndpos = input.indexOf(']', tmpStartpos);
+
+    if (tmpEndpos == -1) { return false; }
+
+    if (tmpHashpos < tmpEndpos) {
+      hashpos  = tmpHashpos;
+      startpos = tmpStartpos;
+      endpos   = tmpEndpos;
+      return true;
+    }
+
+    // No '#' between these brackets, f.e. "[1] #abc [bme#temp]", continue after the closing bracket
+    tmpStartpos = input.indexOf('[', tmpEndpos);
   }
-
-  const int tmpEndpos = input.indexOf(']', tmpStartpos);
-
-  if (tmpEndpos == -1) { return false; }
-
-  if (tmpHashpos >= tmpEndpos) {
-    return false;
-  }
-
-  hashpos  = tmpHashpos;
-  startpos = tmpStartpos;
-  endpos   = tmpEndpos;
-  return true;
+  return false;
 }
 
 // Find [deviceName#valueName] or [deviceName#valueName#format]
@@ -1073,7 +1076,7 @@ taskIndex_t parseCommandArgumentTaskIndex(const String& string, unsigned int arg
   taskIndex_t taskIndex = INVALID_TASK_INDEX;
   const int   ti        = parseCommandArgumentInt(string, argc);
 
-  if (ti > 0) {
+  if ((ti > 0) && (ti <= static_cast<int>(TASKS_MAX))) { // Check before the cast, as taskIndex_t is only 8 bit
     // Task Index used as argument in commands start at 1.
     taskIndex = static_cast<taskIndex_t>(ti - 1);
   }

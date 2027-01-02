@@ -10,7 +10,7 @@ ESP8266 is Feature Complete!
 
 The core team has decided to declare the ESP8266 builds (that also support ESP8285) Feature Complete, for multiple reasons:
 
-* **Binary size**: Making (new or enhanced) plugins and growing feature set fit in the limited available binary space of an ESP8266 (1020kB) is getting harder and harder. Many hundreds of hours have been spent already to reduce size as much as possble, and there isn't much room for improvement anymore.
+* **Binary size**: Making (new or enhanced) plugins and growing feature set fit in the limited available binary space of an ESP8266 (1020kB) is getting harder and harder. Many hundreds of hours have been spent already to reduce size as much as possible, and there isn't much room for improvement anymore.
 * **Limited RAM available**: The ESP8266 has only 80 kB of RAM available, and with the core of ESPEasy loaded, that leaves only between 15 and 25 kB of free memory for plugins to work with. This is a major cause for crashes when some complicated tasks are handling data of some size.
 * **Chip development progress**: New features for ESP chips are being developed, but the ESP8266 platform, while still being manufactured, does not get technical improvements anymore.
 * **Software support by Espressif**: New software development in the framework for supporting the ESP platform is only directed at the ESP32 line of MCUs. No new development for ESP8266 is being done.
@@ -711,7 +711,7 @@ ESP8266/ESP8285
 ===============
 
 The ESP8266 was the "original" ESP platform and was found in the original Sonoff Basic modules.
-The ESP8266 does need an external SPI flash module to store its progam data and configuration.
+The ESP8266 does need an external SPI flash module to store its program data and configuration.
 
 Later a (probably) less expensive ESP8285 appeared, which does have the SPI flash integrated in the chip.
 This means you cannot upgrade it by soldering a larger flash chip on it.
@@ -768,7 +768,7 @@ The ESP32-S2 is missing quite a lot of useful features its predecessor had:
 - Single core
 - No support for Ethernet
 - No support for CAN
-- 2 Harware Serial ports.
+- 2 Hardware Serial ports.
 - Less RAM
 
 The only advantages of the ESP32-S2 compared to its predecessor are:
@@ -934,7 +934,7 @@ It looks like it is aimed to be used in single purpose devices, due to its low G
 
 Espressif suggests this SoC as replacement for the ESP8266/ESP8285
 
-It is yet unclear whether the ESP8684 and ESP32-C2 are exchangable, like with the ESP32-C3 and the ESP8685.
+It is yet unclear whether the ESP8684 and ESP32-C2 are exchangeable, like with the ESP32-C3 and the ESP8685.
 
 .. note:: No official support from Arduino (as of Nov 2023), preliminary support  in ESPEasy.
 
@@ -1002,7 +1002,7 @@ The CPU is rather powerful and there are versions with quite a large amount of P
 
 It does have a RMII interface for Ethernet, like the ESP32-classic does.
 
-.. note:: Not yet supported. Beta silicon is available (as of June 2025), which may change in Q3 or Q4 of 2025. So not yet adviced to be used in real products
+.. note:: Not yet supported. Beta silicon is available (as of June 2025), which may change in Q3 or Q4 of 2025. So not yet advised to be used in real products
 
 ESP32-P4 rev3.x
 ===============

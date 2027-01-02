@@ -4,6 +4,11 @@
  * Code is inspired by this example: https://github.com/esp8266/Arduino/issues/3966#issuecomment-351850298
  *
  * Changelog:
+ * 2027-01-01 tonhuisman: Add option to blank part of a file when adding it to the archive, to leave out credentials
+ * 2026-12-26 tonhuisman: Fix corrupted files when the padding after a file header is divided over 2 upload buffers
+ *                        Validate config.dat after its first bytes are received, log write errors and incomplete archives
+ *                        Don't read beyond the name and magic fields of the header when these have no terminating 0
+ *                        Reject files with a size that can't be rounded up to the tar block size
  * 2024-01-10 tonhuisman: Fix handling of 0-byte files (next files where shifted 1 byte forward for each 0-byte file)
  * 2023-08-27 tonhuisman: Add explicit check for / in filename, to avoid subdirectory/file to overwrite file (subdir is ignored by SPIFFS)
  *                        Check if file exists before trying to delete it, avoiding unneeded error log messages
@@ -98,7 +103,8 @@ constexpr size_t TAR_HEADER_SIZE = sizeof(posix_header);
 static_assert(TAR_HEADER_SIZE == TAR_HEADER_EXPECTED_SIZE, "TarStream: posix_header invalid size");
 # undef TAR_HEADER_EXPECTED_SIZE
 
-constexpr size_t TAR_BLOCK_SIZE = 512u;
+constexpr size_t TAR_BLOCK_SIZE        = 512u;
+constexpr size_t TAR_CONFIG_CHECK_SIZE = 8u; // Nr. of bytes used by validateUploadConfigDat(): PID and Version
 
 struct TarFileInfo_struct {
   TarFileInfo_struct() {}
@@ -111,6 +117,18 @@ struct TarFileInfo_struct {
   size_t tarSize;  // File size rounded up to the next 512 byte block (tar block-size)
 };
 
+// Part of a file that should be replaced by zeroes when reading the archive
+struct TarBlankRange_struct {
+  TarBlankRange_struct(FileType::Enum ftype,
+                       size_t         rangeOffset,
+                       size_t         rangeSize)
+    : fileType(ftype), offset(rangeOffset), size(rangeSize) {}
+
+  FileType::Enum fileType;
+  size_t         offset;
+  size_t         size;
+};
+
 enum TarStreamState_e : uint8_t {
   Initial = 0u,  // Initial state
   ReadingHeader, // Processing a file header
@@ -118,6 +136,7 @@ enum TarStreamState_e : uint8_t {
   ReadingSlack,  // Reading the slack space after the file data is processed
   ReadingFinal,  // Reading the empty block after the last file
   WritingHeader, // Writing the header data
+  WritingCheck,  // Collecting the first bytes of config.dat for validation
   WritingFile,   // Writing the file data
   WritingSlack,  // Writing nothing, receiving the slack space
   WritingFinal,  // Writing nothing, receiving the final block
@@ -148,10 +167,19 @@ public:
   bool                addFileIfExists(const String& fileName); // Check file and add to list if exists
   bool                addFile(const String& fileName,
                               size_t        fileSize);         // Add a file to the list and update _tarSize
+  void                blankRange(FileType::Enum fileType,
+                                 size_t         offset,
+                                 size_t         size);         // Replace part of a file with zeroes in the archive
   bool                isFileIncluded(const String& filename);  // Is this file included?
   size_t              getFileCount() const;                    // Actual number of files in the achive when uploading
   size_t              getFilesSizes() const {                  // Actual size of all files in bytes
     return _filesSizes;
+  }
+
+  bool hasWriteError() const { // Is any file not, or not completely, stored? Check after all data is written
+    return _writeError ||
+           (TarStreamState_e::WritingCheck == _streamState) ||
+           (TarStreamState_e::WritingFile == _streamState);
   }
 
 private:
@@ -160,12 +188,19 @@ private:
   void     setupHeader();
   bool     validateHeader();
   uint32_t clearAndCalculateHeaderChecksum();
+  int      readCurrentFile();
+
+  void     openFileForWrite();
+  void     writeToFile(const uint8_t *buf,
+                       size_t         size);
+  void     closeWrittenFile();
 
   union {
     posix_header _tarHeader;                                  // Header
     uint8_t      _tarData[TAR_HEADER_SIZE]{};                 // Access to the tarheader data
   };
   std::vector<TarFileInfo_struct>_filesList;                  // List of files
+  std::vector<TarBlankRange_struct>_blankRanges;              // Parts of files to replace by zeroes (read)
   String _fileName;                                           // Archive name
   size_t _tarSize        = 0u;                                // Total size of the .tar file
   size_t _tarRemaining   = 0u;                                // Remaining size of the .tar file (read)
@@ -179,6 +214,7 @@ private:
   FileDestination_e _destination = FileDestination_e::ANY;    // Where to write the files
   TarStreamState_e _streamState  = TarStreamState_e::Initial; // Current stream state
   fs::File _currentFile;                                      // The file currently being handled
+  bool _writeError = false;                                   // Writing a file has failed
 };
 
 #endif // if FEATURE_TARSTREAM_SUPPORT

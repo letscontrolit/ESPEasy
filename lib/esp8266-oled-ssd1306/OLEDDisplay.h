@@ -248,6 +248,7 @@ class OLEDDisplay : public Print {
     void drawLogBuffer(uint16_t x, uint16_t y);
 
     // Implementent needed function to be compatible with Print class
+    using Print::write; // Don't hide the other write() functions
     size_t write(uint8_t c) override;
     size_t write(const char* s);
 

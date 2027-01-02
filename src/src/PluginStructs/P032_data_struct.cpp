@@ -97,7 +97,7 @@ void P032_data_struct::readout() {
   ESPEASY_RULES_FLOAT_TYPE T2 = 0., OFF2 = 0., SENS2 = 0.;
 
   if (ms5611_temperature < 2000) {
-    T2 = dT * dT / static_cast<ESPEASY_RULES_FLOAT_TYPE>(1 << 31);
+    T2 = dT * dT / static_cast<ESPEASY_RULES_FLOAT_TYPE>(1u << 31);
     const ESPEASY_RULES_FLOAT_TYPE temp_20deg = ms5611_temperature - 2000;
     OFF2  = 5.0 * temp_20deg * temp_20deg / static_cast<ESPEASY_RULES_FLOAT_TYPE>(1 << 1);
     SENS2 = 5.0 * temp_20deg * temp_20deg / static_cast<ESPEASY_RULES_FLOAT_TYPE>(1 << 2);

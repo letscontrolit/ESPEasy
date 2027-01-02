@@ -49,6 +49,7 @@
 #include "../Helpers/Misc.h"
 #include "../Helpers/Networking.h"
 #include "../Helpers/Numerical.h"
+#include "../Helpers/OTA.h"
 #include "../Helpers/PeriodicalActions.h"
 #include "../Helpers/StringConverter.h"
 #include "../Helpers/StringParser.h"
@@ -766,11 +767,11 @@ int getPartionCount(uint8_t pType, uint8_t pSubType) {
 
 #endif // ifdef ESP32
 
- #ifdef ESP8266
+#ifdef ESP8266
 static bool clearPartition(ESP8266_partition_type ptype) {
   uint32_t address;
   int32_t  size;
-  int32_t  sector = getPartitionInfo(ESP8266_partition_type::rf_cal, address, size);
+  int32_t  sector = getPartitionInfo(ptype, address, size);
 
   while (size > 0) {
     if (!ESP.flashEraseSector(sector)) { return false; }
@@ -851,6 +852,10 @@ String SaveSettings(bool forFactoryReset)
                        0,
                        reinterpret_cast<const uint8_t *>(&Settings),
                        sizeof(Settings));
+
+      if (!err.isEmpty()) {
+        Settings.forceSave(); // Not saved, so clear the updated checksum to try again on next save
+      }
     }
 #ifndef BUILD_NO_DEBUG
     else {
@@ -945,6 +950,10 @@ static void afterloadSettings() {
   // FIXME TD-er: Must also update hostname on other interfaces for ESP32
   #endif
   ESPEasy::net::CheckRunningServices(true); // To update changes in hostname.
+
+  #ifndef NO_HTTP_UPDATER
+  OTA_updateCredentials();
+  #endif
 }
 
 String SaveSecuritySettings(bool forFactoryReset) {
@@ -963,6 +972,10 @@ String SaveSecuritySettings(bool forFactoryReset) {
                      0,
                      reinterpret_cast<const uint8_t *>(&SecuritySettings),
                      sizeof(SecuritySettings));
+
+    if (!err.isEmpty()) {
+      SecuritySettings.forceSave(); // Not saved, so clear the updated checksum to try again on next save
+    }
 
     // Security settings are saved, may be update of WiFi settings or hostname.
     if (!forFactoryReset) {
@@ -1280,7 +1293,7 @@ String SaveStringArray(SettingsType::Enum settingsType,
   #if FEATURE_EXTENDED_CUSTOM_SETTINGS
 
   if ((SettingsType::Enum::CustomTaskSettings_Type == settingsType) &&
-      ((writePos - posInBlock) <= DAT_TASKS_CUSTOM_SIZE)) { // Not needed, so can be deleted
+      (writePos <= DAT_TASKS_CUSTOM_SIZE)) { // Not needed, so can be deleted
     DeleteExtendedCustomTaskSettingsFile(settingsType, index);
   }
   #endif // if FEATURE_EXTENDED_CUSTOM_SETTINGS
@@ -1326,6 +1339,10 @@ String SaveTaskSettings(taskIndex_t TaskIndex)
                      TaskIndex,
                      reinterpret_cast<const uint8_t *>(&ExtraTaskSettings),
                      sizeof(struct ExtraTaskSettingsStruct));
+
+    if (!err.isEmpty()) {
+      Cache.clearTaskCache(TaskIndex); // Not saved, so clear the updated checksum to try again on next save
+    }
 
 #ifndef BUILD_NO_DEBUG
     if (err.isEmpty()) {
@@ -1537,10 +1554,18 @@ String SaveControllerSettings(controllerIndex_t ControllerIndex, ControllerSetti
   const String res = SaveToFile(SettingsType::Enum::ControllerSettings_Type, ControllerIndex,
                                 reinterpret_cast<const uint8_t *>(&controller_settings), sizeof(controller_settings));
 
-  Cache.controllerSettings_checksums[ControllerIndex] = checksum;
-  #ifdef ESP32
-  Cache.setControllerSettings(ControllerIndex, controller_settings);
-  #endif // ifdef ESP32
+  if (res.isEmpty()) {
+    Cache.controllerSettings_checksums[ControllerIndex] = checksum;
+    #ifdef ESP32
+    Cache.setControllerSettings(ControllerIndex, controller_settings);
+    #endif // ifdef ESP32
+  } else {
+    // Not saved, so clear the checksum to try again on next save
+    Cache.controllerSettings_checksums[ControllerIndex] = ChecksumType();
+    #ifdef ESP32
+    Cache.clearControllerSettings(ControllerIndex);
+    #endif // ifdef ESP32
+  }
   STOP_TIMER(SAVE_CONTROLLER_SETTINGS);
 
   return res;
@@ -2019,7 +2044,7 @@ String LoadFromFile(const char *fname, int offset, uint8_t *memAddress, int data
     SPIFFS_CHECK(f.seek(offset, fs::SeekSet), fname);
 
     if (fileSize < (offset + datasize)) {
-      const int newdatasize = datasize + offset - fileSize;
+      const int newdatasize = fileSize - offset;
 
       // File is smaller, make sure to set excess memory to 0.
       memset(memAddress + newdatasize, 0u, (datasize - newdatasize));
@@ -2027,6 +2052,9 @@ String LoadFromFile(const char *fname, int offset, uint8_t *memAddress, int data
       datasize = newdatasize;
     }
     SPIFFS_CHECK(f.read(memAddress, datasize), fname);
+  } else if (datasize > 0) {
+    // Nothing stored at this offset, so don't leave the memory uninitialized.
+    memset(memAddress, 0u, datasize);
   }
   f.close();
 
@@ -2150,6 +2178,10 @@ String LoadFromFile(SettingsType::Enum settingsType, int index, uint8_t *memAddr
       }
       offset    = 0;
       taskIndex = index; // Use task-specific filename
+    } else {
+      // No extension stored, don't continue in config.dat, as the settings of the next task are stored there.
+      memset(memAddress + dataOffset, 0u, datasize);
+      return EMPTY_STRING;
     }
   }
   #endif // if FEATURE_EXTENDED_CUSTOM_SETTINGS

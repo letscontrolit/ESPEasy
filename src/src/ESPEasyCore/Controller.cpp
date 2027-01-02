@@ -33,6 +33,7 @@
 #include "../Helpers/NetworkStatusLED.h"
 #include "../Helpers/PeriodicalActions.h"
 #include "../Helpers/PortStatus.h"
+#include "../Helpers/StringGenerator_System.h"
 
 # if FEATURE_MQTT_TLS
   #  include <WiFiClientSecureLightBearSSL.h>
@@ -167,16 +168,17 @@ void incoming_mqtt_callback(char *c_topic, uint8_t *b_payload, unsigned int leng
 \*********************************************************************************************/
 void MQTTDisconnect()
 {
-  if (MQTTclient.connected()) {
 # if FEATURE_MQTT_CONNECT_BACKGROUND
-
-    if (MQTT_task_data.taskHandle) {
-      vTaskDelete(MQTT_task_data.taskHandle);
-      MQTT_task_data.taskHandle = NULL;
-    }
+  if (MQTT_task_data.taskHandle) {
+    MQTT_task_data.abort = true;
+    xTaskAbortDelay(MQTT_task_data.taskHandle);
+  }
+# endif // if FEATURE_MQTT_CONNECT_BACKGROUND
+  if (MQTTclient.connected()) {
+    MQTTclient.disconnect();
+# if FEATURE_MQTT_CONNECT_BACKGROUND
     MQTT_task_data.status = MQTT_connect_status_e::Disconnected;
 # endif // if FEATURE_MQTT_CONNECT_BACKGROUND
-    MQTTclient.disconnect();
     addLog(LOG_LEVEL_INFO, F("MQTT : Disconnected from broker"));
   }
   updateMQTTclient_connected();
@@ -219,21 +221,20 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
 
   //  mqtt = WiFiClient(); // workaround see: https://github.com/esp8266/Arduino/issues/4497#issuecomment-373023864
   delay(0);
-# if FEATURE_MQTT_TLS
-
   uint16_t mqttPort = ControllerSettings->Port;
 
+# if FEATURE_MQTT_TLS
   const TLS_types TLS_type = ControllerSettings->TLStype();
 
   if ((TLS_type != TLS_types::NoTLS) && (nullptr == mqtt_tls)) {
 #  ifdef ESP32
 #   if MQTT_MAX_PACKET_SIZE > 2000
-    mqtt_tls = new BearSSL::WiFiClientSecure_light(4096, 4096);
+    mqtt_tls = new (std::nothrow) BearSSL::WiFiClientSecure_light(4096, 4096);
 #   else // if MQTT_MAX_PACKET_SIZE > 2000
-    mqtt_tls = new BearSSL::WiFiClientSecure_light(2048, 2048);
+    mqtt_tls = new (std::nothrow) BearSSL::WiFiClientSecure_light(2048, 2048);
 #   endif // if MQTT_MAX_PACKET_SIZE > 2000
 #  else // ESP32 - ESP8266
-    mqtt_tls = new BearSSL::WiFiClientSecure_light(1024, 1024);
+    mqtt_tls = new (std::nothrow) BearSSL::WiFiClientSecure_light(1024, 1024);
 #  endif // ifdef ESP32
     mqtt_rootCA.clear();
 
@@ -271,7 +272,7 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
 #  endif // ifdef MUSTFIX_CLIENT_TIMEOUT_IN_SECONDS
       MQTTclient.setClient(mqtt);
       MQTTclient.setKeepAlive(ControllerSettings->KeepAliveTime ? ControllerSettings->KeepAliveTime : CONTROLLER_KEEP_ALIVE_TIME_DFLT);
-      MQTTclient.setSocketTimeout(timeout);
+      MQTTclient.setSocketTimeout_ms(timeout);
       break;
     }
 
@@ -384,7 +385,7 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
 #  endif // ifdef ESP8266
     MQTTclient.setClient(*mqtt_tls);
     MQTTclient.setKeepAlive(ControllerSettings->KeepAliveTime ? ControllerSettings->KeepAliveTime : CONTROLLER_KEEP_ALIVE_TIME_DFLT);
-    MQTTclient.setSocketTimeout(timeout);
+    MQTTclient.setSocketTimeout_ms(timeout);
 
 
     if (mqttPort == 1883) {
@@ -416,17 +417,17 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
 
   MQTTclient.setClient(mqtt);
   MQTTclient.setKeepAlive(ControllerSettings->KeepAliveTime ? ControllerSettings->KeepAliveTime : CONTROLLER_KEEP_ALIVE_TIME_DFLT);
-  MQTTclient.setSocketTimeout(timeout);
+  MQTTclient.setSocketTimeout_ms(timeout);
 # endif // if FEATURE_MQTT_TLS
 
   if (ControllerSettings->UseDNS) {
 # if !defined(BUILD_NO_DEBUG) && FEATURE_MQTT_CONNECT_BACKGROUND
 
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
-      addLog(LOG_LEVEL_INFO, strformat(F("MQTT : Connecting to: %s:%u"), ControllerSettings->getHost().c_str(), ControllerSettings->Port));
+      addLog(LOG_LEVEL_INFO, strformat(F("MQTT : Connecting to: %s:%u"), ControllerSettings->getHost().c_str(), mqttPort));
     }
 # endif // if !defined(BUILD_NO_DEBUG) && FEATURE_MQTT_CONNECT_BACKGROUND
-    MQTTclient.setServer(ControllerSettings->getHost().c_str(), ControllerSettings->Port);
+    MQTTclient.setServer(ControllerSettings->getHost().c_str(), mqttPort);
 # if FEATURE_MQTT_TLS
 
     if (mqtt_tls) {
@@ -439,10 +440,10 @@ bool MQTTConnect_prepareClient(controllerIndex_t controller_idx) {
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
       addLog(LOG_LEVEL_INFO, strformat(F("MQTT : Connecting to: %s:%u"),
                                        ControllerSettings->getIP().toString().c_str(),
-                                       ControllerSettings->Port));
+                                       mqttPort));
     }
 # endif // if !defined(BUILD_NO_DEBUG) && FEATURE_MQTT_CONNECT_BACKGROUND
-    MQTTclient.setServer(ControllerSettings->getIP(), ControllerSettings->Port);
+    MQTTclient.setServer(ControllerSettings->getIP(), mqttPort);
   }
   MQTTclient.setCallback(incoming_mqtt_callback);
 
@@ -492,6 +493,14 @@ bool MQTTConnect_clientConnect(controllerIndex_t controller_idx) {
                        willRetain,
                        ControllerSettings->mqtt_sendLWT() ? LWTMessageDisconnect.c_str() : nullptr,
                        cleanSession);
+
+  if (!MQTTresult && loglevelActiveFor(LOG_LEVEL_ERROR)) {
+    addLogMove(LOG_LEVEL_ERROR, strformat(
+                 F("MQTT : Broker connect failed, state %d (%s)"),
+                 MQTTclient.state(),
+                 FsP(getMQTT_state())));
+  }
+
   delay(0);
 
   count_connection_results(
@@ -752,7 +761,8 @@ void MQTT_execute_connect_task(void *parameter)
   uint32_t timeout = MQTT_task_data->timeout;
   uint8_t  incr    = 5; // Increment timeout between connection attempts 5 times by 100 msec
 
-  while (ESPEasy::net::NetworkConnected() &&
+  while (!MQTT_task_data->abort &&
+         ESPEasy::net::NetworkConnected() &&
          !MQTTConnect_clientConnect(MQTT_task_data->ControllerIndex) &&
          !MQTTclient.connected()) {
     const TickType_t xDelay = timeout / portTICK_PERIOD_MS;
@@ -767,13 +777,18 @@ void MQTT_execute_connect_task(void *parameter)
       break;
     }
   }
-  MQTT_task_data->result = MQTTclient.connected();
+
+  if (MQTT_task_data->abort && MQTTclient.connected()) {
+    // Connected while the request was already aborted, so don't keep using this connection
+    MQTTclient.disconnect();
+  }
+  MQTT_task_data->result = !MQTT_task_data->abort && MQTTclient.connected();
   MQTT_task_data->status = MQTT_task_data->result
 ? MQTT_connect_status_e::Connected
 : MQTT_connect_status_e::Failure;
   MQTT_task_data->endTime    = millis();
   MQTT_task_data->taskHandle = NULL;
-  vTaskDelete(MQTT_task_data->taskHandle);
+  vTaskDelete(NULL);
 }
 
 bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) {
@@ -825,7 +840,8 @@ bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) 
     }
   }
 
-  if (!reportOnly && (MQTT_task_data.status == MQTT_connect_status_e::Disconnected) && (controller_idx < CONTROLLER_MAX)) {
+  if (!reportOnly && (MQTT_task_data.status == MQTT_connect_status_e::Disconnected) && (controller_idx < CONTROLLER_MAX) &&
+      (MQTT_task_data.taskHandle == NULL)) { // An aborted connect request may still be busy
     if (MQTTclient_next_connect_attempt.isSet() && !MQTTclient_next_connect_attempt.timeoutReached(timermqtt_interval)) {
       return false;
     }
@@ -849,17 +865,20 @@ bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) 
       LoadControllerSettings(controller_idx, *ControllerSettings);
 
       uint32_t timeout = ControllerSettings->MustCheckReply
-? ControllerSettings->getSuggestedTimeout(Settings.Protocol[MQTT_task_data.ControllerIndex])
+? ControllerSettings->getSuggestedTimeout(Settings.Protocol[controller_idx])
 : ControllerSettings->ClientTimeout;
 
       MQTT_task_data.status          = MQTT_connect_status_e::Connecting;
       MQTT_task_data.logged          = false;
+      MQTT_task_data.result          = false;
+      MQTT_task_data.abort           = false;
       MQTT_task_data.ControllerIndex = controller_idx;
       MQTT_task_data.startTime       = millis();
-      MQTT_task_data.loopTime        = millis();
+      MQTT_task_data.loopTime        = MQTT_task_data.startTime;
       MQTT_task_data.timeout         = timeout;
 
-      xTaskCreatePinnedToCore(
+      if (pdPASS !=
+         xTaskCreatePinnedToCore(
         MQTT_execute_connect_task,  // Function that should be called
         "MQTTClient.connect()",     // Name of the task (for debugging)
         8192,                       // Stack size (bytes)
@@ -867,7 +886,11 @@ bool MQTTConnectInBackground(controllerIndex_t controller_idx, bool reportOnly) 
         1,                          // Task priority
         &MQTT_task_data.taskHandle, // Task handle
         xPortGetCoreID()            // Core you want to run the task on (0 or 1)
-        );
+        )) 
+      {
+        MQTT_task_data.status = MQTT_connect_status_e::Failure;
+        MQTT_task_data.result = false;
+      }
     } else {
       MQTT_task_data.status = MQTT_connect_status_e::Failure;
     }
@@ -1071,8 +1094,8 @@ bool MQTT_queueFull(controllerIndex_t controller_idx) {
     return true;
   }
 
-  if (MQTTDelayHandler->queueFull(controller_idx)) {
-    // The queue is full, try to make some room first.
+  if (MQTTDelayHandler->maxQueueDepthReached() || MQTTDelayHandler->queueFull(controller_idx)) {
+    // The queue is full, try to make some room first, also before deleting the oldest message.
     processMQTTdelayQueue();
     return MQTTDelayHandler->queueFull(controller_idx);
   }

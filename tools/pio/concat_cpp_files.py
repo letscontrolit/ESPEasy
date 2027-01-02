@@ -31,7 +31,8 @@ def concat_cpp_files(paths_to_concat):
 
 
         for root, dirs, files in os.walk(path_to_concat):
-            for file in files:
+            dirs.sort()  # Use a fixed order, independent of the file system
+            for file in sorted(files):
                 if file.endswith('.cpp'):
                     fullname = os.path.join(root, file)
                     cpp_files.append(fullname)

@@ -32,6 +32,7 @@ bool CPluginCall(CPlugin::Function Function, struct EventStruct *event, String& 
   #endif // ifdef USE_SECOND_HEAP
 
   struct EventStruct TempEvent;
+  TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
 
   if (event == 0) {
     event = &TempEvent;
@@ -134,13 +135,13 @@ bool CPluginCall(CPlugin::Function Function, struct EventStruct *event, String& 
         }
         #ifdef ESP32
 
-        if (success && Function == CPlugin::Function::CPLUGIN_EXIT) {
+        if (Function == CPlugin::Function::CPLUGIN_EXIT) { // Controllers don't return success on exit
           Cache.clearControllerSettings(controllerindex);
         }
         #endif // ifdef ESP32
         #if FEATURE_MQTT_DISCOVER
 
-        if (success && Function == CPlugin::Function::CPLUGIN_EXIT) {
+        if (Function == CPlugin::Function::CPLUGIN_EXIT) {
           if (mqttDiscoveryController == controllerindex) {
             mqttDiscoveryController = INVALID_CONTROLLER_INDEX; // Reset
             mqttDiscoverOnlyTask    = INVALID_TASK_INDEX;

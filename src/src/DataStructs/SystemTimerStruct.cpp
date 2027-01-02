@@ -36,6 +36,7 @@ systemTimerStruct::systemTimerStruct(int recurringCount, uint32_t msecFromNow, u
 
 struct EventStruct systemTimerStruct::toEvent() const {
   struct EventStruct TempEvent(static_cast<taskIndex_t>(_index));
+  // FIXME TD-er: Must also keep track of source
 
   TempEvent.Par1 = _recurringCount;
   TempEvent.Par2 = _interval;
@@ -47,6 +48,7 @@ struct EventStruct systemTimerStruct::toEvent() const {
 
 struct EventStruct systemTimerStruct::toNetworkEvent() const {
   struct EventStruct TempEvent;
+  // FIXME TD-er: Must also keep track of source
 
   TempEvent.NetworkIndex = _index;
 

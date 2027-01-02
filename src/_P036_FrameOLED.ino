@@ -14,6 +14,8 @@
 // Added to the main repository with some optimizations and some limitations.
 // As long as the device is not enabled, no RAM is wasted.
 //
+// @tonhuisman: 2026-12-27
+// FIX: Limit number of lines to what the display supports, and stop Ticker at the end of the text, to avoid endless loops
 // @tonhuisman: 2026-09-01
 // CHG: Function PLUGIN_I2C_HAS_ADDRESS doesn't have a valid TaskIndex when called, so don't pass PCONFIG() value
 // @andbad: 2026-07-09
@@ -619,12 +621,18 @@ boolean Plugin_036(uint8_t function, struct EventStruct *event, String& string)
 
       P036_ADR        = getFormItemInt(F("i2c_addr"));
       P036_ROTATE     = getFormItemInt(F("rotate"));
-      P036_NLINES     = getFormItemInt(F("nlines"));
       P036_SCROLL     = getFormItemInt(F("scroll"));
       P036_TIMER      = getFormItemInt(F("timer"));
       P036_CONTROLLER = getFormItemInt(F("controller"));
       P036_CONTRAST   = getFormItemInt(F("contrast"));
       P036_RESOLUTION = getFormItemInt(F("size"));
+
+      {
+        // Limit to what the selected display supports
+        const int nlines   = getFormItemInt(F("nlines"));
+        const int maxLines = P036_data_struct::getDisplaySizeSettings(static_cast<p036_resolution>(P036_RESOLUTION)).MaxLines;
+        P036_NLINES = constrain(nlines, 1, maxLines);
+      }
 
       uint32_t lSettings = 0;
       set8BitToUL(lSettings, P036_FLAG_HEADER,             uint8_t(getFormItemInt(F("header")) & 0xff));          // HeaderContent

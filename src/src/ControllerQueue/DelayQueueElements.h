@@ -58,7 +58,7 @@
   bool do_process_c##NNN####M##_delay_queue(cpluginID_t cpluginID, const Queue_element_base & element, ControllerSettingsStruct & ControllerSettings); \
   void process_c##NNN####M##_delay_queue();                                                                            \
   bool init_c##NNN####M##_delay_queue(controllerIndex_t ControllerIndex);                                              \
-  void exit_c##NNN####M##_delay_queue();                                                                               \
+  void exit_c##NNN####M##_delay_queue(controllerIndex_t ControllerIndex);                                              \
   typedef std::unique_ptr<C##NNN####M##_queue_element> UP_C##NNN####M##_queue_element;
 
 
@@ -80,8 +80,9 @@
     if (C##NNN####M##_DelayHandler == nullptr) { return false; }                                                     \
     return C##NNN####M##_DelayHandler->cacheControllerSettings(ControllerIndex);                                     \
   }                                                                                                                  \
-  void exit_c##NNN####M##_delay_queue() {                                                                            \
-    if (C##NNN####M##_DelayHandler != nullptr) {                                                                     \
+  void exit_c##NNN####M##_delay_queue(controllerIndex_t ControllerIndex) {                                           \
+    if ((C##NNN####M##_DelayHandler != nullptr) &&                                                                   \
+        C##NNN####M##_DelayHandler->removeController(M, ControllerIndex)) {                                          \
       delete C##NNN####M##_DelayHandler;                                                                             \
       C##NNN####M##_DelayHandler = nullptr;                                                                          \
     }                                                                                                                \
@@ -104,8 +105,9 @@
     if (C##NNN####M##_DelayHandler == nullptr) { return false; }                                                     \
     return C##NNN####M##_DelayHandler->cacheControllerSettings(ControllerIndex);                                     \
   }                                                                                                                  \
-  void exit_c##NNN####M##_delay_queue() {                                                                            \
-    if (C##NNN####M##_DelayHandler != nullptr) {                                                                     \
+  void exit_c##NNN####M##_delay_queue(controllerIndex_t ControllerIndex) {                                           \
+    if ((C##NNN####M##_DelayHandler != nullptr) &&                                                                   \
+        C##NNN####M##_DelayHandler->removeController(M, ControllerIndex)) {                                          \
       delete C##NNN####M##_DelayHandler;                                                                             \
       C##NNN####M##_DelayHandler = nullptr;                                                                          \
     }                                                                                                                \

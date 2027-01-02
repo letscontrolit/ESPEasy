@@ -5,6 +5,23 @@
 
 # include <ESPeasySerial.h>
 
+// Keys should not be shown in the log
+static bool isSecretKey(C023_AT_commands::AT_cmd at_cmd) {
+  return at_cmd == C023_AT_commands::AT_cmd::APPKEY ||
+         at_cmd == C023_AT_commands::AT_cmd::APPSKEY ||
+         at_cmd == C023_AT_commands::AT_cmd::NWKSKEY;
+}
+
+// Hide the value of any key, like "AT+APPKEY=...", for example in the reply on AT+CFG
+String C023_data_struct::hideKeyInLog(const String& str) {
+  String upper(str);
+
+  upper.toUpperCase();
+  const int pos = upper.indexOf(F("KEY="));
+
+  if (pos == -1) { return str; }
+  return concat(str.substring(0, pos + 4), F("***"));
+}
 
 C023_data_struct::C023_data_struct() :
   _easySerial(nullptr) {}
@@ -108,7 +125,7 @@ bool C023_data_struct::txUncnfBytes(const uint8_t *data, uint8_t size, uint8_t p
 
 bool C023_data_struct::txHexBytes(const String& data, uint8_t port) {
   if (!isInitialized()) { return false; }
-  bool   res      = true;
+  bool   replied  = false;
   String sendData = data;
   removeSpace(sendData);
   sendData.trim();
@@ -116,7 +133,7 @@ bool C023_data_struct::txHexBytes(const String& data, uint8_t port) {
   if (_loraModule == C023_AT_commands::LoRaModule_e::Dragino_LA66) {
     // "AT+SENDB=0,2,4,11223344"
     // confirm status,Fport,payload length,payload(HEX)
-    sendSetValue(
+    replied = sendCommand(
       strformat(
         F("AT+SENDB=%d,%d,%d,%s"),
         0,                     // confirm status
@@ -127,21 +144,28 @@ bool C023_data_struct::txHexBytes(const String& data, uint8_t port) {
     // RUI3
     // "AT+SEND=12:112233"
     //       Fport:payload(HEX)
-    sendSetValue(
+    replied = sendCommand(
       strformat(
         F("AT+SEND=%d:%s"),
         port,               // Fport
         sendData.c_str())); // payload(HEX)
-
-
   }
 
-  // TODO TD-er: Must wait for either "OK", "AT_NO_NETWORK_JOINED" or "AT_BUSY_ERROR"
+  if (!replied) {
+    // Not known whether the data was sent.
+    // Do not report this as failed, as sending it again may result in duplicate messages and extra air time.
+    addLog(LOG_LEVEL_ERROR, F("LoRa   : No reply on sending data"));
+    return true;
+  }
+
+  if (_cmdResult.equals(F("OK"))) { return true; }
+
+  // Refused by the module, for example "AT_NO_NETWORK_JOINED" or "AT_BUSY_ERROR"
   // This 'busy error' may occur in case the previous send is
   // not completed, because of the duty cycle restriction,
   // or because RX windows are not completed
-
-  return res;
+  _lastError = _cmdResult;
+  return false;
 }
 
 bool C023_data_struct::txUncnf(const String& data, uint8_t port) {
@@ -224,25 +248,26 @@ bool C023_data_struct::join(bool    enable,
 String C023_data_struct::sendRawCommand(const String& command) {
   if (!isInitialized()) { return EMPTY_STRING; }
 
-  if (loglevelActiveFor(LOG_LEVEL_INFO)) {
-    String log = F("sendRawCommand: ");
-    log += command;
-    addLogMove(LOG_LEVEL_INFO, log);
-  }
-  String res; // = myLora->sendRawCommand(command);
+  sendCommand(command);
+
+  String res(_cmdReply);
+
+  if (!res.isEmpty() && !_cmdResult.isEmpty()) { res += ' '; }
+  res += _cmdResult;
   return res;
 }
 
 int    C023_data_struct::getVbat() { return getInt(C023_AT_commands::AT_cmd::BAT, -1); }
 
 String C023_data_struct::peekLastError() {
-  if (!isInitialized()) { return EMPTY_STRING; }
-  return EMPTY_STRING; // myLora->peekLastError();
+  return _lastError;
 }
 
 String C023_data_struct::getLastError() {
-  if (!isInitialized()) { return EMPTY_STRING; }
-  return EMPTY_STRING; // myLora->getLastError();
+  const String res(_lastError);
+
+  _lastError.clear();
+  return res;
 }
 
 LoRa_Helper::LoRaWAN_DR C023_data_struct::getDataRate()
@@ -334,7 +359,9 @@ bool C023_data_struct::async_loop(bool processingSetCommand) {
           {
             // End of line
             if (!_fromLA66.isEmpty()) {
-              addLog(LOG_LEVEL_INFO, concat(F("LoRa recv: "), _fromLA66));
+              addLog(LOG_LEVEL_INFO, concat(F("LoRa recv: "), (isSecretKey(_queryPending) || _hideCmdReply) ? String(F("***")) : hideKeyInLog(_fromLA66)));
+
+              if (_waitForCmdReply) { processCommandReply(_fromLA66); }
 
               // TODO TD-er: Process received data
               if ((_fromLA66.indexOf(F("OK")) != -1) ||
@@ -407,7 +434,7 @@ bool C023_data_struct::sendSetValue(const String& str)
       str.isEmpty()) { return false; }
 
   if (loglevelActiveFor(LOG_LEVEL_INFO)) {
-    addLog(LOG_LEVEL_INFO, concat(F("LoRa Send: "), str));
+    addLog(LOG_LEVEL_INFO, concat(F("LoRa Send: "), hideKeyInLog(str)));
   }
   async_loop(true);
   _easySerial->println(str);
@@ -419,6 +446,62 @@ bool C023_data_struct::sendSetValue(const String& str)
     if (async_loop(true)) { res = true; }
   }
   return res;
+}
+
+bool C023_data_struct::sendCommand(const String& command)
+{
+  _cmdReply.clear();
+  _cmdResult.clear();
+
+  if (!isInitialized() ||
+      command.isEmpty()) { return false; }
+
+  // First finish any pending query, as its "OK" should not be handled as the reply on this command.
+  _waitForCmdReply = true;
+  uint32_t start = millis();
+
+  while (queryPending() && timePassedSince(start) < 2000) {
+    async_loop(true);
+    delay(1);
+  }
+  delay(20); // The "OK" is sent after the queried value
+  async_loop(true);
+
+  _cmdReply.clear();
+  _cmdResult.clear();
+
+  if (loglevelActiveFor(LOG_LEVEL_INFO)) {
+    addLog(LOG_LEVEL_INFO, concat(F("LoRa Send: "), hideKeyInLog(command)));
+  }
+  {
+    String upper(command);
+    upper.toUpperCase();
+    _hideCmdReply = upper.indexOf(F("KEY")) != -1;
+  }
+  _easySerial->println(command);
+
+  start = millis();
+
+  while (_cmdResult.isEmpty() && timePassedSince(start) < 2000) {
+    async_loop(true);
+    delay(1);
+  }
+  _waitForCmdReply = false;
+  _hideCmdReply    = false;
+  return !_cmdResult.isEmpty();
+}
+
+void C023_data_struct::processCommandReply(const String& receivedData)
+{
+  if (!_cmdResult.isEmpty()) { return; }
+
+  // All errors start with "AT_", like "AT_ERROR" or "AT_NO_NETWORK_JOINED"
+  if (receivedData.equals(F("OK")) || receivedData.startsWith(F("AT_"))) {
+    _cmdResult = receivedData;
+  } else if (!_hideCmdReply && (_cmdReply.length() + receivedData.length() < 1024)) {
+    if (!_cmdReply.isEmpty()) { _cmdReply += ' '; }
+    _cmdReply += hideKeyInLog(receivedData);
+  }
 }
 
 String C023_data_struct::get(C023_AT_commands::AT_cmd at_cmd, uint32_t& lastChange)
@@ -624,7 +707,7 @@ bool C023_data_struct::processReceived_RAK_3172(const String& receivedData, C023
   } else if (receivedData.indexOf(F("AT+BAT=")) != -1) {
     const float vbat    = getValueFromReceivedData(receivedData).toFloat();
     const int   vbat_mv = vbat * 1000.0f;
-    cacheValue(C023_AT_commands::AT_cmd::DEUI, String(vbat_mv));
+    cacheValue(C023_AT_commands::AT_cmd::BAT, String(vbat_mv));
   } else if (receivedData.indexOf(F("AT+RECVB=?")) != -1) {
     sendQuery(C023_AT_commands::AT_cmd::RECVB, true);
   } else if (receivedData.indexOf(F("AT+RECV=?")) != -1) {
@@ -693,7 +776,7 @@ bool C023_data_struct::processPendingQuery(const String& receivedData)
   addLog(LOG_LEVEL_INFO, strformat(
            F("LoRa : Process Query: %s -> %s"),
            C023_AT_commands::toString(_queryPending, _loraModule).c_str(),
-           receivedData.c_str()));
+           isSecretKey(_queryPending) ? "***" : receivedData.c_str()));
 
   clearQueryPending();
 
@@ -766,7 +849,7 @@ void C023_data_struct::sendQuery(C023_AT_commands::AT_cmd at_cmd[], size_t count
 
 void C023_data_struct::sendNextQueuedQuery()
 {
-  if (!queryPending() && !_queuedQueries.empty()) {
+  if (!_waitForCmdReply && !queryPending() && !_queuedQueries.empty()) {
     _queryPending = static_cast<C023_AT_commands::AT_cmd>(_queuedQueries.front());
     _queuedQueries.pop_front();
     const String query = concat(C023_AT_commands::toString(_queryPending, _loraModule), F("=?"));

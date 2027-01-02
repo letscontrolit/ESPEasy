@@ -86,18 +86,21 @@ boolean Plugin_018(uint8_t function, struct EventStruct *event, String& string)
 
     case PLUGIN_READ:
     {
-      ISR_noInterrupts();
       int value = 0;
 
       for (uint8_t x = 0; x < 25; ++x) {
-        DIRECT_pinWrite(CONFIG_PIN1, LOW);
-        delayMicroseconds(280);
-        value = value + espeasy_analogRead(A0);
-        delayMicroseconds(40);
-        DIRECT_pinWrite(CONFIG_PIN1, HIGH);
-        delayMicroseconds(9680);
+        {
+          ISR_noInterrupts(); // Only the led pulse and sample need exact timing
+          DIRECT_pinWrite(CONFIG_PIN1, LOW);
+          delayMicroseconds(280);
+          value = value + espeasy_analogRead(A0);
+          delayMicroseconds(40);
+          DIRECT_pinWrite(CONFIG_PIN1, HIGH);
+          ISR_interrupts();
+        }
+        delayMicroseconds(680);
+        delay(9); // Allow background processes to run
       }
-      ISR_interrupts();
       UserVar.setFloat(event->TaskIndex, 0, value);
 
       #ifndef BUILD_NO_DEBUG

@@ -204,6 +204,15 @@ String BusCmd_Command_struct::toString() {
 
 # endif // ifndef LIMIT_BUILD_SIZE
 
+static void copy(BusCmd_Command_vector& to, const BusCmd_Command_vector& from)
+{
+  to.clear();
+  for (auto it = from.begin(); it != from.end(); ++it)
+  {
+    to.push_back(*it);
+  }
+}
+
 /**
  * Constructor BusCmd_Buffer
  */
@@ -224,10 +233,9 @@ BusCmd_Helper_struct::BusCmd_Helper_struct(IBusCmd_Handler*busCmd_Handler,
 /**
  *  Destructor BusCmd_Helper_struct
  */
-BusCmd_Helper_struct::~BusCmd_Helper_struct() {
-  _commandCache.clear();
-  _commands.clear();
-  _buffer.clear();
+BusCmd_Helper_struct::~BusCmd_Helper_struct()
+{
+  
 }
 
 const __FlashStringHelper * BusCmd_Helper_struct::cacheSuffix(BusCmd_CommandSource_e source) {
@@ -248,24 +256,25 @@ void BusCmd_Helper_struct::setBuffer(uint8_t       index,
                                      const String& name,
                                      const String& line) {
   if (_buffer.size() < index + 1u) {
-    _buffer.resize(max(index + 1, VARS_PER_TASK), BusCmd_Buffer(EMPTY_STRING, EMPTY_STRING));
+    _buffer.resize(max(index + 1, VARS_PER_TASK));
   }
-  _buffer[index] = BusCmd_Buffer(name, line);
+  _buffer[index].cacheName  = name;
+  _buffer[index].commandSet = line;
 }
 
 /*********************************************************************************************
  * Handle I2C-command processing, optionally stored to command cache
  * Format: <cmd>.<dataformat>[.<len>][.<register>][.<data>];...
  ********************************************************************************************/
-std::vector<BusCmd_Command_struct>BusCmd_Helper_struct::parseBusCmdCommands(const String& name,
+BusCmd_Command_vector BusCmd_Helper_struct::parseBusCmdCommands(const String& name,
                                                                             const String& line) {
   return parseBusCmdCommands(name, line, false);
 }
 
-std::vector<BusCmd_Command_struct>BusCmd_Helper_struct::parseBusCmdCommands(const String& name,
+BusCmd_Command_vector BusCmd_Helper_struct::parseBusCmdCommands(const String& name,
                                                                             const String& line,
                                                                             const bool    update) {
-  std::vector<BusCmd_Command_struct> commands;
+  BusCmd_Command_vector  commands;
 
   if ((nullptr == _iBusCmd_Handler) || !_iBusCmd_Handler->init()) { // Handler is required and initialized
     return commands;
@@ -279,7 +288,7 @@ std::vector<BusCmd_Command_struct>BusCmd_Helper_struct::parseBusCmdCommands(cons
                               );
 
   if (!key.isEmpty() && (_commandCache.count(key) == 1) && !update) {
-    commands = _commandCache.find(key)->second;
+    copy(commands, _commandCache.find(key)->second);
 # ifndef BUILD_NO_DEBUG
 
     if (loglevelActiveFor(LOG_LEVEL_INFO) && _showLog && parseAndLogOK) {
@@ -464,12 +473,13 @@ std::vector<BusCmd_Command_struct>BusCmd_Helper_struct::parseBusCmdCommands(cons
                     calculation += wrapWithQuotes(args[arg]);
                     stripEscapeCharacters(calculation);
                   }
+                } else {
+                  ++arg; // Data starts after the register
                 }
 
                 # if FEATURE_BUSCMD_STRING
 
-                if (BusCmd_DataFormat_e::string == fmt) {
-                  ++arg;
+                if ((BusCmd_DataFormat_e::string == fmt) && (arg < args.size())) {
                   variable = args[arg];
                 }
                 # endif // if FEATURE_BUSCMD_STRING
@@ -536,7 +546,7 @@ std::vector<BusCmd_Command_struct>BusCmd_Helper_struct::parseBusCmdCommands(cons
         # endif // ifndef LIMIT_BUILD_SIZE
 
         if (!key.isEmpty()) {
-          _commandCache[key + keyPostfix] = commands;
+          copy(_commandCache[key + keyPostfix], commands);
 # ifndef BUILD_NO_DEBUG
 
           if (loglevelActiveFor(LOG_LEVEL_INFO) && _showLog) {
@@ -1137,14 +1147,14 @@ String BusCmd_Helper_struct::replacePluginValues(const String& inVar) {
 
     if (BusCmd_DataFormat_e::bytes == _evalCommand->format) {
       if (result.indexOf(F("%b")) > -1) {
-        for (uint8_t i = 0; i < _evalCommand->data_b.size(); ++i) {
+        for (size_t i = 0; i < _evalCommand->data_b.size(); ++i) {
           result.replace(strformat(F("%%b%d%%"), i),  String(_evalCommand->data_b[i]));                   // %b<n>%
           result.replace(strformat(F("%%bx%d%%"), i), formatToHex_no_prefix(_evalCommand->data_b[i], 2)); // %bx<n>%
         }
       }
     } else if (BusCmd_DataFormat_e::words == _evalCommand->format) {
       if (result.indexOf(F("%w")) > -1) {
-        for (uint8_t i = 0; i < _evalCommand->data_w.size(); ++i) {
+        for (size_t i = 0; i < _evalCommand->data_w.size(); ++i) {
           result.replace(strformat(F("%%w%d%%"), i),  String(_evalCommand->data_w[i]));                   // %w<n>%
           result.replace(strformat(F("%%wx%d%%"), i), formatToHex_no_prefix(_evalCommand->data_w[i], 4)); // %wx<n>%
         }
@@ -1155,9 +1165,9 @@ String BusCmd_Helper_struct::replacePluginValues(const String& inVar) {
   return result;
 }
 
-bool BusCmd_Helper_struct::parseAndExecute(BusCmd_CommandSource_e source,
-                                           const String         & line,
-                                           const String         & logFormat) {
+bool BusCmd_Helper_struct::parseAndExecute(BusCmd_CommandSource_e     source,
+                                           const String             & line,
+                                           const __FlashStringHelper *logFormat) {
   bool result = false;
 
   _commandSource = source;
@@ -1223,7 +1233,7 @@ bool BusCmd_Helper_struct::plugin_read(struct EventStruct *event) {
 
 bool BusCmd_Helper_struct::processCommands(struct EventStruct *event) {
   bool result       = true;
-  BusCmd_Buffer buf = BusCmd_Buffer(EMPTY_STRING, EMPTY_STRING);
+  BusCmd_Buffer buf;
 
   if (BusCmd_CommandState_e::Idle == _commandState) {
     _commandState = BusCmd_CommandState_e::Processing;
@@ -1233,7 +1243,8 @@ bool BusCmd_Helper_struct::processCommands(struct EventStruct *event) {
     _valueIsSet   = false; // init
 
     // loadStrings(event);
-    buf = _buffer[_loop];
+    if (_buffer.size() > _loop)
+      buf = _buffer[_loop];
 
     if (!(buf.cacheName.isEmpty() && buf.commandSet.isEmpty())) {
       const String cacheName = buf.cacheName.isEmpty()
@@ -1249,7 +1260,8 @@ bool BusCmd_Helper_struct::processCommands(struct EventStruct *event) {
     _varIndex = _loop;
   }
 
-  while (BusCmd_CommandState_e::StartingDelay != _commandState && BusCmd_CommandState_e::ConditionalExit != _commandState &&
+  while (BusCmd_CommandState_e::StartingDelay != _commandState && 
+         BusCmd_CommandState_e::ConditionalExit != _commandState &&
          _loop < _loopMax) {
     if (!_commands.empty()) {
       result &= executeBusCmdCommands();
@@ -1257,7 +1269,7 @@ bool BusCmd_Helper_struct::processCommands(struct EventStruct *event) {
 
     if (BusCmd_CommandState_e::Processing == _commandState) {
       ++_loop;
-      buf = _buffer[_loop];
+      buf = (_loop < _buffer.size()) ? _buffer[_loop] : BusCmd_Buffer();
       const String cacheName = buf.cacheName.isEmpty()
                                ? EMPTY_STRING
                                : concat(buf.cacheName, BusCmd_Helper_struct::cacheSuffix(_commandSource));
@@ -1286,12 +1298,12 @@ bool BusCmd_Helper_struct::processCommands(struct EventStruct *event) {
   return result;
 }
 
-void BusCmd_Helper_struct::setCommands(std::vector<BusCmd_Command_struct>commands,
-                                       taskVarIndex_t                    taskVarIndex,
-                                       uint8_t                           loopStart,
-                                       uint8_t                           loopMax,
-                                       BusCmd_CommandState_e             commandState) {
-  _commands     = commands;
+void BusCmd_Helper_struct::setCommands(const BusCmd_Command_vector & commands,
+                                       taskVarIndex_t                taskVarIndex,
+                                       uint8_t                       loopStart,
+                                       uint8_t                       loopMax,
+                                       BusCmd_CommandState_e         commandState) {
+  copy(_commands, commands);
   _varIndex     = taskVarIndex;
   _loop         = loopStart;
   _loopMax      = loopMax;
@@ -1315,7 +1327,7 @@ bool BusCmd_Helper_struct::plugin_get_config(struct EventStruct *event,
     return false;
   }
   bool success = false;
-  std::vector<BusCmd_Command_struct> cmds;
+  BusCmd_Command_vector  cmds;
   taskVarIndex_t taskVar = INVALID_TASKVAR_INDEX;
 
   _commandSource = BusCmd_CommandSource_e::PluginGetConfigVar;

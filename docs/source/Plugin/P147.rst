@@ -67,11 +67,11 @@ When this setting is changed, the page is saved and reloaded to show/hide the Te
 .. image:: P147_CompensationEnabled.png
 
 
-* **Temperature Task**: Select the Task of a sensor that provides a Temperature value, preferrably positioned close to the SGP4x sensor.
+* **Temperature Task**: Select the Task of a sensor that provides a Temperature value, preferably positioned close to the SGP4x sensor.
 
 * **Temperature Value**: Select the Value of the selected Temperature task that will represent a Temperature value.
 
-* **Humidity Task**: Select the Task of a sensor that provides a Humidity value, preferrably positioned close to the SGP4x sensor.
+* **Humidity Task**: Select the Task of a sensor that provides a Humidity value, preferably positioned close to the SGP4x sensor.
 
 * **Humidity Value**: Select the Value of the selected Humidity task that will represent a Humidity value.
 

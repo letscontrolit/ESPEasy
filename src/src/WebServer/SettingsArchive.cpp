@@ -89,6 +89,24 @@ static bool tryDownloadFileType(const String& url, const String& user, const Str
   return false;
 }
 
+// The browser returns the password mask if the password isn't changed, then use the stored password
+static String getArchivePassword() {
+  String pass;
+
+  if (!getFormPassword(F("pass"), pass)) {
+    pass.clear();
+# if FEATURE_CUSTOM_PROVISIONING
+    MakeProvisioningSettings(ProvisioningSettings);
+
+    if (ProvisioningSettings.get()) {
+      loadProvisioningSettings(*ProvisioningSettings);
+      pass = ProvisioningSettings->pass;
+    }
+# endif // if FEATURE_CUSTOM_PROVISIONING
+  }
+  return pass;
+}
+
 // ********************************************************************************
 // Web Interface to manage archived settings
 // ********************************************************************************
@@ -104,7 +122,12 @@ void handle_settingsarchive() {
   html_TR();
   addFormHeader(F("Settings Archive"));
 
+  String pass;
+
   if (hasArg(F("savepref")) || hasArg(F("download"))) {
+    // Must be fetched before saving, as that may clear the stored password
+    pass = getArchivePassword();
+
     // User choose a pre-defined config and wants to save it as the new default.
     for (int i = 0; i < FileType::MAX_FILETYPE; ++i) {
       const FileType::Enum ft = static_cast<FileType::Enum>(i);
@@ -155,7 +178,7 @@ void handle_settingsarchive() {
 
         if (ResetFactoryDefaultPreference.storeCredentials()) {
           ProvisioningSettings->setUser(webArg(F("user")));
-          ProvisioningSettings->setPass(webArg(F("pass")));
+          ProvisioningSettings->setPass(pass);
         }
         error = saveProvisioningSettings(*ProvisioningSettings);
       }
@@ -173,7 +196,6 @@ void handle_settingsarchive() {
     // Don't use the ProvisioningSettings, as not all may be stored.
     const String url  = webArg(F("url"));
     const String user = webArg(F("user"));
-    const String pass = webArg(F("pass"));
 
     addTableSeparator(F("Download result"), 2, 3);
     bool somethingDownloaded = false;
@@ -215,7 +237,7 @@ void handle_settingsarchive() {
     addTableSeparator(F("Archive Location"), 2, 3);
 
     {
-      String url, user, pass;
+      String url, user, storedPass;
 # if FEATURE_CUSTOM_PROVISIONING
       MakeProvisioningSettings(ProvisioningSettings);
 
@@ -223,7 +245,7 @@ void handle_settingsarchive() {
         loadProvisioningSettings(*ProvisioningSettings);
         url  = ProvisioningSettings->url;
         user = ProvisioningSettings->user;
-        pass = ProvisioningSettings->pass;
+        storedPass = ProvisioningSettings->pass;
       }
 # endif // if FEATURE_CUSTOM_PROVISIONING
       {
@@ -235,9 +257,7 @@ void handle_settingsarchive() {
           user = webArg(F("user"));
         }
 
-        if (webArg(F("pass")).length() != 0) {
-          pass = webArg(F("pass"));
-        }
+        // Don't show the mask for a password that's not stored, as it can't be retrieved for the next submit
       }
 
       addFormTextBox(F("URL with settings"), F("url"), url, 256);
@@ -246,7 +266,7 @@ void handle_settingsarchive() {
       addFormCheckBox(F("Store URL"), F("saveurl"), ResetFactoryDefaultPreference.saveURL());
 # endif // if FEATURE_CUSTOM_PROVISIONING
       addFormTextBox(F("User"), F("user"), user, 64);
-      addFormPasswordBox(F("Pass"), F("pass"), pass, 64);
+      addFormPasswordBox(F("Pass"), F("pass"), storedPass, 64);
 # if FEATURE_CUSTOM_PROVISIONING
 
       if (ProvisioningSettings.get()) {

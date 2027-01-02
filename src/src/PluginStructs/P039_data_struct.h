@@ -247,7 +247,7 @@ private:
   bool          sensorFault      = false;
   bool          convReady        = false;
 
-  SPIClass& _spi = SPI;
+  SPIClass *_spi = &SPI;
 };
 
 

@@ -132,7 +132,7 @@ In rules, you can grep the reply by the kind of weather variables with ``On Open
 
 
 
-The gerneric JSON Parser
+The generic JSON Parser
 ------------------------
 
 * ``SendToHTTP`` generates an event with the response of a JSON request.

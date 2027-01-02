@@ -72,7 +72,7 @@ private:
   uint32_t getChannelState(uint8_t offset,
                                  uint8_t size) const;
 
-  bool validChannel(uint16_t channel) const {
+  bool validChannel(int channel) const {
     return channel > 0 && channel <= (_chipCount * 8);
   }
 

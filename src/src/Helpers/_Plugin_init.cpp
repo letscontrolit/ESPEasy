@@ -2,6 +2,8 @@
 
 #include "../../ESPEasy_common.h"
 
+#include "../DataStructs/ESPEasy_EventStruct.h"
+
 #include "../Globals/Device.h"
 #include "../Globals/Settings.h"
 
@@ -2249,6 +2251,7 @@ void PluginSetup()
         // Should never be outside these limits.
         Plugin_id_to_DeviceIndex[arrayIndex] = deviceIndex;
         struct EventStruct TempEvent;
+        TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
         TempEvent.idx = deviceIndex.value;
         String dummy;
         do_PluginCall(deviceIndex, PLUGIN_DEVICE_ADD, &TempEvent, dummy);

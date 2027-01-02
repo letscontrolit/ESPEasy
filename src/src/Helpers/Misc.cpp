@@ -81,8 +81,8 @@ uint16_t getUint16FromLittleEndianByteStream(const uint8_t* data)
 
 int32_t  fromTwosComplement(uint32_t twoComplementValue, uint8_t nrBits)
 {
-  if (nrBits <= 1) return 0;
-  if (nrBits >= 32) nrBits = 32;
+  if (nrBits <= 1) { return 0; }
+  if (nrBits >= 32) { nrBits = 32; }
 
   const uint32_t max_signed = std::numeric_limits<int32_t>::max() >> (32 - nrBits);
   if (twoComplementValue <= max_signed) return twoComplementValue;
@@ -94,63 +94,38 @@ int32_t  fromTwosComplement(uint32_t twoComplementValue, uint8_t nrBits)
 
 uint32_t toTwosComplement(int32_t value, uint8_t nrBits)
 {
-  if (nrBits == 0) return 0;
-  if (nrBits >= 32) return static_cast<uint32_t>(value);
+  if (nrBits == 0) { return 0; }
+  if (nrBits >= 32) { return static_cast<uint32_t>(value); }
 
   // Safely generate a mask for nrBits < 32
   const uint32_t mask = (1ul << nrBits) - 1;
   
   // Casting to unsigned handles negative values automatically
   return static_cast<uint32_t>(value) & mask;
-/*
-  if (value >= 0) return value;
-  if (nrBits <= 1) return 0;
-  if (nrBits >= 32) nrBits = 32;
-
-  // See: https://www.geeksforgeeks.org/digital-logic/twos-complement/
-  uint32_t res = ~(uint32_t)value;
-  ++res;
-  if (nrBits < 32) {
-    // Apply bitmask to only keep the nrBits.
-    res &= ((1ul << nrBits) - 1);
-  }
-  // TODO TD-er: Not sure if this will work for < 32 bits. Maybe just 2^nrBits to 64-bit int?
-  //  int64_t res = value;
-  //  res += (1 << nrBits);
-  return res;
-*/
 }
 
 uint16_t swapLEbyteOrder16(uint16_t value) {
   return __builtin_bswap16(value); // GCC internal
-  // return ((value & 0xFF) << 8) | ((value & 0xFF00) >> 8);
 }
 
 uint32_t swapLEbyteOrder(uint32_t value, uint8_t bits) {
   switch (bits) {
     case 16:
       return __builtin_bswap16(static_cast<uint16_t>(value)); // GCC internal
-      // return ((value & 0xFF) << 8) | ((value & 0xFF00) >> 8);
     case 24:
       return __builtin_bswap32(value & 0x00FFFFFF) >> 8; // GCC internal
-      // return ((value & 0xFF0000) >> 16) | (value & 0xFF00) | ((value & 0xFF) << 16);
     case 32:
       return __builtin_bswap32(value); // GCC internal
-      // return ((value & 0xFF000000) >> 24) | ((value & 0xFF0000) >> 16) | ((value & 0xFF00) << 8) | ((value & 0xFF) << 24);
   }
   return value;
 }
 
 uint64_t swapLEbyteOrder64(uint64_t value) {
   return __builtin_bswap64(value); // GCC internal
-  // value = ((value << 8) & 0xFF00FF00FF00FF00ull) | ((value >> 8) & 0x00FF00FF00FF00FFull);
-  // value = ((value << 16) & 0xFFFF0000FFFF0000ull) | ((value >> 16) & 0x0000FFFF0000FFFFull);
-  // return (value << 32) | (value >> 32);
 }
 
 bool remoteConfig(struct EventStruct *event, const String& string)
 {
-  // FIXME TD-er: Why have an event here as argument? It is not used.
   #ifndef BUILD_NO_RAM_TRACKER
   checkRAM(F("remoteConfig"));
   #endif // ifndef BUILD_NO_RAM_TRACKER
@@ -210,6 +185,7 @@ bool setNetworkEnableStatus(ESPEasy::net::networkIndex_t networkIndex, bool enab
   // Only enable network if it has a network interface configured
   if ((Settings.getNWPluginID_for_network(networkIndex) != ESPEasy::net::INVALID_NW_PLUGIN_ID) || !enabled) {
     struct EventStruct TempEvent;
+    TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
     TempEvent.NetworkIndex = networkIndex;
     String dummy;
 
@@ -247,6 +223,7 @@ bool setControllerEnableStatus(controllerIndex_t controllerIndex, bool enabled)
   // Only enable controller if it has a protocol configured
   if ((Settings.Protocol[controllerIndex] != 0) || !enabled) {
     struct EventStruct TempEvent;
+    TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
     TempEvent.ControllerIndex = controllerIndex;
     String dummy;
 
@@ -259,6 +236,7 @@ bool setControllerEnableStatus(controllerIndex_t controllerIndex, bool enabled)
 
     if (validProtocolIndex(ProtocolIndex)) {
       struct EventStruct TempEvent;
+      TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
       TempEvent.ControllerIndex = controllerIndex;
       String dummy;
       const CPlugin::Function cfunction =
@@ -588,12 +566,15 @@ void SendValueLogger(taskIndex_t TaskIndex)
 // Source https://blog.saikoled.com/post/44677718712/how-to-convert-from-hsi-to-rgb-white
 
 void HSV2RGB(float H, float S, float I, int rgb[3]) {
-  // FIXME TD-er:   Why not just call HSV2RGBW and leave out the W part?
-
   int rgbw[4]{};
 
   HSV2RGBW(H, S, I, rgbw);
-  memcpy(rgb, rgbw, 3 * sizeof(int));
+
+  // There is no white channel, so add the white part to each of the colors.
+  // The sum can't exceed 255, as the color part is scaled by S and the white part by (1 - S)
+  for (int i = 0; i < 3; ++i) {
+    rgb[i] = rgbw[i] + rgbw[3];
+  }
 
   /*
 

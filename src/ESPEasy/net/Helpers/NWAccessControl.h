@@ -14,6 +14,12 @@ namespace net {
 
 bool ipInAllowedSubnet(const IPAddress& ip);
 
+// Check if access must be denied because of a network interface with "Block Web Access" checked.
+// clientIP: Remote IP of the connected client
+// localIP:  The IP address of this node the client connected to
+bool ipBlockedByNetworkInterface(const IPAddress& clientIP,
+                                 const IPAddress& localIP);
+
 String describeAllowedIPrange();
 String describeAllowedIPrange(const IPAddress& ip);
 

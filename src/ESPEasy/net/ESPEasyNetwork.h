@@ -16,8 +16,14 @@ typedef std::vector<IPAddress> IP6Addresses_t;
 #endif // if FEATURE_USE_IPV6
 
 
+// Restart interface when no IP received from DHCP
+#define NETWORK_DHCP_RESTART_INTERFACE_SEC  300
+
 namespace ESPEasy {
 namespace net {
+
+// Must be called once per second
+void           NetworkDHCPWatchdog();
 
 void           setNetworkMedium(NetworkMedium_t medium);
 
@@ -32,6 +38,15 @@ IPAddress      NetworkBroadcast();
 IPAddress      NetworkSubnetMask();
 IPAddress      NetworkGatewayIP();
 IPAddress      NetworkDnsIP(uint8_t dns_no);
+
+#ifdef ESP8266
+
+// Get the IP address and subnet mask of a network interface.
+// Return false when the network interface has no IP address.
+bool           getNetworkInterfaceIP(ESPEasy::net::networkIndex_t index,
+                                     IPAddress                  & ip,
+                                     IPAddress                  & subnet);
+#endif // ifdef ESP8266
 uint64_t       NetworkConnectDuration_ms();
 uint32_t       NetworkConnectCount();
 
