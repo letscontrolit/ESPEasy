@@ -40,8 +40,8 @@ StateDiagram [frame=true framecolor=steelblue label="State Diagram ESPEasy WiFi_
   STA_Reconnecting -> STA_Connected "Connected" [color=green]
   STA_Connecting -> STA_Connected "Connected" [color=green]
 
-  STA_Connecting -> STA_Connecting "Wait for DHCP\n(max 5 min)"
-  STA_Reconnecting -> STA_Reconnecting "Wait for DHCP\n(max 5 min)"
+  STA_Connecting -> STA_Connecting "Wait for DHCP\n(configurable)"
+  STA_Reconnecting -> STA_Reconnecting "Wait for DHCP\n(configurable)"
   
   STA_Connected -> STA_Connected "After 5 min:\nMark Stable"
   
