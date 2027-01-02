@@ -224,6 +224,7 @@ private:
   Checksum_state_e _checksumState = Checksum_state_e::Undefined;
   uint8_t          _checksum      = 0;
   bool             _failChecksum  = false;
+  bool             _checksumNext  = false; // Next received byte is the checksum value
   # endif // if P176_HANDLE_CHECKSUM
 
   // Key is stored in lower-case as PLUGIN_GET_CONFIG_VALUE passes in the variable name in lower-case

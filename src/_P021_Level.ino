@@ -601,10 +601,10 @@ void P021_check_autosave(struct EventStruct *event)
     UserVar.setUint32(event->TaskIndex, 3, autosaveTime);
 
     if (autosaveTime == 0) {
-      if ((UserVar.getUint32(event->TaskIndex, P021_VALUE_AUTOSAVE_FLAG) != 0) &&
-          !essentiallyEqual(P021_SETPOINT, P021_SETP_LAST_STORED)) {
+      // Flag is only set when either Setpoint or Hysteresis is changed
+      if (UserVar.getUint32(event->TaskIndex, P021_VALUE_AUTOSAVE_FLAG) != 0) {
         # ifndef P021_MIN_BUILD_SIZE
-        addLog(LOG_LEVEL_INFO, F("LEVEL: Auto-saving changed 'Set Level'."));
+        addLog(LOG_LEVEL_INFO, F("LEVEL: Auto-saving changed 'Set Level' or 'Hysteresis'."));
         # endif // ifndef P021_MIN_BUILD_SIZE
         P021_SETP_LAST_STORED = P021_SETPOINT;
         SaveSettings();
@@ -738,7 +738,7 @@ void P021_evaluate(struct EventStruct *event)
 
           if (P021_check_off(value, setpoint, hysteresis, invert_input, symetric_hyst, remote_state))
           {
-            if ((beyond_min_time) && (!extend_at_end))
+            if (isnan(value) || ((beyond_min_time) && (!extend_at_end)))
             {
               timestamp         = millis();
               new_control_state = P021_control_state::P021_STATE_IDLE;
@@ -947,6 +947,7 @@ bool P021_check_on(float value, float setpoint, float hysteresis, bool invert, b
 bool P021_check_off(float value, float setpoint, float hysteresis, bool invert, bool symetric, bool force)
 {
   if (force) { return false; }
+  if (isnan(value)) { return true; }
   const float Threshold = symetric
     ? P021_symetric_threshold(setpoint, hysteresis, !invert)
     : setpoint + ((invert ? 1.0f : -1.0f) * hysteresis);

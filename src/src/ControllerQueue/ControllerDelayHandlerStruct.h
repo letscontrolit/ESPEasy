@@ -43,6 +43,8 @@ struct ControllerDelayHandlerStruct {
 
   bool readyToProcess(const Queue_element_base& element) const;
 
+  // Return true when no new element can be added.
+  // When "delete_oldest" is set, only low memory is checked, as addToQueue() will make room for the new element.
   bool queueFull(controllerIndex_t controller_idx) const;
 
   // Return true if message is already present in the queue
@@ -70,11 +72,28 @@ struct ControllerDelayHandlerStruct {
 
   size_t getQueueMemorySize() const;
 
+  // Remove all queued elements of this controller, to be called when the controller is exiting.
+  // Return true when the queue isn't used by any other enabled controller of the same type, so it can be deleted.
+  bool   removeController(cpluginID_t       cpluginID,
+                          controllerIndex_t controller_idx);
+
   void   process(
     cpluginID_t              cpluginID,
     do_process_function      func,
     TimingStatsElements      timerstats_id,
     SchedulerIntervalTimer_e timerID);
+
+  // Check only the number of elements, regardless of "delete_oldest"
+  bool maxQueueDepthReached() const { return sendQueue.size() >= max_queue_depth; }
+
+private:
+
+  bool lowMemory(controllerIndex_t controller_idx) const;
+
+  // The first element is being processed, between getNext() and markProcessed(), so it can't be deleted.
+  bool frontInProcess = false;
+
+public:
 
   std::deque<UP_Queue_element_base>sendQueue;
   mutable UnitLastMessageCount_map unitLastMessageCount;

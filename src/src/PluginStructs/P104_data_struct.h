@@ -105,8 +105,9 @@
 #  define P104_MAX_ZONES           8u        // 1..P104_MAX_ZONES zones selectable
 #  define P104_SETTINGS_BUFFER_V1  512
 # endif // ifdef ESP32
-# define P104_SETTINGS_BUFFER_V2   150       // Settings stored per zone only needs this kind of buffer size, max. length without text is 45
+# define P104_SETTINGS_BUFFER_V2   150       // Settings stored per zone usually need this kind of buffer size, max. length without text is 45
                                              // bytes, 100 chars + 2 quotes around it => 150 (rounded up to a nice number)
+                                             // NB: Not a limit, UTF-8 characters use 2 to 4 bytes each, so the stored size can be larger
 
 # define P104_MAX_MODULES_PER_ZONE     255   // Maximum supported modules per zone
 # define P104_MAX_TEXT_LENGTH_PER_ZONE 100   // Limit the Text content length
@@ -501,16 +502,9 @@ private:
   void createHString(String& string);
   # endif // if defined(P104_USE_NUMERIC_DOUBLEHEIGHT_FONT) || defined(P104_USE_FULL_DOUBLEHEIGHT_FONT)
   void reverseStr(String& str);
-  union {
-    struct {
-      uint16_t P104_dataSize;
-      char     P104_data[P104_SETTINGS_BUFFER_V2 + 1];
-
-    };
-
-    uint8_t P104_storeThis[P104_SETTINGS_BUFFER_V2 + 1 + sizeof(uint16_t)]{};
-
-  };
+  bool loadSettingsBlob(uint16_t size,
+                        int      loadOffset,
+                        String & data);
 
 };
 

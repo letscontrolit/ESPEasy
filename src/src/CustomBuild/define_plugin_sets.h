@@ -4720,4 +4720,21 @@ To create/register a plugin, you have to :
 #endif
 
 
+// Experimental: Don't register the destructors of global objects, as these are never called on ESP32, to reduce build size.
+// See src/src/Helpers/skip_global_destructors.cpp
+#ifndef FEATURE_SKIP_GLOBAL_DESTRUCTORS
+  #define FEATURE_SKIP_GLOBAL_DESTRUCTORS 1
+#endif
+
+// Use a compact atof(), used by String::toFloat() and String::toDouble(), to reduce build size on ESP8266.
+// See src/src/Helpers/compact_atof.cpp
+#ifndef FEATURE_COMPACT_ATOF
+  #ifdef ESP8266
+    #define FEATURE_COMPACT_ATOF 1
+  #else
+    #define FEATURE_COMPACT_ATOF 0
+  #endif
+#endif
+
+
 #endif // CUSTOMBUILD_DEFINE_PLUGIN_SETS_H

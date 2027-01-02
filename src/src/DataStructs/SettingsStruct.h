@@ -466,6 +466,9 @@ public:
   #endif // if FEATURE_I2CMULTIPLEXER
 #endif
 #if FEATURE_ETHERNET
+  // Return true when a network using RMII Ethernet is enabled
+  bool isEthernetRMII_enabled() const;
+
   // Return true when pin is one of the fixed Ethernet pins and Ethernet is enabled
   bool isEthernetPin(int8_t pin) const;
 

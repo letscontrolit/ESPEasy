@@ -1,5 +1,8 @@
 #include "../ControllerQueue/ControllerDelayHandlerStruct.h"
 
+#include "../CustomBuild/ESPEasyLimits.h"
+#include "../Globals/Settings.h"
+
 
 ControllerDelayHandlerStruct::ControllerDelayHandlerStruct() :
   lastSend(0),
@@ -69,9 +72,13 @@ bool ControllerDelayHandlerStruct::readyToProcess(const Queue_element_base& elem
 }
 
 bool ControllerDelayHandlerStruct::queueFull(controllerIndex_t controller_idx) const {
-  if (sendQueue.size() >= max_queue_depth) { return true; }
+  if (!delete_oldest && maxQueueDepthReached()) { return true; }
 
   // Number of elements is not exceeding the limit, check memory
+  return lowMemory(controller_idx);
+}
+
+bool ControllerDelayHandlerStruct::lowMemory(controllerIndex_t controller_idx) const {
   int freeHeap = FreeMem();
   {
     /*
@@ -160,13 +167,18 @@ bool ControllerDelayHandlerStruct::addToQueue(UP_Queue_element_base element) {
   if (delete_oldest) {
     // Force add to the queue.
     // If max buffer is reached, the oldest in the queue (first to be served) will be removed.
-    while (queueFull(element->_controller_idx)) {
-      sendQueue.pop_front();
-      attempt = 0;
+    // The first element must be kept while it is being processed.
+    const size_t oldest = frontInProcess ? 1 : 0;
+
+    while (sendQueue.size() > oldest &&
+           (maxQueueDepthReached() || lowMemory(element->_controller_idx))) {
+      sendQueue.erase(sendQueue.begin() + oldest);
+
+      if (oldest == 0) { attempt = 0; }
     }
   }
 
-  if (!queueFull(element->_controller_idx)) {
+  if (!maxQueueDepthReached() && !lowMemory(element->_controller_idx)) {
     #ifdef USE_SECOND_HEAP
 
     // Do not store in 2nd heap, std::list cannot handle 2nd heap well
@@ -190,6 +202,8 @@ bool ControllerDelayHandlerStruct::addToQueue(UP_Queue_element_base element) {
 // Get the next element.
 // Remove front element when max_retries is reached.
 Queue_element_base * ControllerDelayHandlerStruct::getNext() {
+  frontInProcess = false;
+
   if (sendQueue.empty()) { return nullptr; }
 
   if (attempt > max_retries) {
@@ -211,6 +225,7 @@ Queue_element_base * ControllerDelayHandlerStruct::getNext() {
   }
 
   if (sendQueue.empty()) { return nullptr; }
+  frontInProcess = true;
   return sendQueue.front().get();
 }
 
@@ -218,6 +233,8 @@ Queue_element_base * ControllerDelayHandlerStruct::getNext() {
 // Return 0 when nothing to process.
 // @param remove_from_queue indicates whether the elements should be removed from the queue.
 uint32_t ControllerDelayHandlerStruct::markProcessed(bool remove_from_queue) {
+  frontInProcess = false;
+
   if (sendQueue.empty()) { return 0; }
 
   if (remove_from_queue) {
@@ -225,7 +242,18 @@ uint32_t ControllerDelayHandlerStruct::markProcessed(bool remove_from_queue) {
     attempt  = 0;
     lastSend = millis();
   } else {
-    ++attempt;
+    if ((sendQueue.front().get() != nullptr) && sendQueue.front()->_partialSuccess) {
+      // Part of a multi-value element was sent, so this isn't a failed attempt
+      sendQueue.front()->_partialSuccess = false;
+      attempt                            = 0;
+    } else {
+      ++attempt;
+    }
+
+    // Also wait before the next attempt, but keep a longer delay set by setAdditionalDelay()
+    if (timePassedSince(lastSend) > 0) {
+      lastSend = millis();
+    }
   }
   return getNextScheduleTime();
 }
@@ -259,6 +287,25 @@ size_t ControllerDelayHandlerStruct::getQueueMemorySize() const {
   return totalSize;
 }
 
+bool ControllerDelayHandlerStruct::removeController(cpluginID_t cpluginID, controllerIndex_t controller_idx) {
+  for (auto it = sendQueue.begin(); it != sendQueue.end();) {
+    if ((it->get() != nullptr) && (it->get()->_controller_idx == controller_idx)) {
+      if (it == sendQueue.begin()) { attempt = 0; }
+      it = sendQueue.erase(it);
+    } else {
+      ++it;
+    }
+  }
+
+  // The exiting controller may still be marked as enabled, so must be skipped here.
+  for (controllerIndex_t x = 0; x < CONTROLLER_MAX; ++x) {
+    if ((x != controller_idx) && Settings.ControllerEnabled[x] && (Settings.Protocol[x] == cpluginID)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 void ControllerDelayHandlerStruct::process(
   cpluginID_t              cpluginID,
   do_process_function      func,
@@ -282,5 +329,6 @@ void ControllerDelayHandlerStruct::process(
       #endif
     }
   }
+  frontInProcess = false; // Not reset by markProcessed() when not ready to process
   Scheduler.scheduleNextDelayQueue(timerID, getNextScheduleTime());
 }

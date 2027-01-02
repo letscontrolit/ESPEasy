@@ -55,6 +55,7 @@ bool P089_data_struct::send_ping(struct EventStruct *event) {
                                          _ping_request.count,
                                          _ping_request.avgTime,
                                          event->TaskIndex + 1));
+        UserVar.setFloat(event->TaskIndex, 0, 0); // Reset fail counter on success
       } else {
         addLog(LOG_LEVEL_ERROR, strformat(F("PING : Error pinging %s (%s) for task: %d"),
                                           _ping_request.hostname.c_str(),

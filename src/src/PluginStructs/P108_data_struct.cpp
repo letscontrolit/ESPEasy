@@ -70,8 +70,11 @@ int p108_storageValueToBaudrate(uint8_t baudrate_setting) {
 }
 
 float p108_readValue(uint8_t query, struct EventStruct *event) {
-  uint8_t errorcode           = -1;   // DF - not present in P085
-  float   value               = 0.0f; // DF - not present in P085
+  uint8_t  errorcode          = -1;   // DF - not present in P085
+  float    value              = 0.0f; // DF - not present in P085
+  uint32_t value32            = 0;
+  uint16_t address32          = 0;
+  bool     is32bit            = false;
   P108_data_struct *P108_data =
     static_cast<P108_data_struct *>(getPluginTaskData(event->TaskIndex));
 
@@ -84,14 +87,10 @@ float p108_readValue(uint8_t query, struct EventStruct *event) {
         value = P108_data->modbus.readHoldingRegister(0x0D, errorcode) / 100.0f; // 0.01 A => A
         break;
       case P108_QUERY_W:
-        value =  P108_data->modbus.readHoldingRegister(0x0E, errorcode);
-
-        if (value > 32767) { value -= 65535; }
+        value = fromTwosComplement(P108_data->modbus.readHoldingRegister(0x0E, errorcode), 16); // Signed value
         break;
       case P108_QUERY_VA:
-        value = P108_data->modbus.readHoldingRegister(0x0F, errorcode);
-
-        if (value > 32767) { value -= 65535; }
+        value = fromTwosComplement(P108_data->modbus.readHoldingRegister(0x0F, errorcode), 16); // Signed value
         break;
       case P108_QUERY_PF:
         value = P108_data->modbus.readHoldingRegister(0x10, errorcode) / 1000.0f; // 0.001 Pf => Pf
@@ -100,25 +99,39 @@ float p108_readValue(uint8_t query, struct EventStruct *event) {
         value = P108_data->modbus.readHoldingRegister(0x11, errorcode) / 100.0f;  // 0.01 Hz => Hz
         break;
       case P108_QUERY_Wh_imp:
-        return P108_data->modbus.read_32b_HoldingRegister(0x0A) * 10.0f;          // 0.01 kWh => Wh
+        address32 = 0x0A;
+        is32bit   = true;
         break;
       case P108_QUERY_Wh_exp:
-        return P108_data->modbus.read_32b_HoldingRegister(0x08) * 10.0f;          // 0.01 kWh => Wh
+        address32 = 0x08;
+        is32bit   = true;
         break;
       case P108_QUERY_Wh_tot:
-        return P108_data->modbus.read_32b_HoldingRegister(0x00) * 10.0f;          // 0.01 kWh => Wh
+        address32 = 0x00;
+        is32bit   = true;
         break;
+    }
+
+    if (is32bit && P108_data->modbus.process_32b_register(P108_DEV_ID, MODBUS_READ_HOLDING_REGISTERS, address32, value32)) {
+      value     = value32 * 10.0f; // 0.01 kWh => Wh
+      errorcode = 0;
     }
   }
 
   if (errorcode == 0) { return value; // DF - not present in P085
   }
-  return 0.0f;
+  return NAN; // Read error
 }
 
 void p108_showValueLoadPage(uint8_t query, struct EventStruct *event) {
   addRowLabel(Plugin_108_valuename(query, true));
-  addHtml(String(p108_readValue(query, event)));
+  const float value = p108_readValue(query, event);
+
+  if (isValidFloat(value)) {
+    addHtml(String(value));
+  } else {
+    addHtml('-');
+  }
 }
 
 #endif // ifdef USES_P108

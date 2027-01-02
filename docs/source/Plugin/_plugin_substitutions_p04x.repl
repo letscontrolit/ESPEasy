@@ -60,8 +60,8 @@
 .. |P044_porttype| replace:: `.`
 .. |P044_status| replace:: :green:`NORMAL` :yellow:`CLIMATE`
 .. |P044_status_lb| replace:: :green:`NORMAL` :yellow:`CLIMATE`
-.. |P044_github| replace:: P044_P1WifiGateway.ino
-.. _P044_github: https://github.com/letscontrolit/ESPEasy/blob/mega/src/_P044_P1WifiGateway.ino
+.. |P044_github| replace:: P020_Ser2Net.ino
+.. _P044_github: https://github.com/letscontrolit/ESPEasy/blob/mega/src/_P020_Ser2Net.ino
 .. |P044_usedby| replace:: `.`
 .. |P044_shortinfo| replace:: `.`
 .. |P044_maintainer| replace:: `.`

@@ -63,7 +63,7 @@ int p085_storageValueToBaudrate(uint8_t baudrate_setting) {
     case 4:
       return 19200;
     case 5:
-      return 38500;
+      return 38400;
   }
   return 19200;
 }
@@ -87,16 +87,8 @@ float p085_readValue(uint8_t query, struct EventStruct *event) {
       case P085_QUERY_Wh_tot:
         return P085_data->modbus.read_32b_HoldingRegister(0x304) * 10.0f;     // 0.01 kWh => Wh
       case P085_QUERY_Wh_net:
-      {
-        int64_t intvalue = P085_data->modbus.read_32b_HoldingRegister(0x306);
-
-        if (intvalue >= 2147483648ll) {
-          intvalue = 4294967296ll - intvalue;
-        }
-        float value = static_cast<float>(intvalue);
-        value *= 10.0f; // 0.01 kWh => Wh
-        return value;
-      }
+        // Net energy is a signed value
+        return fromTwosComplement(P085_data->modbus.read_32b_HoldingRegister(0x306), 32) * 10.0f; // 0.01 kWh => Wh
       case P085_QUERY_h_tot:
         return P085_data->modbus.read_32b_HoldingRegister(0x280) / 100.0f;
       case P085_QUERY_h_load:

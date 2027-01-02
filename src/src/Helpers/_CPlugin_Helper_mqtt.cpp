@@ -697,7 +697,7 @@ static String MQTT_DiscoveryHelperGetValueUoM(taskIndex_t   taskIndex,
  *******************************************************/
 static bool MQTT_HomeAssistant_SendAutoDiscovery(controllerIndex_t         ControllerIndex,
                                                  ControllerSettingsStruct& ControllerSettings) {
-  bool success = false;
+  bool success = true; // Any failing publish will set this to false
 
   // Send plugin info
   taskIndex_t fromTask = 0;
@@ -991,7 +991,6 @@ static bool MQTT_HomeAssistant_SendAutoDiscovery(controllerIndex_t         Contr
                                                                      success,
                                                                      discoveryItems[s].canSet, false,
                                                                      useGroupId ? elementName : EMPTY_STRING, elementIds);
-                    v++;
                   }
                 }
                 break;

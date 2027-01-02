@@ -662,6 +662,14 @@ void handle_controllers() {
         if (Settings.Protocol[controllerindex] != protocolIndex)
         {
           // Protocol has changed.
+          if (Settings.ControllerEnabled[controllerindex]) {
+            // Stop the current controller, this must be done before changing the protocol
+            struct EventStruct TempEvent;
+            TempEvent.Source          = EventValueSource::Enum::VALUE_SOURCE_WEB_FRONTEND;
+            TempEvent.ControllerIndex = controllerindex;
+            String dummy;
+            CPluginCall(CPlugin::Function::CPLUGIN_EXIT, &TempEvent, dummy);
+          }
           Settings.Protocol[controllerindex] = protocolIndex;
 
           // there is a protocolIndex selected?

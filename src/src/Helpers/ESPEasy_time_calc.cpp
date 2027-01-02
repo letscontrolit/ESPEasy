@@ -3,6 +3,7 @@
 
 #include <limits.h>
 
+#include "../ESPEasyCore/ESPEasy_Log.h"
 #include "../Globals/ESPEasy_time.h"
 #include "../Helpers/StringConverter.h"
 #include "../Helpers/SystemVariables.h"
@@ -285,7 +286,11 @@ String timeLong2String(uint32_t lngTime)
   }
   const String weekDays = F("AllSunMonTueWedThuFriSatWrkWkd");
 
-  time  = weekDays.substring(x * 3, x * 3 + 3);
+  if (x > 9) {
+    time = F("???"); // Invalid day name
+  } else {
+    time = weekDays.substring(x * 3, x * 3 + 3);
+  }
   time += ',';
 
   #ifndef PLUGIN_BUILD_MINIMAL_OTA
@@ -382,10 +387,15 @@ uint32_t string2TimeLong(const String& str)
     String weekDays = F("AllSunMonTueWedThuFriSatWrkWkd"); // Deduplicated string takes a little less memory...
     weekDays.toLowerCase();
 
-    y = weekDays.indexOf(TmpStr1) / 3;
+    y = weekDays.indexOf(TmpStr1);
 
-    if (y == 0) {
+    if ((y == 0) || equals(TmpStr1, '*')) {
       y = 0xf; // wildcard is 0xf
+    } else if ((y > 0) && (y % 3 == 0) && (TmpStr1.length() == 3)) {
+      y /= 3;
+    } else {
+      y = 0xe; // Unknown day name, will never match
+      addLog(LOG_LEVEL_ERROR, concat(F("Clock: Unknown day name: "), TmpStr1));
     }
     lngTime |= (uint32_t)y << 16;
   }

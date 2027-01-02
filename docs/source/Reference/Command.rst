@@ -673,6 +673,13 @@ P095 :ref:`P095_page`
 
 See also the :ref:`AdafruitGFX Helper commands <AdafruitGFX Helper commands>`, below.
 
+P096 :ref:`P096_page`
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. include:: ../Plugin/P096_commands.repl
+
+See also the :ref:`AdafruitGFX Helper commands <AdafruitGFX Helper commands>`, below.
+
 P098 :ref:`P098_page`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

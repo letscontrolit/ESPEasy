@@ -2102,6 +2102,10 @@ void P036_data_struct::P036_DisplayPage(struct EventStruct *event)
 
     for (uint8_t i = 0; i < ScrollingPages.linesPerFrameDef; ++i)
     {
+      if ((lineCounter + i) >= P36_Nlines) {
+        break;
+      }
+
       if (LineSettings[lineCounter + i].frame != frameCounter) {
         continue;
       }
@@ -2158,6 +2162,10 @@ void P036_data_struct::P036_DisplayPage(struct EventStruct *event)
 
       for (uint8_t i = 0; i < ScrollingPages.linesPerFrameDef; ++i)
       {
+        if ((lineCounter + i) >= P36_Nlines) {
+          break;
+        }
+
         if (LineSettings[lineCounter + i].frame != frameCounter) {
           continue;
         }

@@ -20,6 +20,10 @@
   Duration (in msec) parameter will create a fading.
   Value of 0 will not set a duration.
 
+  The fading runs in the background, so the next command is executed immediately, and multiple pins can be fading at the same time.
+  A new command for a pin that is still fading, replaces that fade. A new fade then starts from the current level.
+  To run fades for the same pin one after another, use a rules timer to start the next one.
+
   Next to the ``pcapwm`` command, also the ``pwm`` command can be used, but then it *must* be prefixed with the taskname, optionally in square brackets, and a period.
   "
   "

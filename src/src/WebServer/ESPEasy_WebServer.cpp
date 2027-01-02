@@ -379,11 +379,12 @@ static void WebServerInit()
 
   // List of headers to be recorded
   // "If-None-Match" is used to see whether we need to serve a static file, or simply can reply with a 304 (not modified)
+  // "Content-Length" is used to check for enough free space before replacing a file during upload
   // FIXME TD-er: ETAG_HEADER "If-None-Match" is not yet present on ESP8266 SDK 2.7.4
   #if defined(CORE_POST_3_0_0) || defined(ESP32)
-  const char *headerkeys[] = { "Origin", "Host" };
+  const char *headerkeys[] = { "Origin", "Host", "Content-Length" };
   #else
-  const char *headerkeys[] = { "If-None-Match", "Origin", "Host" };
+  const char *headerkeys[] = { "If-None-Match", "Origin", "Host", "Content-Length" };
   #endif
   constexpr size_t headerkeyssize = NR_ELEMENTS(headerkeys);
   web_server.collectHeaders(headerkeys, headerkeyssize);

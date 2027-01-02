@@ -295,8 +295,8 @@ C023_AT_commands::AT_cmd C023_AT_commands::determineReceivedDataType(const Strin
         MATCH_STRING(PORT);
         break;
       case 'R':
+        MATCH_STRING(RECVB); // Must be checked before RECV
         MATCH_STRING(RECV);
-        MATCH_STRING(RECVB);
         MATCH_STRING(RJTDC);
         MATCH_STRING(RPL);
         MATCH_STRING(RSSI);
@@ -308,8 +308,8 @@ C023_AT_commands::AT_cmd C023_AT_commands::determineReceivedDataType(const Strin
       case 'S':
         MATCH_STRING(SETMAXNBTRANS);
         MATCH_STRING(SLEEP);
+        MATCH_STRING(SNR); // Must be checked before SN
         MATCH_STRING(SN);
-        MATCH_STRING(SNR);
         MATCH_STRING(SYNCMOD);
         MATCH_STRING(SYNCTDC);
         break;

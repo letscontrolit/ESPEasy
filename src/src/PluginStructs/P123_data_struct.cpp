@@ -429,7 +429,8 @@ void P123_data_struct::scaleRawToCalibrated(int16_t& x,
       if (ly > touchHandler->Touch_Settings.bottom_right.y) {
         ly = touchHandler->Touch_Settings.bottom_right.y;
       }
-      float y_fact = (touchHandler->Touch_Settings.bottom_right.y - touchHandler->Touch_Settings.top_left.y) / _ts_y_res;
+      float y_fact = static_cast<float>(touchHandler->Touch_Settings.bottom_right.y - touchHandler->Touch_Settings.top_left.y) /
+                     static_cast<float>(_ts_y_res);
       y = static_cast<int16_t>(round(ly / y_fact));
     }
   }

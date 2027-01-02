@@ -10,7 +10,7 @@
 P012_data_struct::P012_data_struct(uint8_t addr,
                                    uint8_t lcd_size,
                                    uint8_t mode,
-                                   uint8_t timer) :
+                                   uint16_t timer) :
   lcd(addr, 20, 4),
   Plugin_012_mode(mode),
   displayTimer(timer)
@@ -41,7 +41,7 @@ void P012_data_struct::init() {
   createCustomChars();
 }
 
-void P012_data_struct::setBacklightTimer(uint8_t timer) {
+void P012_data_struct::setBacklightTimer(uint16_t timer) {
   displayTimer = timer;
   lcd.backlight();
 }
@@ -82,7 +82,7 @@ void P012_data_struct::lcdWrite(const String& text, uint8_t col, uint8_t row) {
   else {
     // Fix Weird (native) lcd display behaviour that split long string into row 1,3,2,4, instead of 1,2,3,4
     bool stillProcessing = 1;
-    uint8_t charCount    = 1;
+    size_t charCount    = 1;
 
     while (stillProcessing) {
       if (++col > Plugin_012_cols) { // have we printed 20 characters yet (+1 for the logic)

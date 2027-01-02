@@ -275,7 +275,7 @@ public:
   int          getEffectiveTextLength(const String& text);
   bool         NextScroll();
   void         setTextToScroll(const String& text);
-  void         setScrollSpeed(uint8_t speed);
+  void         setScrollSpeed(uint16_t speed);
   bool         isScrollEnabled();
   void         setScrollEnabled(bool scroll);
   # endif // if P073_SCROLL_TEXT

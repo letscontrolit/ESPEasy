@@ -312,11 +312,11 @@ void WiFi_AP_CandidatesList::clearLastWiFi() {
 # endif // ifdef ESP32
 }
 
-int8_t WiFi_AP_CandidatesList::scanComplete() const {
+int16_t WiFi_AP_CandidatesList::scanComplete() const {
   //  if (!_last_scan.isOn() ||
   //      (_last_scan.getLastOnDuration_ms() > WIFI_AP_CANDIDATE_MAX_AGE))  return -3;
 
-  const int8_t scanCompleteStatus = WiFi.scanComplete();
+  const int16_t scanCompleteStatus = WiFi.scanComplete();
 
   if (scanCompleteStatus == -1) {
     // Still scanning

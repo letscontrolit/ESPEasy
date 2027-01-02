@@ -331,10 +331,16 @@ void TarStream::openFileForWrite() {
     }
     _currentFile = tryOpenFile(_filesList[_fileIndex].fileName, F("w"), _destination);
 
-    if (!_currentFile && loglevelActiveFor(LOG_LEVEL_ERROR)) {
-      addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Can't create file: "), _filesList[_fileIndex].fileName));
+    if (!_currentFile) {
+      _writeError = true;
+
+      if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
+        addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Can't create file: "), _filesList[_fileIndex].fileName));
+      }
     }
   } else {
+    _writeError = true;
+
     if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
       addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Not enough space to save file: "),
                                      _filesList[_fileIndex].fileName));
@@ -346,6 +352,7 @@ void TarStream::writeToFile(const uint8_t *buf,
                             size_t         size) {
   if (_currentFile && (size > 0) && (_currentFile.write(buf, size) != size)) {
     _currentFile.close(); // Skip the rest of this file
+    _writeError = true;
 
     if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
       addLog(LOG_LEVEL_ERROR, concat(F("TarStream: Error writing file: "), _filesList[_fileIndex].fileName));
@@ -367,11 +374,15 @@ void TarStream::closeWrittenFile() {
     storedFile.close();
   }
 
-  if (!isStored && loglevelActiveFor(LOG_LEVEL_ERROR)) {
-    addLog(LOG_LEVEL_ERROR, strformat(F("TarStream: File not stored correctly: %s, size: %d, expected: %d"),
-                                      _filesList[_fileIndex].fileName.c_str(),
-                                      static_cast<int>(storedSize),
-                                      static_cast<int>(_filesList[_fileIndex].fileSize)));
+  if (!isStored) {
+    _writeError = true;
+
+    if (loglevelActiveFor(LOG_LEVEL_ERROR)) {
+      addLog(LOG_LEVEL_ERROR, strformat(F("TarStream: File not stored correctly: %s, size: %d, expected: %d"),
+                                        _filesList[_fileIndex].fileName.c_str(),
+                                        static_cast<int>(storedSize),
+                                        static_cast<int>(_filesList[_fileIndex].fileSize)));
+    }
   }
 }
 
@@ -434,6 +445,18 @@ uint32_t TarStream::clearAndCalculateHeaderChecksum() {
   return chksum;
 }
 
+int TarStream::readCurrentFile() {
+  const int result = _currentFile.read(); // Always read, to move to the next position
+
+  for (auto it = _blankRanges.begin(); it != _blankRanges.end(); ++it) {
+    if ((_tarPosition >= it->offset) && ((_tarPosition - it->offset) < it->size) &&
+        matchFileType(_currentIndex.fileName, it->fileType)) {
+      return 0;
+    }
+  }
+  return result;
+}
+
 int TarStream::read() {
   int result = EOF;
 
@@ -484,7 +507,7 @@ int TarStream::read() {
 
         if (_currentFile) {
           if (_tarPosition < _currentFile.size()) {
-            result       = _currentFile.read();
+            result       = readCurrentFile();
             _streamState = TarStreamState_e::ReadingFile;
             # if TAR_STREAM_DEBUG
             addLog(LOG_LEVEL_INFO, F("TarStream: Switch from ReadingHeader to ReadingFile"));
@@ -517,7 +540,7 @@ int TarStream::read() {
         _tarPosition++;
 
         if (_tarPosition < _currentFile.size()) {
-          result = _currentFile.read();
+          result = readCurrentFile();
           break;
         } else if (_tarPosition < _currentIndex.tarSize) {
           _currentFile.close();
@@ -720,6 +743,12 @@ bool TarStream::addFile(const String& fileName,
   _tarRemaining = _tarSize;
 
   return true;
+}
+
+void TarStream::blankRange(FileType::Enum fileType,
+                           size_t         offset,
+                           size_t         size) {
+  _blankRanges.emplace_back(fileType, offset, size);
 }
 
 bool TarStream::isFileIncluded(const String& filename) {

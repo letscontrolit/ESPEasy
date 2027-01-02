@@ -6,6 +6,7 @@
 // #######################################################################################################
 
 /** Changelog:
+ * 2026-12-31 tonhuisman: Move runtime data to P054_data_struct, so multiple tasks can be used, each with their own port and buffer
  * 2024-09-21 tonhuisman: Use Direct-GPIO for interacting with GPIO pins for speed & timing accuracy
  *                        Use ESPEasySerial for more flexible serial configuration
  * 2024-09-20 tonhuisman: Reformat source, allow GPIO selection on ESP32 by _not_ resetting to GPIO 2 when not ESP8266
@@ -59,27 +60,11 @@
 
 // #include <*.h>   //no lib needed
 
-# include <ESPeasySerial.h>
-# include <GPIO_Direct_Access.h>
+# include "src/PluginStructs/P054_data_struct.h"
 
 # define PLUGIN_054
 # define PLUGIN_ID_054         54
 # define PLUGIN_NAME_054       "Communication - DMX512 TX"
-
-uint8_t *Plugin_054_DMXBuffer    = 0;
-int16_t  Plugin_054_DMXSize      = 32;
-ESPeasySerial *Plugin_054_Serial = nullptr;
-
-static inline void PLUGIN_054_Limit(int16_t& value, int16_t min, int16_t max)
-{
-  if (value < min) {
-    value = min;
-  }
-
-  if (value > max) {
-    value = max;
-  }
-}
 
 boolean Plugin_054(uint8_t function, struct EventStruct *event, String& string)
 {
@@ -121,7 +106,7 @@ boolean Plugin_054(uint8_t function, struct EventStruct *event, String& string)
       CONFIG_PIN2 = txPin;
       # endif // ifdef ESP32
 
-      PCONFIG(0) = Plugin_054_DMXSize; // Holds default value
+      P054_CHANNELS = P054_DEFAULT_CHANNELS;
       break;
     }
 
@@ -142,7 +127,7 @@ boolean Plugin_054(uint8_t function, struct EventStruct *event, String& string)
 
     case PLUGIN_WEBFORM_LOAD:
     {
-      addFormNumericBox(F("Channels"), F("channels"), PCONFIG(0), 1, 512);
+      addFormNumericBox(F("Channels"), F("channels"), P054_CHANNELS, 1, P054_MAX_CHANNELS);
       success = true;
       break;
     }
@@ -159,26 +144,13 @@ boolean Plugin_054(uint8_t function, struct EventStruct *event, String& string)
       if (Settings.Pin_status_led == CONFIG_PIN2) { // Status LED assigned to TX1?
         Settings.Pin_status_led = -1;
       }
-      Plugin_054_DMXSize = getFormItemInt(F("channels"));
-      PLUGIN_054_Limit(Plugin_054_DMXSize, 1, 512);
-      PCONFIG(0) = Plugin_054_DMXSize;
-      success    = true;
+      P054_CHANNELS = constrain(getFormItemInt(F("channels")), 1, P054_MAX_CHANNELS);
+      success       = true;
       break;
     }
 
     case PLUGIN_INIT:
     {
-      Plugin_054_DMXSize = PCONFIG(0);
-
-      if (Plugin_054_DMXBuffer) {
-        delete[] Plugin_054_DMXBuffer;
-      }
-      Plugin_054_DMXBuffer = new (std::nothrow) uint8_t[Plugin_054_DMXSize];
-
-      if (Plugin_054_DMXBuffer != nullptr) {
-        memset(Plugin_054_DMXBuffer, 0, Plugin_054_DMXSize);
-      }
-
       if ((-1 == CONFIG_PIN2) && (2 == CONFIG_PIN1)) { // Convert previous GPIO settings
         CONFIG_PIN2 = CONFIG_PIN1;
         CONFIG_PIN1 = -1;
@@ -192,136 +164,34 @@ boolean Plugin_054(uint8_t function, struct EventStruct *event, String& string)
         CONFIG_PIN1 = rxPin;
         CONFIG_PIN2 = txPin;
       }
-      delete Plugin_054_Serial;
-      Plugin_054_Serial = new (std::nothrow) ESPeasySerial(port, rxPin, txPin);
 
-      if (nullptr != Plugin_054_Serial) {
-        # ifdef ESP8266
-        Plugin_054_Serial->begin(250000, (SerialConfig)SERIAL_8N2);
-        # endif // ifdef ESP8266
-        # ifdef ESP32
-        Plugin_054_Serial->begin(250000, SERIAL_8N2);
-        # endif // ifdef ESP32
+      if (validGpio(CONFIG_PIN2)) {
+        success = initPluginTaskData(event->TaskIndex, new (std::nothrow) P054_data_struct(port, rxPin, txPin, P054_CHANNELS));
+
+        if (success) {
+          P054_data_struct *P054_data = static_cast<P054_data_struct *>(getPluginTaskData(event->TaskIndex));
+          success = (nullptr != P054_data) && P054_data->isInitialized();
+        }
       }
-
-      success = Plugin_054_DMXBuffer != nullptr && Plugin_054_Serial != nullptr && validGpio(CONFIG_PIN2);
-      break;
-    }
-
-    case PLUGIN_EXIT:
-    {
-      if (Plugin_054_DMXBuffer) {
-        delete[] Plugin_054_DMXBuffer;
-        Plugin_054_DMXBuffer = nullptr;
-      }
-      delete Plugin_054_Serial;
-      Plugin_054_Serial = nullptr;
       break;
     }
 
     case PLUGIN_WRITE:
     {
-      const String command = parseString(string, 1);
+      P054_data_struct *P054_data = static_cast<P054_data_struct *>(getPluginTaskData(event->TaskIndex));
 
-      if (equals(command, F("dmx"))) {
-        String  param;
-        String  paramKey;
-        String  paramVal;
-        uint8_t paramIdx = 2;
-        int16_t channel  = 1;
-        int16_t value    = 0;
-
-        param = parseString(string, paramIdx++);
-
-        while (param.length()) {
-            # ifndef BUILD_NO_DEBUG
-          addLog(LOG_LEVEL_DEBUG_MORE, param);
-            # endif // ifndef BUILD_NO_DEBUG
-
-          if (equals(param, F("log"))) {
-            if (loglevelActiveFor(LOG_LEVEL_INFO)) {
-              String log = F("DMX  : ");
-
-              for (int16_t i = 0; i < Plugin_054_DMXSize; ++i) {
-                log += concat(Plugin_054_DMXBuffer[i], F(", "));
-              }
-              addLogMove(LOG_LEVEL_INFO, log);
-            }
-            success = true;
-          }
-
-          else if (equals(param, F("test"))) {
-            for (int16_t i = 0; i < Plugin_054_DMXSize; ++i) {
-              Plugin_054_DMXBuffer[i] = rand() & 255;
-            }
-            success = true;
-          }
-
-          else if (equals(param, F("on"))) {
-            memset(Plugin_054_DMXBuffer, 255, Plugin_054_DMXSize);
-            success = true;
-          }
-
-          else if (equals(param, F("off"))) {
-            memset(Plugin_054_DMXBuffer, 0, Plugin_054_DMXSize);
-            success = true;
-          }
-
-          else {
-            int16_t index = param.indexOf('=');
-
-            if (index > 0) { // syntax: "<channel>=<value>"
-              paramKey = param.substring(0, index);
-              paramVal = param.substring(index + 1);
-              channel  = paramKey.toInt();
-            }
-            else { // syntax: "<value>"
-              paramVal = param;
-            }
-
-            value = paramVal.toInt();
-            PLUGIN_054_Limit(value, 0, 255);
-
-            if ((channel > 0) && (channel <= Plugin_054_DMXSize)) {
-              Plugin_054_DMXBuffer[channel - 1] = value;
-            }
-            channel++;
-            success = true;
-          }
-
-          param = parseString(string, paramIdx++);
-        }
+      if (nullptr != P054_data) {
+        success = P054_data->plugin_write(string);
       }
-
       break;
     }
 
     case PLUGIN_TEN_PER_SECOND:
     {
-      if (Plugin_054_DMXBuffer && Plugin_054_Serial) {
-        int16_t sendPin = CONFIG_PIN2; // ESP8266: TX1 fixed to GPIO2 (D4) == onboard LED
+      P054_data_struct *P054_data = static_cast<P054_data_struct *>(getPluginTaskData(event->TaskIndex));
 
-        // empty serial from prev. transmit
-        Plugin_054_Serial->flush();
-
-        // send break
-        Plugin_054_Serial->end();
-
-        // DIRECT_PINMODE_OUTPUT(sendPin); // This shouldn't be needed
-        DIRECT_pinWrite(sendPin, LOW);
-        delayMicroseconds(120); // 88µs ... inf
-        DIRECT_pinWrite(sendPin, HIGH);
-        delayMicroseconds(12);  // 8µs ... 1s
-
-        // send DMX data
-        # ifdef ESP8266
-        Plugin_054_Serial->begin(250000, (SerialConfig)SERIAL_8N2);
-        # endif // ifdef ESP8266
-        # ifdef ESP32
-        Plugin_054_Serial->begin(250000, SERIAL_8N2);
-        # endif // ifdef ESP32
-        Plugin_054_Serial->write((uint8_t)0); // start uint8_t
-        Plugin_054_Serial->write(Plugin_054_DMXBuffer, Plugin_054_DMXSize);
+      if (nullptr != P054_data) {
+        P054_data->sendData(CONFIG_PIN2); // ESP8266: TX1 fixed to GPIO2 (D4) == onboard LED
       }
       break;
     }
