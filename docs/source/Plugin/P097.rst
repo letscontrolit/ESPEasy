@@ -74,7 +74,7 @@ A touch event occurs when the touch value is less than the "base value" minus th
 **ESP32S2** and **ESP32S3**:
 When touched, the pin value increases.
 A typical value for a touched pin is higher than 1500, compared to its initial (untouched) value.
-A touch event occures when the touch value is greater then the "base value" plus the threshold value.
+A touch event occurs when the touch value is greater than the "base value" plus the threshold value.
 
 The best value has to be determined by trial and error and may differ per use case.
 

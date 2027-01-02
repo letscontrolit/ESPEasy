@@ -110,7 +110,7 @@ For the ``Ticker`` there are some restrictions:
 Content
 ^^^^^^^
 
-* **Hide header**: When checked the Header that is normally shown will be suppressed. This will aloow more content on the display, or the content to be displayed in a larger font.
+* **Hide header**: When checked the Header that is normally shown will be suppressed. This will allow more content on the display, or the content to be displayed in a larger font.
 
 * **Hide indicator**: When checked will not show the page indicator at the bottom of the screen, again to fit more content on the screen or use a larger font. On the 128x32 display this option is always enabled, as that display is rather small.
 

@@ -13,7 +13,7 @@ The following PHY connections are required for RMII PHY data connections:
    * - 0 / 16 / 17
      - REF_CLK
      - EMAC_TX_CLK
-     - See desciption about the clock
+     - See description about the clock
    * - 18
      - MDIO
      - EMAC_MDIO

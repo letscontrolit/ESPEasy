@@ -84,7 +84,7 @@ NB: This setting is ignored if 'Send event when value unchanged' is checked!
 Region Of Interest (ROI)
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-For reducing the Field of View (FoV) angle of the sensor from 27 degrees to a more narrow angle, the number of actually used SPADs (Single Photon Avalance Diode) can be configured, to limit the FoV angle to as low as 15 degrees. See the **Field of View considerations** section, below.
+For reducing the Field of View (FoV) angle of the sensor from 27 degrees to a more narrow angle, the number of actually used SPADs (Single Photon Avalanche Diode) can be configured, to limit the FoV angle to as low as 15 degrees. See the **Field of View considerations** section, below.
 
 To divert the Optical Center of the selected, rectangle, group of SPADs from the physical center of the sensor, the desired position can be selected from a table, shown below. If the ``x`` or ``y`` ROI settings are set \> 10, the Optical Center index is fixed to index 199, the physical center, by the low-level driver, to ensure that the configured number of SPADs can be used.
 

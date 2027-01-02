@@ -42,7 +42,7 @@ Cron Expression Format
 
 The cron expression requires 6 positional arguments.
 
-Most cron implementations only have 5 argumnets and thus can only per minute be set to trigger an event.
+Most cron implementations only have 5 arguments and thus can only per minute be set to trigger an event.
 
 The extra argument handles seconds.
 

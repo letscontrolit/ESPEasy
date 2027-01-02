@@ -72,7 +72,7 @@ The used library provides an averaged CO2 value of the last 5 measurements in va
 
 ``Humidity`` shows the relative humidity RH in a range of 0..100%.
 
-``Temperature`` shows the temperature of the sensor in degrees Celcius, with the **Temp offset** applied.
+``Temperature`` shows the temperature of the sensor in degrees Celsius, with the **Temp offset** applied.
 
 Commands available
 ^^^^^^^^^^^^^^^^^^

@@ -46,7 +46,7 @@ I2C options
 
 The available settings here depend on the build used. At least the **Force Slow I2C speed** option is available, but selections for the I2C Multiplexer can also be shown. For details see the :ref:`i2c-bus` page
 
-.. note:: According to the documentation, the SCD4x sensors support a max. I2C Clock Speed of 100 kHz, but during testing it worked fine at the regular 400 kHz speed, so your milage may vary. If the readings are out of range, or other issues arise, **Force Slow I2C speed** should be checked! (ESPEasy has a default setting of 100 kHz for I2C Slow device Clock Speed).
+.. note:: According to the documentation, the SCD4x sensors support a max. I2C Clock Speed of 100 kHz, but during testing it worked fine at the regular 400 kHz speed, so your mileage may vary. If the readings are out of range, or other issues arise, **Force Slow I2C speed** should be checked! (ESPEasy has a default setting of 100 kHz for I2C Slow device Clock Speed).
 
 Device Settings
 ^^^^^^^^^^^^^^^
@@ -83,7 +83,7 @@ When this setting is changed, the page is saved and reloaded to show/hide the ex
 Values
 ^^^^^^
 
-The plugin provides measurements ``CO2`` in ppm, ``Humidity`` in a range of 0..100%, and ``Temperature`` in degrees Celcius, with the **Temp offset** applied.
+The plugin provides measurements ``CO2`` in ppm, ``Humidity`` in a range of 0..100%, and ``Temperature`` in degrees Celsius, with the **Temp offset** applied.
 
 Per Value is a **Stats** checkbox available, that when checked, gathers the data and presents recent data in a graph, as described here: :ref:`Task Value Statistics:  <Task Value Statistics>`
 

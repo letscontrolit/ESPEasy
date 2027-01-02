@@ -17,7 +17,7 @@ This is a CO2 sensor from Swedish company Senseair.
 Specifications:
  * 400 to 2000 ppm
  * 5V (4.5-5.25VDC)
- * Peak 300mA, avarage 30mA
+ * Peak 300mA, average 30mA
  * 8.5 x 33.5 x 20 mm
  * UART communication
  * 15 years life span

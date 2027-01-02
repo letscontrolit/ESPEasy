@@ -121,10 +121,10 @@ The ``sysinfo`` page does show a lot of information about the system.
 Memory
 ------
 
-* **Free RAM**:	Amount of free heap memory. With statistics enabled, also showing the lowest amount of free heap and the function where this occured. Example: ``12112 (9592 - sendContentBlocking)``
+* **Free RAM**:	Amount of free heap memory. With statistics enabled, also showing the lowest amount of free heap and the function where this occurred. Example: ``12112 (9592 - sendContentBlocking)``
 * **Heap Max Free Block**:	Largest continuous free block in heap memory.
 * **Heap Fragmentation**:	Amount of fragmentation of the heap memory. High fragmentation may lead to crashes or slow response of the node.
-* **Free Stack**:	Amount of free memory on the stack. With statistics enabled, also showing the lowest amount of free stack and the function where this occured. Example: ``3664 (848 - sendContentBlocking)``
+* **Free Stack**:	Amount of free memory on the stack. With statistics enabled, also showing the lowest amount of free stack and the function where this occurred. Example: ``3664 (848 - sendContentBlocking)``
 
 Network
 -------
@@ -235,7 +235,7 @@ Showing detailed information about the flash chip and used file system.
 * **OTA 2-step Needed**:	``false`` indicates a user does not need to perform an OTA update via the 2-step OTA process. ``true`` means it is only possible to perform an OTA update via the 2-step OTA update process.
 * **SPIFFS Size**:	Example: Total size + free space of the current file system. Example: ``934 kB (792 kB free)``
 * **Page size**:	The size of a page on the flash chip. Example: ``256``
-* **Block size**:	Smallest size of consequitive pages that can be erased. Example: ``8192``
+* **Block size**:	Smallest size of consecutive pages that can be erased. Example: ``8192``
 * **Number of blocks**:	Total number of blocks occupied by the file system. Example: ``116``
 * **Maximum open files**:	Configured maximum number of simultaneous open files. Example: ``5``
 * **Maximum path length**:	Maximum length of file name + path. Example: ``32``
@@ -463,7 +463,7 @@ With this option checked to clear the I2C bus, the ESP will detect if the I2C bu
 As a last resort, the user may try to perform an I2C scan via the web interface, which will then perform an even more rigorous attempt to clear the bus.
 This will swap the SDA/SCL pins and tries to perform a scan and then restores the correct SDA/SCL assignment.
 
-If this is the fix, where ESPEasy is not able to resolve the lockec I2C bus on itself, please open an issue for this on GitHub.
+If this is the fix, where ESPEasy is not able to resolve the locked I2C bus on itself, please open an issue for this on GitHub.
 
 Default: unchecked
 
@@ -1065,7 +1065,7 @@ Changed: 2023-11-18: Single-word commands split into 2 words: ``Provision,<subcm
 
 Once the Firmware download & install is finished the outcome is completed by a generated event (gets the download filename as an argument):
 
-* ``ProvisionFirmware#Success=<FirmwareBinary.bin>`` When download and install where succesfull
+* ``ProvisionFirmware#Success=<FirmwareBinary.bin>`` When download and install were successful
 * ``ProvisionFirmware#Failed=<FirmwareBinary.bin>`` When something went wrong during download or install
 
 These events can be handled in rules, an provisioning support script could look like this:
