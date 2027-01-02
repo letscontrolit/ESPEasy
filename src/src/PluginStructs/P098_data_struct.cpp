@@ -38,10 +38,11 @@ P098_data_struct::P098_data_struct(const P098_config_struct& config) : _config(c
 
 P098_data_struct::~P098_data_struct() {
   if (initialized) {
+    // The limit switches, encoder and step timer will no longer be handled, so don't leave the motor running.
+    stop();
+
     # if P098_FEATURE_STEP_DIR
     if (isStepDir()) {
-      // The timer ending the Step signal will be gone, so don't leave the motor running.
-      stop();
       # ifdef ESP32
 
       if (stepTimer != nullptr) {
