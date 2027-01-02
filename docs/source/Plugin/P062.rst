@@ -109,9 +109,9 @@ When mounting the keypad behind a glass panel, this should be very tight, withou
 Per key configuration
 ^^^^^^^^^^^^^^^^^^^^^
 
-To have better control per touch key, for each key a separate Touch and Release treshold can be set. When either of the settings per object is 0 it is ignored, and the global setting is applied.
+To have better control per touch key, for each key a separate Touch and Release threshold can be set. When either of the settings per object is 0 it is ignored, and the global setting is applied.
 
-* **Enable Calibration** When the sensor is enabled, the calibration data per key (Current/Min/Max) can viewed, and depending on values the tresholds can be changed (user should experiment with settings to see what changes). By changing this option from No to Yes, the page will reload and show the calibration data, as collected by the sensor (the sensor does auto-calibration). When reverting to No, the page will reload again, without the calibration options visible.
+* **Enable Calibration** When the sensor is enabled, the calibration data per key (Current/Min/Max) can be viewed, and depending on values the thresholds can be changed (user should experiment with settings to see what changes). By changing this option from No to Yes, the page will reload and show the calibration data, as collected by the sensor (the sensor does auto-calibration). When reverting to No, the page will reload again, without the calibration options visible.
 
 .. image:: P062_ObjectCalibration.png
   :alt: Object list with calibration data

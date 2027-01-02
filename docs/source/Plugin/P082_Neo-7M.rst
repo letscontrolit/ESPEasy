@@ -54,7 +54,7 @@ Setup
 
 .. image:: P082_Setup_Neo-7M_1.png
 
-A screenshot of a later relase of the plugin. The use of hardware serial communication
+A screenshot of a later release of the plugin. The use of hardware serial communication
 makes the transfer between the GPS and ESP a LOT more stable:
 
 .. image:: P082_Setup_1.png

@@ -165,7 +165,7 @@ If the ESP is running behind schedule, this new timestamp could already be in th
 The scheduler will then try to get in sync again, unless the scheduler missed more then 1 full interval.
 If this happens, the scheduler will just 'restart' the interval considering the current timestamp as start of the interval.
 
-This will eventually spread scheduled intervals to their optimum interval cadance.
+This will eventually spread scheduled intervals to their optimum interval cadence.
 As a result, it may appear some scheduled actions may drift apart where they may have been running nearly in sync before.
 
 When actions should be executed in sync, one should trigger such actions from the rules.

@@ -39,7 +39,7 @@ Currently there is support for:
 
 * **EC**: Electrical Conductivity
 
-* **DO**: Dissolved Oxigen
+* **DO**: Dissolved Oxygen
 
 * **HUM**: Humidity (Can also provide Temperature and Dewpoint measurements)
 

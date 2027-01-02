@@ -381,10 +381,10 @@ The conversion always outputs a string, but not all of these can be converted ba
      - Radians to degrees
    * - To 2's complement: ``%c_to2c%(-127,10)``
      - To 2's complement: 897
-     - Convert an integer to 2's complment
+     - Convert an integer to 2's complement
    * - From 2's complement: ``%c_fr2c%(255,8)``
      - From 2's complement: -1
-     - Convert a 2's complment to an integer
+     - Convert a 2's complement to an integer
    * - Mins to days: ``%c_m2day%(1900)``
      - Mins to days: ``1.32``
      - Minutes expressed in days
@@ -409,7 +409,7 @@ The conversion always outputs a string, but not all of these can be converted ba
        ``%c_ts2date%(1748813303, 1)`` -> ``2025-06-01 09:28:32 PM``
    * - Unix Timestamp to weekday: ``%c_ts2wday%(%unixtime_lcl%)``
      - Unix Timestamp to weekday: ``2``
-     - Return the numeric weekday (dow) index, 0..6 (sun..sat), so it can be used with f.e. ``{lookup:%c_ts2wday%(%unixtime_lcl%):3:sunmontuewedthufrisat}`` to show a 3 character day name, that can easily be translated into your desired languag, and the length adjusted as desired.
+     - Return the numeric weekday (dow) index, 0..6 (sun..sat), so it can be used with f.e. ``{lookup:%c_ts2wday%(%unixtime_lcl%):3:sunmontuewedthufrisat}`` to show a 3 character day name, that can easily be translated into your desired language, and the length adjusted as desired.
    * - Unix Timestamp to ISO date/time: ``%c_ts2date%(1748813303)``
      - Unix Timestamp to ISO date/time: ``2025-06-01T21:28:32Z``
      - Unix Timestamp to ISO 8601 yyyy-mm-ddThh:mm:ss[Z|+hh:mm] in 24 hour notation optionally including the system time-zone offset (Default ``%unixtime%`` is UTC)
@@ -497,7 +497,7 @@ The conversion always outputs a string, but not all of these can be converted ba
        ``flags``:
 
        * ``-``: Left-justify within the given field width
-       * ``+``: Forces to preceed the result with a plus or minus sign (+ or -) even for positive numbers
+       * ``+``: Forces to precede the result with a plus or minus sign (+ or -) even for positive numbers
        * ``#``: Forces the output to contain a decimal point even if no more digits follow
        * ``0``: Left-pads the number with zeroes (0) instead of spaces when padding is specified
 

@@ -71,7 +71,7 @@ The NodeMCU boards have almost all usable pins made available and some which nee
      - :yellow:`Boot fail if pulled low`
 
 
-The labels used in the tabel above are the labels on NodeMCU boards.
+The labels used in the table above are the labels on NodeMCU boards.
 
 Sources used:
 
@@ -421,7 +421,7 @@ ESP32-S2 SPI flash pins
 Pins connected to flash or PSRAM should not be used for anything else.
 
 * GPIO-22 ... -25: SPI flash and PSRAM
-* GPIO-26: CS for PSRAM, thus only unuable when PSRAM is present
+* GPIO-26: CS for PSRAM, thus only unusable when PSRAM is present
 * GPIO-27 ... -32: SPI 8 ­line mode (OPI) pins for flash or PSRAM  (e.g. ESP32-S2FH2 and ESP32-S2FH4)
 
 

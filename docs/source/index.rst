@@ -35,6 +35,7 @@ Welcome to ESP Easy's documentation!
 
    Participate/PlatformIO.rst
    Participate/ArduinoIDE.rst
+   Participate/WiFi_library_Differences.rst
    Participate/Documentation.rst
    Participate/ProjectStructure.rst
    Reference/Flashing.rst

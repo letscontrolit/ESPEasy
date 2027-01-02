@@ -31,7 +31,7 @@ Specifications:
 
 Relays are the most used actuators in home automation. Most people use breakout boards with a relay on it. Sadly there is no "standard" relay board.
 It seems every small manufacturing garage in china has it's own layout and schematic. Some use 5V, some use 12V, some do with opto couplers, some without...
-the perfect chaos. Several problems result from this chaos. Relays keeping switched on no mater what your ESP says. Relays not switching at all.
+the perfect chaos. Several problems result from this chaos. Relays keeping switched on no matter what your ESP says. Relays not switching at all.
 And last but not least - sometimes they work. Let's get some order into that chaos.
 
 .. note::
@@ -310,7 +310,7 @@ It makes the relay circuit more universal and reduces load on the ESP.
 
 .. image:: P000_Relay_12.jpg
 
-Instead of the 2N2222/BC547 you may use a small FET, a BSS138 or 2N7000 / 7002. Omit the 22K resistor if useing a FET.
+Instead of the 2N2222/BC547 you may use a small FET, a BSS138 or 2N7000 / 7002. Omit the 22K resistor if using a FET.
 R2 is needed if your relay can't take the Vcc directly. If you use a "3...30V" input SSR it's not necessary.
 
 Any opto coupler is completely needless if you use a SSR. The SSR has an opto coupler built in to isolate the load from the ESP.

@@ -75,8 +75,8 @@ Board without resistors to pin A0 (e.g. Sonoff boards):
 ESP32
 ^^^^^
 
-All ESP32 versions allow for changing the range per pin (channel) by setting some attentuation resistor active.
-The default active attentuation is 12 dB, which allows for a maximum input voltage of 3.1V
+All ESP32 versions allow for changing the range per pin (channel) by setting some attenuation resistor active.
+The default active attenuation is 12 dB, which allows for a maximum input voltage of 3.1V
 Upto roughly 2.5V the ADC does show a nearly linear response.
 
 Suggested ranges ESP32:
@@ -116,7 +116,7 @@ N.B. The initial chart on the setup page of an Analog Input task will only show 
 
 With ``Apply Factory Calibration`` checked, the Analog Input plugin in ESPEasy will perform the reading in mV.
 
-.. note:: Even though the various attenuation settings seem to have their own calibration, there is still some difference in reported measured voltage in mV per attentuation setting.
+.. note:: Even though the various attenuation settings seem to have their own calibration, there is still some difference in reported measured voltage in mV per attenuation setting.
 
 
 Oversampling
@@ -135,14 +135,14 @@ These are averaged over the period set by the ``Interval`` timer. (or shorter in
 
 This mode also takes out the highest and lowest sample values to make sure a single fluke measurement is not affecting the output value too much.
 
-The returned value is the average of recorded samples over the ``Interval`` persiod, minus the minimum and maximum sample value in that period.
+The returned value is the average of recorded samples over the ``Interval`` period, minus the minimum and maximum sample value in that period.
 Thus at 1 second interval, the average is typically taken over 8 samples.
 
 
 "Binning" can be compared to "sort and count" like those bank teller machines sorting coins.
 Only difference is that we're not interested in the total value of all the coins, but want to know which coin we had the most.
 
-So we're doing a classification of the most frequently occuring coin.
+So we're doing a classification of the most frequently occurring coin.
 
 
 Binning data processing differs from the other two.
@@ -243,7 +243,7 @@ Added: 2022/07/11
 The values entered in the "Multipoint Processing" section can be considered a look-up table.
 
 * For "Binning", these represent the bins and their output values.
-* For just taking samples, these can be seen as an extention to the "Two Point Calibration" to model a more elaborate response curve of a sensor. (e.g. measuring water level in a round tank)
+* For just taking samples, these can be seen as an extension to the "Two Point Calibration" to model a more elaborate response curve of a sensor. (e.g. measuring water level in a round tank)
 
 Often such curves will be modeled first in a spreadsheet program.
 To simply copy/paste 2 columns of data from a spreadsheet into the task settings, one has to check "Split-Paste Multipoint Fields" first and then paste these columns into the first field.
