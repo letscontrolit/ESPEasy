@@ -69,10 +69,11 @@ bool P099_data_struct::init(struct EventStruct *event,
 
     if (touchHandler->touchEnabled()) {
       auto spi_ptr = getSPIBusForTask(event->TaskIndex);
+
       if (!spi_ptr) { return false; }
       touchscreen = new (std::nothrow) XPT2046_Touchscreen(
-      _address_ts_cs, 
-      *spi_ptr);
+        _address_ts_cs,
+        *spi_ptr);
 
       if (touchscreen != nullptr) {
         touchscreen->setRotation(_rotation);
@@ -243,7 +244,8 @@ void P099_data_struct::scaleRawToCalibrated(int16_t& x,
       if (ly > touchHandler->Touch_Settings.bottom_right.y) {
         ly = touchHandler->Touch_Settings.bottom_right.y;
       }
-      float y_fact = (touchHandler->Touch_Settings.bottom_right.y - touchHandler->Touch_Settings.top_left.y) / _ts_y_res;
+      float y_fact = static_cast<float>(touchHandler->Touch_Settings.bottom_right.y - touchHandler->Touch_Settings.top_left.y) /
+                     static_cast<float>(_ts_y_res);
       y = static_cast<int16_t>(round(ly / y_fact));
     }
   }
@@ -310,9 +312,10 @@ bool P099_data_struct::init(taskIndex_t taskIndex,
   _ts_y_res       = ts_y_res;
 
   auto spi_ptr = getSPIBusForTask(taskIndex);
+
   if (!spi_ptr) { return false; }
   touchscreen = new (std::nothrow) XPT2046_Touchscreen(
-    _address_ts_cs, 
+    _address_ts_cs,
     *spi_ptr);
 
   if (touchscreen != nullptr) {
@@ -563,7 +566,8 @@ void P099_data_struct::scaleRawToCalibrated(uint16_t& x, uint16_t& y) {
       if (ly > StoredSettings.Calibration.bottom_right.y) {
         ly = StoredSettings.Calibration.bottom_right.y;
       }
-      float y_fact = (StoredSettings.Calibration.bottom_right.y - StoredSettings.Calibration.top_left.y) / _ts_y_res;
+      float y_fact = static_cast<float>(StoredSettings.Calibration.bottom_right.y - StoredSettings.Calibration.top_left.y) /
+                     static_cast<float>(_ts_y_res);
       y = static_cast<uint16_t>(lround(ly / y_fact));
     }
   }
