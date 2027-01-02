@@ -610,6 +610,7 @@ static const char DATA_ESPEASY_DEFAULT_MIN_CSS[] PROGMEM = {
 // #define USES_P152   // ESP32 DAC
 // #define USES_P153   // SHT4x
 // #define USES_P154   // BMP3xx I2C
+// #define USES_P157   // Display - HT16K33 14-/7-segment
 
 // #define USES_P159   // Presence - LD2410 Radar detection
 

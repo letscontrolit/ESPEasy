@@ -232,19 +232,27 @@ void P020_Task::handleClientIn(struct EventStruct *event) {
     int count = ser2netClient.available();
 
     if (count > 0) {
-      uint8_t net_buf[_maxDataGramSize];
+      constexpr int blockSize = 128; // Use small blocks, to not use too much stack
+      uint8_t net_buf[blockSize];
+      int     bytes_read = 0;
 
       if (count > static_cast<int>(_maxDataGramSize)) { count = _maxDataGramSize; }
-      const int bytes_read = ser2netClient.read(net_buf, count);
 
-      if (bytes_read) {
+      while (bytes_read < count) {
+        const int block_read = ser2netClient.read(net_buf, std::min(count - bytes_read, blockSize));
+
+        if (block_read <= 0) { break; } // Nothing read, or an error
+        ser2netSerial->write(net_buf, block_read);
+        bytes_read += block_read;
+      }
+
+      if (bytes_read > 0) {
         # ifndef LIMIT_BUILD_SIZE
 
         if (loglevelActiveFor(LOG_LEVEL_INFO)) {
           addLog(LOG_LEVEL_INFO, strformat(F("Ser2Net: Passing through %d bytes from %s to serial."), bytes_read, FsP(F("TCP"))));
         }
         # endif // ifndef LIMIT_BUILD_SIZE
-        ser2netSerial->write(net_buf, bytes_read);
         ser2netSerial->flush();           // Waits for the transmission of outgoing serial data to
       }
 

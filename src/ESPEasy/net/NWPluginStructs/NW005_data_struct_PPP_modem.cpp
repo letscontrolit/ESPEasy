@@ -137,10 +137,7 @@ WebFormItemParams NW005_makeWebFormItemParams(uint32_t key) {
 }
 
 NW005_data_struct_PPP_modem::~NW005_data_struct_PPP_modem() {
-  if (_modem_task_data.modem_taskHandle) {
-    vTaskDelete(_modem_task_data.modem_taskHandle);
-    _modem_task_data.modem_taskHandle = NULL;
-  }
+  stop_modem_task();
   NW_PLUGIN_INTERFACE.mode(ESP_MODEM_MODE_COMMAND);
 
   const int dtrPin = _kvs->getValueAsInt_or_default(NW005_KEY_PIN_DTR, -1);
@@ -871,12 +868,17 @@ void NW005_begin_modem_task(void *parameter)
         modem_task_data->uart_num,
         modem_task_data->baud_rate);
     modem_task_data->initializing = false;
-    modem_task_data->logString    =  strformat(
-      F("PPP: Module Name: %s, IMEI: %s"),
-      NW_PLUGIN_INTERFACE.moduleName().c_str(),
-      NW_PLUGIN_INTERFACE.IMEI().c_str());
 
-    if (res) {
+    if (!modem_task_data->abort) {
+      modem_task_data->logString = strformat(
+        F("PPP: Module Name: %s, IMEI: %s"),
+        NW_PLUGIN_INTERFACE.moduleName().c_str(),
+        NW_PLUGIN_INTERFACE.IMEI().c_str());
+    }
+
+    if (modem_task_data->abort) {
+      // Task is no longer needed, don't wait for the network
+    } else if (res) {
 
       uint32_t start = millis();
 
@@ -884,24 +886,48 @@ void NW005_begin_modem_task(void *parameter)
       {
         delay(100);
       }
-      while (timePassedSince(start) < 10000 && !NW_PLUGIN_INTERFACE.attached());
+      while (!modem_task_data->abort && timePassedSince(start) < 10000 && !NW_PLUGIN_INTERFACE.attached());
 
-      NW_PLUGIN_INTERFACE.mode(ESP_MODEM_MODE_CMUX);
-      modem_task_data->AT_CPSI = NW_PLUGIN_INTERFACE.cmd(F("AT+CPSI?"), 3000);
+      if (!modem_task_data->abort) {
+        NW_PLUGIN_INTERFACE.mode(ESP_MODEM_MODE_CMUX);
+        modem_task_data->AT_CPSI = NW_PLUGIN_INTERFACE.cmd(F("AT+CPSI?"), 3000);
+      }
 
-      if (modem_task_data->dtrPin != -1) {
+      if (!modem_task_data->abort && (modem_task_data->dtrPin != -1)) {
         NW_PLUGIN_INTERFACE.cmd(F("AT&D1"), 9000);
         digitalWrite(modem_task_data->dtrPin, HIGH);
       }
 
-      if (!NW_PLUGIN_INTERFACE.attached()) { modem_task_data->modem_init_failed = true; }
+      if (!modem_task_data->abort && !NW_PLUGIN_INTERFACE.attached()) { modem_task_data->modem_init_failed = true; }
     } else {
       modem_task_data->modem_init_failed = true;
     }
-    modem_task_data->modem_initialized = res;
+    modem_task_data->modem_initialized = res && !modem_task_data->abort;
   }
+
+  // The data may be deleted as soon as the handle is cleared, so don't use it after this.
   modem_task_data->modem_taskHandle = NULL;
-  vTaskDelete(modem_task_data->modem_taskHandle);
+  vTaskDelete(NULL);
+}
+
+void NW005_data_struct_PPP_modem::stop_modem_task()
+{
+  if (!_modem_task_data.modem_taskHandle) { return; }
+
+  _modem_task_data.abort = true;
+
+  // Longest wait for the modem is 9 seconds, for a single AT command
+  const uint32_t start = millis();
+
+  while (_modem_task_data.modem_taskHandle && timePassedSince(start) < 10000) {
+    delay(10);
+  }
+
+  if (_modem_task_data.modem_taskHandle) {
+    addLog(LOG_LEVEL_ERROR, F("PPP: Modem task not responding, stopped"));
+    vTaskDelete(_modem_task_data.modem_taskHandle);
+    _modem_task_data.modem_taskHandle = NULL;
+  }
 }
 
 bool NW005_data_struct_PPP_modem::init(EventStruct *event)
@@ -996,6 +1022,7 @@ bool NW005_data_struct_PPP_modem::init(EventStruct *event)
   _modem_task_data.baud_rate         = _kvs->getValueAsInt_or_default(NW005_KEY_BAUDRATE, 115200);
   _modem_task_data.modem_initialized = false;
   _modem_task_data.initializing      = false;
+  _modem_task_data.abort             = false;
   _modem_task_data.dtrPin            = _kvs->getValueAsInt_or_default(NW005_KEY_PIN_DTR, -1);
 
   stats_and_cache.clear(event->NetworkIndex);
@@ -1017,10 +1044,7 @@ bool NW005_data_struct_PPP_modem::init(EventStruct *event)
 
 bool NW005_data_struct_PPP_modem::exit(EventStruct *event)
 {
-  if (_modem_task_data.modem_taskHandle) {
-    vTaskDelete(_modem_task_data.modem_taskHandle);
-    _modem_task_data.modem_taskHandle = NULL;
-  }
+  stop_modem_task();
   NW_PLUGIN_INTERFACE.mode(ESP_MODEM_MODE_COMMAND);
   NW_PLUGIN_INTERFACE.end();
   _modem_task_data.modem_initialized = false;

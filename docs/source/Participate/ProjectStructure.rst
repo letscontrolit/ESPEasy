@@ -156,7 +156,7 @@ Please note that the performance of 14MB SPIFFS (16M flash ESP8266 modules) is r
 All file access takes a lot longer and since the settings are also read from flash, the entire node will perform slower.
 See `Arduino issue - SPIFFS file access slow on 16/14M flash config <https://github.com/esp8266/Arduino/issues/5932>`_
 
-If these speed issues will be fixed, it is very likely the SPIFFS must then be re-partitioned, thus loosing all data in the SPIFFS.
+If these speed issues are fixed, it is very likely the SPIFFS must then be re-partitioned, thus losing all data in the SPIFFS.
 
 Special memory partitioning:
 
@@ -202,7 +202,7 @@ There are several builds for ESP32, this is just a selection:
 Since ESP32 does have its flash partitioned in several blocks, we have 2 bin files of each ESP32 build, f.e.:
 
 * ``collection_D_ESP32_4M316k.bin`` Use for OTA upgrades.
-* ``collection_D_ESP32_4M316k.factory.bin`` Use on clean nodes as initial inistall.
+* ``collection_D_ESP32_4M316k.factory.bin`` Use on clean nodes as initial install.
 
 The binary with ``.factory`` in the name must be flashed on a new node, via the serial interface of the board.
 This flash must be started at address 0.

@@ -88,8 +88,7 @@ bool NPlugin_001(NPlugin::Function function, struct EventStruct *event, String& 
       if (!event->String2.isEmpty()) {
         subject = event->String2;
       }
-      NPlugin_001_send(*NotificationSettings, subject, body);
-      success = true;
+      success = NPlugin_001_send(*NotificationSettings, subject, body);
       break;
     }
 

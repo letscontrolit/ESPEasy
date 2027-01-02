@@ -69,7 +69,7 @@ struct WiFi_AP_CandidatesList {
   // @retval -1: WIFI_SCAN_RUNNING
   // @retval -2: WIFI_SCAN_FAILED
   // @retval -3: No scan performed (recently)
-  int8_t                           scanComplete() const;
+  int16_t                          scanComplete() const;
 
   WiFi_AP_Candidate_const_iterator scanned_begin() const {
     return scanned.begin();

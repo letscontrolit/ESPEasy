@@ -40,7 +40,7 @@ LoRaWAN allows low power communication over distances of several km.
 A typical use case is a sensor "in the field" which only has to send a few sample values every few minutes.
 Such a sensor node does broadcast its message and hopefully one or more gateways may hear the message and route it over the connected network to a server.
 
-The data packets for this kind of cummunication have to be very short (max. 50 bytes) and a sender is only allowed to send for a limited amount of time.
+The data packets for this kind of communication have to be very short (max. 50 bytes) and a sender is only allowed to send for a limited amount of time.
 On most frequencies used for the LoRa networks there is a limit of 1% of the time allowed to send.
 
 Such a time limit does also apply for a gateway. This implies that most traffic will be "uplink" data from a node to a gateway.
@@ -177,7 +177,7 @@ If sending a message fails due to no free channels, the minimum send interval wi
 The dynamic adjustment is 10x the expected air time. So by setting the number of retries to 10, it is almost guaranteed the message will eventually be sent.
 10 retries with 10x the expected air time equals a maximum of 100x the expected air time, which eventually will be as low as 1% of the time sending.
 
-N.B. This expected air time is dependant on the set Spread Factor and the length of the message.
+N.B. This expected air time is dependent on the set Spread Factor and the length of the message.
 
 In practice the messages will be sent in bursts, and thus the extra wait time is often 2 - 3x the expected air time of the message.
 So on setups with a large variation in message sizes, it makes sense to send the large ones at the start of a message burst.

@@ -942,7 +942,7 @@ bool P037_data_struct::checkFilters(const String& key, const String& value, int8
 
 /**
  * Allocate a DynamicJsonDocument and parse the message.
- * Returns true if the operation succeeded, and doc and iter can be used, when n ot successful the state of those variables is undefined.
+ * Returns true if the operation succeeded, and doc and iter can be used, when not successful, or without any attributes, these are empty.
  */
 bool P037_data_struct::parseJSONMessage(const String& message) {
   bool result = false;
@@ -980,9 +980,9 @@ bool P037_data_struct::parseJSONMessage(const String& message) {
       HeapSelectIram ephemeral;
       #  endif // ifdef USE_SECOND_HEAP
 
-      result = true;
       doc    = root->as<JsonObject>();
       iter   = doc.begin();
+      result = iter != doc.end(); // An empty object has nothing to process
     }
   }
   return result;
@@ -992,6 +992,10 @@ bool P037_data_struct::parseJSONMessage(const String& message) {
  * Release the created DynamicJsonDocument (if it was allocated)
  */
 void P037_data_struct::cleanupJSON() {
+  // These refer to memory owned by root
+  doc  = JsonObject();
+  iter = doc.begin();
+
   if (nullptr != root) {
     root->clear();
     delete root;

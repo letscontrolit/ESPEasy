@@ -149,7 +149,7 @@ However tests have shown the sensor might be able to classify _some_ lightning s
 
 If the classification takes longer than 1.5 seconds, it will be classified as a disturber.
 
-This implies the practial shortest time span between two lightning strikes that the sensor can resolve is approximately one second.
+This implies the practical shortest time span between two lightning strikes that the sensor can resolve is approximately one second.
 
 .. note:: Sometimes during intense thunderstorms there might be several lightning strikes in short succession. This sensor might classify those as disturbances as the total evaluation time might exceed 1.5 seconds.
 

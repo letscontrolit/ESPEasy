@@ -113,6 +113,13 @@ void CheckRunningServices(bool force) {
 #endif
 }
 
+bool NetworkDHCPrestartNeeded(uint16_t waitDHCP_sec)
+{
+  const uint32_t restart_minutes = Settings.NoDHCP_restart_minutes();
+
+  return restart_minutes && (waitDHCP_sec >= (restart_minutes * 60));
+}
+
 void NetworkDHCPWatchdog()
 {
   constexpr uint16_t DHCP_RETRY_SEC = 30;
@@ -135,7 +142,7 @@ void NetworkDHCPWatchdog()
 
     // WiFi STA is restarted by its own state machine
     if (!online && (i != NETWORK_INDEX_WIFI_STA) &&
-        (data->_waitDHCP_sec >= NETWORK_DHCP_RESTART_INTERFACE_SEC)) {
+        NetworkDHCPrestartNeeded(data->_waitDHCP_sec)) {
       addLog(LOG_LEVEL_ERROR, concat(F("NW   : No DHCP, restart network "), i + 1));
       Scheduler.setNetworkExitTimer(0, i); // Exits immediately and deletes data
       Scheduler.setNetworkInitTimer(Settings.getNetworkInterfaceStartupDelay(i), i);

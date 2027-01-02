@@ -55,30 +55,51 @@ String Command_DST(struct EventStruct *event, const char *Line)
   return return_command_success();
 }
 
+// Parse 3 numbers, separated by separator, like "2027-01-31" or "12:34:56"
+// Stops at the first unexpected character, leaving the remaining values unchanged.
+// Not using sscanf() as that adds ~2.5 kB to the build, when nothing else in the build uses it.
+static void parseDateTimeValues(const char *str, char separator, uint8_t maxDigitsFirst, int (&values)[3])
+{
+  for (uint8_t i = 0; i < 3; ++i) {
+    if (i != 0) {
+      if (*str != separator) { return; }
+      ++str;
+    }
+
+    while (*str == ' ') { ++str; }
+    const uint8_t maxDigits = i == 0 ? maxDigitsFirst : 2;
+    uint8_t nrDigits        = 0;
+    int     value           = 0;
+
+    for (; nrDigits < maxDigits && *str >= '0' && *str <= '9'; ++nrDigits, ++str) {
+      value = value * 10 + (*str - '0');
+    }
+
+    if (nrDigits == 0) { return; }
+    values[i] = value;
+  }
+}
+
 String Command_DateTime(struct EventStruct *event, const char *Line)
 {
   String TmpStr1;
 
   if (GetArgv(Line, TmpStr1, 2)) {
     struct tm newtime;
-    int yr = 1970;
-    int mnth = 1;
-    int d = 1;
-    sscanf(TmpStr1.c_str(), "%4d-%2d-%2d", &yr, &mnth, &d);
-    newtime.tm_year = yr - 1900;
-    newtime.tm_mon  = mnth - 1; // tm_mon starts at 0
-    newtime.tm_mday = d;
+    int ymd[3] = { 1970, 1, 1 };
+    parseDateTimeValues(TmpStr1.c_str(), '-', 4, ymd);
+    newtime.tm_year = ymd[0] - 1900;
+    newtime.tm_mon  = ymd[1] - 1; // tm_mon starts at 0
+    newtime.tm_mday = ymd[2];
 
-    int h = 0;
-    int m = 0;
-    int s = 0;
+    int hms[3] = { 0, 0, 0 };
 
     if (GetArgv(Line, TmpStr1, 3)) {
-      sscanf(TmpStr1.c_str(), "%2d:%2d:%2d", &h, &m, &s);
+      parseDateTimeValues(TmpStr1.c_str(), ':', 2, hms);
     }
-    newtime.tm_hour = h;
-    newtime.tm_min  = m;
-    newtime.tm_sec  = s;
+    newtime.tm_hour = hms[0];
+    newtime.tm_min  = hms[1];
+    newtime.tm_sec  = hms[2];
 
     // Please note the time set in this command is in UTC time, not local time.
     node_time.setExternalTimeSource(makeTime(newtime), timeSource_t::Manual_set);

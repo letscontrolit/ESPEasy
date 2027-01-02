@@ -15,6 +15,7 @@ enum class uploadResult_e {
   InvalidFile   = 2,
   NoFilename    = 3,
   SuccessReboot = 4, // Success, reboot strongly advised (red emphasis in message)
+  WriteError    = 5, // File(s) not, or not completely, stored
 };
 
 extern uploadResult_e uploadResult;

@@ -121,10 +121,10 @@ The ``sysinfo`` page does show a lot of information about the system.
 Memory
 ------
 
-* **Free RAM**:	Amount of free heap memory. With statistics enabled, also showing the lowest amount of free heap and the function where this occured. Example: ``12112 (9592 - sendContentBlocking)``
+* **Free RAM**:	Amount of free heap memory. With statistics enabled, also showing the lowest amount of free heap and the function where this occurred. Example: ``12112 (9592 - sendContentBlocking)``
 * **Heap Max Free Block**:	Largest continuous free block in heap memory.
 * **Heap Fragmentation**:	Amount of fragmentation of the heap memory. High fragmentation may lead to crashes or slow response of the node.
-* **Free Stack**:	Amount of free memory on the stack. With statistics enabled, also showing the lowest amount of free stack and the function where this occured. Example: ``3664 (848 - sendContentBlocking)``
+* **Free Stack**:	Amount of free memory on the stack. With statistics enabled, also showing the lowest amount of free stack and the function where this occurred. Example: ``3664 (848 - sendContentBlocking)``
 
 Network
 -------
@@ -235,7 +235,7 @@ Showing detailed information about the flash chip and used file system.
 * **OTA 2-step Needed**:	``false`` indicates a user does not need to perform an OTA update via the 2-step OTA process. ``true`` means it is only possible to perform an OTA update via the 2-step OTA update process.
 * **SPIFFS Size**:	Example: Total size + free space of the current file system. Example: ``934 kB (792 kB free)``
 * **Page size**:	The size of a page on the flash chip. Example: ``256``
-* **Block size**:	Smallest size of consequitive pages that can be erased. Example: ``8192``
+* **Block size**:	Smallest size of consecutive pages that can be erased. Example: ``8192``
 * **Number of blocks**:	Total number of blocks occupied by the file system. Example: ``116``
 * **Maximum open files**:	Configured maximum number of simultaneous open files. Example: ``5``
 * **Maximum path length**:	Maximum length of file name + path. Example: ``32``
@@ -463,7 +463,7 @@ With this option checked to clear the I2C bus, the ESP will detect if the I2C bu
 As a last resort, the user may try to perform an I2C scan via the web interface, which will then perform an even more rigorous attempt to clear the bus.
 This will swap the SDA/SCL pins and tries to perform a scan and then restores the correct SDA/SCL assignment.
 
-If this is the fix, where ESPEasy is not able to resolve the lockec I2C bus on itself, please open an issue for this on GitHub.
+If this is the fix, where ESPEasy is not able to resolve the locked I2C bus on itself, please open an issue for this on GitHub.
 
 Default: unchecked
 
@@ -577,12 +577,21 @@ Number of failed network connect attempts before issuing a reboot (0 = disabled)
 A side effect is that trying to reach some server which is offline, may also result
 in reboots of the ESP node.
 
+Restart network when no DHCP
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Number of minutes to wait for an IP address from DHCP, while connected to the network, before restarting the network interface (0 = disabled, default)
+
+Ethernet is only restarted when there is no other working network.
+
+Independent of this setting, ESPEasy will repeat the DHCP request every 30 seconds.
+
 Reboot when no DHCP
 ^^^^^^^^^^^^^^^^^^^
 
 Number of minutes without any working network, while waiting for an IP address from DHCP, before issuing a reboot (0 = disabled, default)
 
-Without this reboot, ESPEasy will still repeat the DHCP request every 30 seconds and restart the network interface after 5 minutes.
+Without this reboot, ESPEasy will still repeat the DHCP request every 30 seconds, and restart the network interface when *Restart network when no DHCP* is set.
 
 
 
@@ -856,7 +865,7 @@ The :cyan:`Backup files` button is only available if .tar file support is includ
 Backup w/o credentials
 ======================
 
-The :cyan:`Backup w/o credentials` button acts like the :cyan:`Backup files` button, with the exception that the files that can contain credentials (``security.dat``, ``devsecurity.dat``, ``notification.dat`` and ``provisioning.dat``) are excluded from the backup, so you can share a complete system configuration, without sharing any usernames, passwords and similar secrets that should often not be shared.
+The :cyan:`Backup w/o credentials` button acts like the :cyan:`Backup files` button, with the exception that the files that can contain credentials (``security.dat``, ``devsecurity.dat``, ``notification.dat`` and ``provisioning.dat``) are excluded from the backup, so you can share a complete system configuration, without sharing any usernames, passwords and similar secrets that should often not be shared. The LoRaWAN session keys of the LoRa controllers (C018 and C023), that are stored in ``config.dat``, are left empty in the backup.
 
 The backup filename includes ``no_creds`` to show this fact.
 
@@ -1065,7 +1074,7 @@ Changed: 2023-11-18: Single-word commands split into 2 words: ``Provision,<subcm
 
 Once the Firmware download & install is finished the outcome is completed by a generated event (gets the download filename as an argument):
 
-* ``ProvisionFirmware#Success=<FirmwareBinary.bin>`` When download and install where succesfull
+* ``ProvisionFirmware#Success=<FirmwareBinary.bin>`` When download and install were successful
 * ``ProvisionFirmware#Failed=<FirmwareBinary.bin>`` When something went wrong during download or install
 
 These events can be handled in rules, an provisioning support script could look like this:

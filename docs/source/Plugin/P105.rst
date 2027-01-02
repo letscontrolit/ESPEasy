@@ -63,7 +63,7 @@ If the plugin is configured for **Sensor model** AHT1x and other devices configu
 
 .. image:: P105_DeviceWarning.png
 
-* **Sensor model** Selection of the connected type of hardware. (AHT2x based sensors have a slightly different intialization.)
+* **Sensor model** Selection of the connected type of hardware. (AHT2x based sensors have a slightly different initialization.)
 
 Available options:
 

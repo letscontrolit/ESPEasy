@@ -42,7 +42,7 @@ Configuration
 Sensor
 ^^^^^^
 
-* **GPIO -> Clock event** Select a GPIO that will get the stated as configured for the Day,Time. When a GPIO is configured, the allowed valies for a scheduled time will be empty, Off and On only.
+* **GPIO -> Clock event** Select a GPIO that will get the state as configured for the Day,Time. When a GPIO is configured, the allowed values for a scheduled time will be empty, Off and On only.
 
 Device Settings
 ^^^^^^^^^^^^^^^

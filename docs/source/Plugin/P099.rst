@@ -77,7 +77,7 @@ To allow scaling the touch coordinates to screen coordinates, the screen resolut
 Touch configuration
 ~~~~~~~~~~~~~~~~~~~~
 
-To avoid spurious ghost-touches, a treshold, Touch minimum pressure, can be set. The default value is 15 (and max = 255, but then no touch will be detected).
+To avoid spurious ghost-touches, a threshold, Touch minimum pressure, can be set. The default value is 15 (and max = 255, but then no touch will be detected).
 
 NB: For events to be sent, the `Rules` option must be enabled in Tools / Advanced settings!
 
@@ -167,7 +167,7 @@ There are some settings that can make calibration, or touchobject configuration,
 
 .. image:: P099_CalibrationSetup.png
 
-After calibration is set, the output of the log lines shown changes, for example, when now touching the top left corner of the rectangle, this output wil show::
+After calibration is set, the output of the log lines shown changes, for example, when now touching the top left corner of the rectangle, this output will show::
 
   1857810 : Info  : Touch calibration rx= 355, ry= 297; z= 157, x= 0, y= 0
   1857910 : Info  : Touch calibration rx= 357, ry= 305; z= 135, x= 0, y= 0
@@ -181,7 +181,7 @@ How to configure touch objects
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Touch objects are used to define areas of the screen that can react to a touch. This way it is possible to define on-screen 'buttons', so certain actions can be started or stopped when that area is touched, either using a touch-pen or, when the area is defined large enough, using a finger(nail).
-The many posibilities are only limited by the imagination of the user and the size of the rules files.
+The many possibilities are only limited by the imagination of the user and the size of the rules files.
 
 Setting up touch objects:
 
@@ -249,7 +249,7 @@ Or, when the On/Off button option is checked (as in the screenshot)::
 
 As you see, multiple events are sent when holding the pen on the touch area, that may require some careful planning while handling the event actions, as they can be fired up to 10 times per second!
 
-When configuring a touchobject as an On/Off button, less events will be sent, as some 'debouncing' is built in (currently fixed at 150 msec), so a 'toggle' of the button requirs a good press before it is registered.
+When configuring a touchobject as an On/Off button, fewer events will be sent, as some 'debouncing' is built in (currently fixed at 150 msec), so a 'toggle' of the button requires a good press before it is registered.
 And in that configuration, only an On  or Off event is sent (or inverted when that checkbox is on). The X, Y and Z values can be read from the values as usual.
 
 The screen, with its content, is defined like this (the content shown is drawn on the display from a Raspberry Pi using a Python script, collecting data from Zevercloud and some Domoticz data)

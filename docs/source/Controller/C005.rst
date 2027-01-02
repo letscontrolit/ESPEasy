@@ -44,7 +44,7 @@ Controller settings
 
 * **Controller Port**: The default port number ``1883``, or ``8883`` when using a TLS connection, should be used.
 
-* **Use TLS**: Select wether a plain MQTT or TLS MQTT connection should be used. Currently the TLS certificate is **not** verified when setting up the connection!
+* **Use TLS**: Select whether a plain MQTT or TLS MQTT connection should be used. Currently the TLS certificate is **not** verified when setting up the connection!
 
 Controller Queue
 ^^^^^^^^^^^^^^^^

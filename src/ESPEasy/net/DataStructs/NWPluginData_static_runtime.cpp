@@ -3,6 +3,7 @@
 #include "../../../src/Globals/EventQueue.h"
 #include "../../../src/Globals/Settings.h"
 
+#include "../../../src/Helpers/ESPEasyMutex.h"
 #include "../../../src/Helpers/Networking.h"
 #include "../../../src/Helpers/NetworkStatusLED.h"
 #include "../../../src/Helpers/StringConverter.h"
@@ -41,6 +42,16 @@ typedef std::map<int, TX_RX_traffic_count> InterfaceTrafficCount_t;
 
 static InterfaceTrafficCount_t interfaceTrafficCount{};
 
+// The traffic is counted from the event task, so access to the map must be protected.
+static ESPEasy_Mutex interfaceTrafficCount_mutex;
+
+static void clearInterfaceTrafficCount(int key)
+{
+  interfaceTrafficCount_mutex.lock();
+  interfaceTrafficCount[key].clear();
+  interfaceTrafficCount_mutex.unlock();
+}
+
 static void tx_rx_event_handler(void *arg, esp_event_base_t event_base,
                                 int32_t event_id, void *event_data)
 {
@@ -50,6 +61,7 @@ static void tx_rx_event_handler(void *arg, esp_event_base_t event_base,
   if (event->len > 0) {
     const int key = esp_netif_get_netif_impl_index(event->esp_netif);
 
+    interfaceTrafficCount_mutex.lock();
 
     if (event->dir == ESP_NETIF_TX) {
       interfaceTrafficCount[key]._tx_count += event->len;
@@ -68,19 +80,18 @@ static void tx_rx_event_handler(void *arg, esp_event_base_t event_base,
                    ));
        */
     }
+    interfaceTrafficCount_mutex.unlock();
   }
 }
 
 void NWPluginData_static_runtime::enable_txrx_events()
 {
   if (_netif) {
-    const int key = _netif->impl_index();
-    interfaceTrafficCount[key].clear();
+    clearInterfaceTrafficCount(_netif->impl_index());
 
     if (_netif->netif()) {
       static bool registered_IP_EVENT_TX_RX = false;
-      const int   key                       = esp_netif_get_netif_impl_index(_netif->netif());
-      interfaceTrafficCount[key].clear();
+      clearInterfaceTrafficCount(esp_netif_get_netif_impl_index(_netif->netif()));
       esp_netif_tx_rx_event_enable(_netif->netif());
 
       if (!registered_IP_EVENT_TX_RX) {
@@ -98,11 +109,14 @@ bool NWPluginData_static_runtime::getTrafficCount(TX_RX_traffic_count& traffic) 
 {
   if (_netif == nullptr) { return false; }
   const int key = _netif->impl_index();
-  auto it       = interfaceTrafficCount.find(key);
 
-  if (it == interfaceTrafficCount.end()) { return false; }
-  traffic = it->second;
-  return true;
+  interfaceTrafficCount_mutex.lock();
+  auto it          = interfaceTrafficCount.find(key);
+  const bool found = it != interfaceTrafficCount.end();
+
+  if (found) { traffic = it->second; }
+  interfaceTrafficCount_mutex.unlock();
+  return found;
 }
 
 #endif // if FEATURE_NETWORK_TRAFFIC_COUNT
@@ -127,8 +141,7 @@ void NWPluginData_static_runtime::clear(networkIndex_t networkIndex)
 #if FEATURE_NETWORK_TRAFFIC_COUNT
 
   if (_netif) {
-    const int key = _netif->impl_index();
-    interfaceTrafficCount[key].clear();
+    clearInterfaceTrafficCount(_netif->impl_index());
   }
 #endif // if FEATURE_NETWORK_TRAFFIC_COUNT
 
@@ -150,6 +163,9 @@ void NWPluginData_static_runtime::clear(networkIndex_t networkIndex)
 
   _connectionFailures = 0;
   _waitDHCP_sec       = 0;
+#ifdef ESP8266
+  _associated = false;
+#endif // ifdef ESP8266
 
   _useStaticIP = false;
   _ip          = INADDR_NONE;
@@ -208,12 +224,16 @@ bool NWPluginData_static_runtime::operational() const
 
 bool NWPluginData_static_runtime::waitingForDHCP() const
 {
-  // N.B. On ESP8266 connected() is only true when it also has an IP, so check _connectedStats
-  return !_isAP && !_useStaticIP && _connectedStats.isOn() && !hasIP()
+  if (_isAP || _useStaticIP || hasIP()) { return false; }
 #ifdef ESP32
-         && NWPlugin::isFlagSet(NWPlugin::NetforkFlags::DHCP_client, _netif)
+  return _connectedStats.isOn() && NWPlugin::isFlagSet(NWPlugin::NetforkFlags::DHCP_client, _netif);
 #endif // ifdef ESP32
-  ;
+#ifdef ESP8266
+
+  // N.B. On ESP8266 connected() is only true when it also has an IP,
+  // and processEvents() updates _connectedStats accordingly.
+  return _associated;
+#endif // ifdef ESP8266
 }
 
 void NWPluginData_static_runtime::processEvents()

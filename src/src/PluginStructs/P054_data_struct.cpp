@@ -43,7 +43,7 @@ bool P054_data_struct::plugin_write(const String& string) {
     return false;
   }
 
-  bool    success  = false;
+  bool success     = false;
   uint8_t paramIdx = 2;
   int     channel  = 1;
   String  param    = parseString(string, paramIdx++);
@@ -86,7 +86,7 @@ bool P054_data_struct::plugin_write(const String& string) {
         channel  = param.substring(0, index).toInt();
         paramVal = param.substring(index + 1);
       }
-      else {           // syntax: "<value>"
+      else { // syntax: "<value>"
         paramVal = param;
       }
 

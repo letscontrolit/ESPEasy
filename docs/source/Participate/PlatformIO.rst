@@ -385,7 +385,7 @@ If only an USB device was detected but no `/dev/ttyUSBxx` was assigned, then a m
 
 After calling these 'modprobe' commands, the result can be verified using ``lsmod`` and re-checking ``dmesg`` to see which ``/dev/ttyUSBxx`` ports were assigned.
 
-The ownerchip and permissions of these ``/dev/ttyUSBxx`` are probably set like this:
+The ownership and permissions of these ``/dev/ttyUSBxx`` are probably set like this:
 
 .. highlight::sh
 
@@ -569,7 +569,7 @@ Create a new branch
 
 As shown above, the git workflow starts by creating a new branch to do the development work in. This will record all changes to the sourcecode you make, and can be put in as a pull request (explained below) for ESPEasy.
 
-A new branch is created by clicking on the 'mega' branch name (lower left in the status bar of VSCode) and selecting the option 'Create new branch...' from the list presented at the middle-top of the VSCode window. Then a new braanch name should be typed. Branch naming does use some conventions. New features are often named like 'feature/purpose-of-the-feature', and bugfixes are usually named like 'bugfix/what-is-to-be-fixed'. For the addition of this documentation, I've created a branch named 'feature/how-to-guide-for-new-developers':
+A new branch is created by clicking on the 'mega' branch name (lower left in the status bar of VSCode) and selecting the option 'Create new branch...' from the list presented at the middle-top of the VSCode window. Then a new branch name should be typed. Branch naming does use some conventions. New features are often named like 'feature/purpose-of-the-feature', and bugfixes are usually named like 'bugfix/what-is-to-be-fixed'. For the addition of this documentation, I've created a branch named 'feature/how-to-guide-for-new-developers':
 
 .. image:: VSCode_create_branch.png
     :alt: VSCode create branch

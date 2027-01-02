@@ -56,7 +56,7 @@ Device Settings
 Values
 ^^^^^^
 
-The plugin provides the ``Temperature`` and ``Humidity`` values. A formula can be set to recalculate, f.e. when temperature has to be presented in ° Fahrenheit instead of ° Celcius: ``%c_c2f%(%value%)``. The number of decimals can be set as desired, and defaults to 2.
+The plugin provides the ``Temperature`` and ``Humidity`` values. A formula can be set to recalculate, f.e. when temperature has to be presented in ° Fahrenheit instead of ° Celsius: ``%c_c2f%(%value%)``. The number of decimals can be set as desired, and defaults to 2.
 
 In selected builds, per Value **Stats** options are available, that when enabled, will gather the measured data and present most recent data in a graph, as described here: :ref:`Task Value Statistics:  <Task Value Statistics>`
 
