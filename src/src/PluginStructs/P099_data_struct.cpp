@@ -546,7 +546,7 @@ bool P099_data_struct::setTouchObjectState(const String& touchObject, bool state
  */
 void P099_data_struct::scaleRawToCalibrated(uint16_t& x, uint16_t& y) {
   if (isCalibrationActive()) {
-    uint16_t lx = x - StoredSettings.Calibration.top_left.x;
+    int16_t lx = x - StoredSettings.Calibration.top_left.x;
 
     if (lx <= 0) {
       x = 0;
@@ -558,7 +558,7 @@ void P099_data_struct::scaleRawToCalibrated(uint16_t& x, uint16_t& y) {
                      static_cast<float>(_ts_x_res);
       x = static_cast<uint16_t>(lround(lx / x_fact));
     }
-    uint16_t ly = y - StoredSettings.Calibration.top_left.y;
+    int16_t ly = y - StoredSettings.Calibration.top_left.y;
 
     if (ly <= 0) {
       y = 0;
