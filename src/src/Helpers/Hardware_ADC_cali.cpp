@@ -34,19 +34,6 @@ bool Hardware_ADC_cali_t::init(int         pin,
 # endif // if ESP_IDF_VERSION_MAJOR >= 5 &&  ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
 
 # if ESP_IDF_VERSION_MAJOR >= 5
-
-  if (_adc_cali_handle != nullptr) {
-#  if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
-    adc_cali_delete_scheme_curve_fitting(_adc_cali_handle);
-    _adc_cali_handle = nullptr;
-
-#  elif ADC_CALI_SCHEME_LINE_FITTING_SUPPORTED
-    adc_cali_delete_scheme_line_fitting(_adc_cali_handle);
-    _adc_cali_handle = nullptr;
-
-#  endif // if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
-  }
-
   _useFactoryCalibration = Hardware_ADC_cali_t::adc_calibration_init(
     pin,
     attenuation,
@@ -161,6 +148,16 @@ bool Hardware_ADC_cali_t::adc_calibration_init(
   adc_atten_t        atten,
   adc_cali_handle_t *out_handle)
 {
+  if (out_handle != nullptr) {
+#  if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
+    adc_cali_delete_scheme_curve_fitting(*out_handle);
+#  elif ADC_CALI_SCHEME_LINE_FITTING_SUPPORTED
+    adc_cali_delete_scheme_line_fitting(*out_handle);
+#  endif // if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
+    out_handle = nullptr;
+  }
+
+
   int ch{};
   const int adc               = getADC_num_for_gpio(pin, ch);
   const adc_channel_t channel = static_cast<adc_channel_t>(ch);
@@ -171,9 +168,9 @@ bool Hardware_ADC_cali_t::adc_calibration_init(
   const adc_unit_t unit = ADC_UNIT_1;
 #  endif // if HAS_ADC2
 
-  adc_cali_handle_t handle = NULL;
-  esp_err_t ret            = ESP_FAIL;
-  bool calibrated          = false;
+  esp_err_t ret   = ESP_FAIL;
+  bool calibrated = false;
+
 
 #  if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
 
@@ -185,7 +182,7 @@ bool Hardware_ADC_cali_t::adc_calibration_init(
       .atten    = atten,
       .bitwidth = ADC_BITWIDTH_DEFAULT,
     };
-    ret = adc_cali_create_scheme_curve_fitting(&cali_config, &handle);
+    ret = adc_cali_create_scheme_curve_fitting(&cali_config, out_handle);
 
     if (ret == ESP_OK) {
       calibrated = true;
@@ -202,15 +199,13 @@ bool Hardware_ADC_cali_t::adc_calibration_init(
       .atten    = atten,
       .bitwidth = ADC_BITWIDTH_DEFAULT,
     };
-    ret = adc_cali_create_scheme_line_fitting(&cali_config, &handle);
+    ret = adc_cali_create_scheme_line_fitting(&cali_config, out_handle);
 
     if (ret == ESP_OK) {
       calibrated = true;
     }
   }
 #  endif // if ADC_CALI_SCHEME_LINE_FITTING_SUPPORTED
-
-  *out_handle = handle;
 
   /*
      if (ret == ESP_OK) {
