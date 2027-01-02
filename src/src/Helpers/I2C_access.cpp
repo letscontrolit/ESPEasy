@@ -338,6 +338,20 @@ bool I2C_requestFrom(uint8_t i2caddr, uint8_t nrBytes, bool *is_ok) {
 }
 
 // **************************************************************************/
+// Combine received bytes, MSB first. Read 1 byte per statement, as the order of evaluation within an expression isn't defined
+// **************************************************************************/
+static uint32_t I2C_combineReceivedBytes(uint8_t nrBytes) {
+  uint32_t value{};
+
+  for (uint8_t i = 0; i < nrBytes; ++i) {
+    value <<= 8;
+    value  |= static_cast<uint8_t>(Wire.read());
+  }
+
+  return value;
+}
+
+// **************************************************************************/
 // Reads an 8 bit value over I2C
 // **************************************************************************/
 uint8_t I2C_read8(uint8_t i2caddr, bool *is_ok) {
@@ -354,7 +368,7 @@ uint16_t I2C_read16(uint8_t i2caddr, bool *is_ok) {
   uint16_t value{};
 
   if (I2C_requestFrom(i2caddr, 2, is_ok)) {
-    value = (Wire.read() << 8) | Wire.read();
+    value = I2C_combineReceivedBytes(2);
   }
 
   return value;
@@ -364,7 +378,7 @@ uint32_t I2C_read24(uint8_t i2caddr, bool *is_ok) {
   uint32_t value{};
 
   if (I2C_requestFrom(i2caddr, 3, is_ok)) {
-    value = (Wire.read() << 16) | (Wire.read() << 8) | Wire.read();
+    value = I2C_combineReceivedBytes(3);
   }
 
   return value;
@@ -374,7 +388,7 @@ uint32_t I2C_read32(uint8_t i2caddr, bool *is_ok) {
   uint32_t value{};
 
   if (I2C_requestFrom(i2caddr, 4, is_ok)) {
-    value = (Wire.read() << 24) | (Wire.read() << 16) | (Wire.read() << 8) | Wire.read();
+    value = I2C_combineReceivedBytes(4);
   }
 
   return value;
@@ -400,7 +414,7 @@ uint16_t I2C_read16_reg(uint8_t i2caddr, uint8_t reg, bool *is_ok) {
   uint16_t value(0);
 
   if (I2C_setRegister(i2caddr, reg, is_ok) && I2C_requestFrom(i2caddr, 2, is_ok)) {
-    value = (Wire.read() << 8) | Wire.read();
+    value = I2C_combineReceivedBytes(2);
   }
 
   return value;
@@ -413,7 +427,7 @@ int32_t I2C_read24_reg(uint8_t i2caddr, uint8_t reg, bool *is_ok) {
   int32_t value{};
 
   if (I2C_setRegister(i2caddr, reg, is_ok) && I2C_requestFrom(i2caddr, 3, is_ok)) {
-    value = (((int32_t)Wire.read()) << 16) | (Wire.read() << 8) | Wire.read();
+    value = I2C_combineReceivedBytes(3);
   }
 
   return value;
@@ -426,7 +440,7 @@ int32_t I2C_read32_reg(uint8_t i2caddr, uint8_t reg, bool *is_ok) {
   int32_t value{};
 
   if (I2C_setRegister(i2caddr, reg, is_ok) && I2C_requestFrom(i2caddr, 4, is_ok)) {
-    value = (((int32_t)Wire.read()) << 24) | (((uint32_t)Wire.read()) << 16) | (Wire.read() << 8) | Wire.read();
+    value = I2C_combineReceivedBytes(4);
   }
 
   return value;

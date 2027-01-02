@@ -278,12 +278,19 @@ bool P176_data_struct::handleSerial() {
 
       # if P176_HANDLE_CHECKSUM
       _checksum += ch;
+      const bool isChecksumValue = _checksumNext;
+      _checksumNext = false;
       # endif // if P176_HANDLE_CHECKSUM
 
       switch (ch) {
         case '\r': // Ignore as it'll be stripped off
           break;
         case '\n':
+          # if P176_HANDLE_CHECKSUM
+
+          if (isChecksumValue) { break; } // The checksum can have any value, so this is not a line-end
+          # endif // if P176_HANDLE_CHECKSUM
+
           // no need to append before processing, as it's stripped off
           processBuffer(_dataLine); // Store data
           _dataLine.clear();
@@ -317,6 +324,8 @@ bool P176_data_struct::handleSerial() {
           # if P176_HANDLE_CHECKSUM
 
           if (equals(_dataLine, F("Checksum"))) {
+            _checksumNext = true;
+
             if (Checksum_state_e::Counting == _checksumState) {
               _checksumState = Checksum_state_e::ValidateNext;
               #  if P176_DEBUG

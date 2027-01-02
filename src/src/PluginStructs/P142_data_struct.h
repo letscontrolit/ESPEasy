@@ -106,6 +106,8 @@ private:
   uint8_t  _fastFilter;
   uint8_t  _hysteresis;
   uint8_t  _powerMode;
+  uint8_t  _direction;
+  uint8_t  _watchdog;
 
   bool _dataAvailable = false;
 
@@ -118,7 +120,7 @@ private:
   uint16_t _rawAngle{};
   uint16_t _readAngle{};
   uint16_t _magnitude{};
-  uint16_t _speed{};
+  float    _speed{}; // Negative when turning in reverse direction
   uint16_t _agc{};
   bool     _hasMagnet = false;
 };

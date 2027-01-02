@@ -61,6 +61,7 @@ SimpleQueueElement_formatted_Strings& SimpleQueueElement_formatted_Strings::oper
 
 bool SimpleQueueElement_formatted_Strings::checkDone(bool succesfull) const {
   if (succesfull) { ++valuesSent; }
+  _partialSuccess = succesfull;
   return valuesSent >= valueCount || valuesSent >= VARS_PER_TASK;
 }
 

@@ -707,7 +707,8 @@ bool P053_data_struct::getValue(uint8_t index, float& value) {
     case PMS_cnt2_5_100ml:
       value = _data[index];
 
-      if (_splitCntBins) {
+      // The last bin has no larger particle count to subtract, the next value is something else
+      if (_splitCntBins && (index != ((_sensortype == PMSx003_type::PMS5003_T) ? PMS_cnt2_5_100ml : PMS_cnt10_0_100ml))) {
         value -= _data[index + 1];
 
         if (value < 0.0f) { value = 0.0f; }

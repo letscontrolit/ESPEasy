@@ -8,6 +8,8 @@
 
 # include <Regexp.h>
 
+# include <vector>
+
 
 # define P087_REGEX_POS          0
 # define P087_NR_CHAR_USE_POS    1
@@ -61,6 +63,8 @@ enum P087_Match_Type {
 };
 # define P087_Match_Type_NR_ELEMENTS 5
 
+
+typedef std::pair<uint8_t, String> P087_capture_tuple;
 
 struct P087_data_struct : public PluginTaskData_base {
 public:
@@ -171,6 +175,8 @@ private:
   uint32_t       sentences_received_error = 0;
   uint32_t       length_last_received     = 0;
   uint32_t  disable_filter_window    = 0;
+
+  mutable std::vector<P087_capture_tuple>capture_vector; // Captures of the last match, updated by matchRegexp()
 
   uint8_t capture_index[P87_MAX_CAPTURE_INDEX] = { 0 };
 

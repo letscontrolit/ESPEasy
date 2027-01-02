@@ -1017,8 +1017,8 @@ private:
 
   // Device buffer data
   uint8_t _maxDevices;  // maximum number of devices in use
-  deviceInfo_t* _matrix;// the current status of the LED matrix (buffers)
-  uint8_t*  _spiData;   // data buffer for writing to SPI interface
+  deviceInfo_t* _matrix = nullptr;// the current status of the LED matrix (buffers)
+  uint8_t*  _spiData = nullptr;   // data buffer for writing to SPI interface
 
   // User callback function for shifting operations
   uint8_t (*_cbShiftDataIn)(uint8_t dev, transformType_t t);

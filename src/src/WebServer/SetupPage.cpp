@@ -33,7 +33,7 @@
 
 
 static void handle_setup_scan_and_show(const String& ssid, const String& other, const String& password) {
-  int8_t scanCompleteStatus = ESPEasy::net::wifi::WiFi_AP_Candidates.scanComplete();
+  int16_t scanCompleteStatus = ESPEasy::net::wifi::WiFi_AP_Candidates.scanComplete();
   const bool needsRescan    =
     (scanCompleteStatus == 0 || // No AP found
      scanCompleteStatus == -2)  // Scan not triggered

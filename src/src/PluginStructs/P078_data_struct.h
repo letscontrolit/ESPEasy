@@ -166,6 +166,7 @@ struct SDM_RegisterReadQueueElement {
   uint16_t       _reg         = std::numeric_limits<uint16_t>::max(); // Modbus register
   uint8_t        _dev_id      = 0;                                    // Modbus address
   uint8_t        _state       = 0;
+  uint16_t       _lastError   = SDM_ERR_STILL_WAITING;                // Result of the last completed read
 };
 
 /*
@@ -183,6 +184,14 @@ void SDM_addRegisterReadQueueElement(taskIndex_t    TaskIndex,
                                      taskVarIndex_t TaskVarIndex,
                                      uint16_t       reg,
                                      uint8_t        dev_id);
+
+// Check if there are no tasks left using the queue
+bool SDM_registerReadQueueEmpty();
+
+// Check if the last read of at least one of the values of the task was successful
+// @param lastError  Set to the last error found for this task, when no value was read
+bool SDM_hasValidReading(taskIndex_t TaskIndex,
+                         uint16_t  & lastError);
 
 void SDM_loopRegisterReadQueue(SDM *sdm);
 

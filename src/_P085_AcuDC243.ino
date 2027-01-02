@@ -174,7 +174,9 @@ boolean Plugin_085(uint8_t function, struct EventStruct *event, String& string) 
 
           value = P085_data->modbus.readHoldingRegister(0x500, errorcode);
 
-          if (errorcode == 0) {
+          const bool enLogShown = errorcode == 0;
+
+          if (enLogShown) {
             addFormCheckBox(F("Enable data logging"), F("en_log"), value);
           }
           value = P085_data->modbus.readHoldingRegister(0x501, errorcode);
@@ -185,7 +187,8 @@ boolean Plugin_085(uint8_t function, struct EventStruct *event, String& string) 
           }
           value = P085_data->modbus.readHoldingRegister(0x502, errorcode);
 
-          if (errorcode == 0) {
+          // Only show when "en_log" is also shown, as "log_int" is used on save to detect whether "en_log" was present.
+          if (enLogShown && (errorcode == 0)) {
             addFormNumericBox(F("Log Interval"), F("log_int"), value, 1, 1440);
             addUnit(F("minutes"));
           }
@@ -225,24 +228,32 @@ boolean Plugin_085(uint8_t function, struct EventStruct *event, String& string) 
         static_cast<P085_data_struct *>(getPluginTaskData(event->TaskIndex));
 
       if ((nullptr != P085_data) && P085_data->isInitialized()) {
-        uint16_t value = isFormItemChecked(F("en_log")) ? 1 : 0;
-        P085_data->modbus.writeMultipleRegisters(0x500, value);
-        delay(1);
+        // Fields are not present when the meter didn't respond while loading the page.
+        // Only write those present, to not overwrite the values stored in the meter with 0.
+        int value{};
 
-        value = getFormItemInt(F("log_int"));
-        P085_data->modbus.writeMultipleRegisters(0x502, value);
-        delay(1);
+        if (getCheckWebserverArg_int(F("log_int"), value)) {
+          P085_data->modbus.writeMultipleRegisters(0x500, isFormItemChecked(F("en_log")) ? 1 : 0);
+          delay(1);
 
-        value = getFormItemInt(F("fr_curr"));
-        P085_data->modbus.writeMultipleRegisters(0x104, value);
-        delay(1);
+          P085_data->modbus.writeMultipleRegisters(0x502, value);
+          delay(1);
+        }
 
-        value = getFormItemInt(F("fr_shunt"));
-        P085_data->modbus.writeMultipleRegisters(0x105, value);
-        delay(1);
+        if (getCheckWebserverArg_int(F("fr_curr"), value)) {
+          P085_data->modbus.writeMultipleRegisters(0x104, value);
+          delay(1);
+        }
 
-        value = getFormItemInt(F("fr_volt"));
-        P085_data->modbus.writeMultipleRegisters(0x107, value);
+        if (getCheckWebserverArg_int(F("fr_shunt"), value)) {
+          P085_data->modbus.writeMultipleRegisters(0x105, value);
+          delay(1);
+        }
+
+        if (getCheckWebserverArg_int(F("fr_volt"), value)) {
+          P085_data->modbus.writeMultipleRegisters(0x107, value);
+          delay(1);
+        }
 
         if (isFormItemChecked(F("clear_log")))
         {

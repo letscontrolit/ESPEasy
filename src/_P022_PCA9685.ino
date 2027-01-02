@@ -212,7 +212,7 @@ boolean Plugin_022(uint8_t function, struct EventStruct *event, String& string)
         log  = P022_data_struct::P022_logPrefix(address, F("PWM "));
         log += event->Par1;
         const uint32_t dutyCycle       = event->Par2;
-        const uint32_t fadeDuration_ms = event->Par3;
+        const uint32_t fadeDuration_ms = event->Par3 > 0 ? event->Par3 : 0; // Ignore a negative duration
 
         if ((event->Par1 >= 0) && (event->Par1 <= PCA9685_MAX_PINS))
         {
@@ -227,35 +227,25 @@ boolean Plugin_022(uint8_t function, struct EventStruct *event, String& string)
             // WARNING: operator [] creates an entry in the map if key does not exist
             newStatus = globalMapPortStatus[key];
 
-            // Code 'borrowed' from set_Gpio_PWM() in Hardware.cpp, keeping variable names
+            const uint16_t newPwm = map(dutyCycle, 0, range, 0, PCA9685_MAX_PWM);
+
             if (fadeDuration_ms != 0)
             {
-              const int32_t resolution_factor = (1 << 12);
-              const uint8_t prev_mode         = newStatus.mode;
-              int32_t prev_value              = newStatus.getDutyCycle();
+              uint32_t prev_value = 0;
 
-              // getPinState(pluginID, gpio, &prev_mode, &prev_value);
-              if (prev_mode != PIN_MODE_PWM) {
-                prev_value = 0;
+              if (newStatus.mode == PIN_MODE_PWM) {
+                prev_value = newStatus.getDutyCycle();
+
+                if (prev_value > range) { prev_value = range; }
               }
-
-              const int32_t step_value = ((static_cast<int32_t>(dutyCycle) - prev_value) * resolution_factor) /
-                                         static_cast<int32_t>(fadeDuration_ms);
-              int32_t curr_value = prev_value * resolution_factor;
 
               log += strformat(F(", fade: %d ms"), fadeDuration_ms);
 
-              int i = fadeDuration_ms;
-
-              while (i--) {
-                curr_value += step_value;
-                const int16_t new_value = curr_value / resolution_factor;
-
-                P022_data->Plugin_022_Write(address, event->Par1, map(new_value, 0, range, 0, PCA9685_MAX_PWM));
-                delay(1);
-              }
+              // The fade is handled in PLUGIN_FIFTY_PER_SECOND
+              P022_data->startFade(event->Par1, map(prev_value, 0, range, 0, PCA9685_MAX_PWM), newPwm, fadeDuration_ms);
+            } else {
+              P022_data->Plugin_022_Write(address, event->Par1, newPwm);
             }
-            P022_data->Plugin_022_Write(address, event->Par1, map(dutyCycle, 0, range, 0, PCA9685_MAX_PWM));
 
             newStatus.command   = 1;
             newStatus.mode      = PIN_MODE_PWM;
@@ -485,6 +475,19 @@ boolean Plugin_022(uint8_t function, struct EventStruct *event, String& string)
 
       break;
     }
+
+    case PLUGIN_FIFTY_PER_SECOND:
+    {
+      P022_data_struct *P022_data =
+        static_cast<P022_data_struct *>(getPluginTaskData(event->TaskIndex));
+
+      if (nullptr != P022_data) {
+        P022_data->processFades(address);
+        success = true;
+      }
+      break;
+    }
+
     case PLUGIN_TASKTIMER_IN:
     {
       P022_data_struct *P022_data =

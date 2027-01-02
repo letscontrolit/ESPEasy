@@ -856,7 +856,7 @@ The :cyan:`Backup files` button is only available if .tar file support is includ
 Backup w/o credentials
 ======================
 
-The :cyan:`Backup w/o credentials` button acts like the :cyan:`Backup files` button, with the exception that the files that can contain credentials (``security.dat``, ``devsecurity.dat``, ``notification.dat`` and ``provisioning.dat``) are excluded from the backup, so you can share a complete system configuration, without sharing any usernames, passwords and similar secrets that should often not be shared.
+The :cyan:`Backup w/o credentials` button acts like the :cyan:`Backup files` button, with the exception that the files that can contain credentials (``security.dat``, ``devsecurity.dat``, ``notification.dat`` and ``provisioning.dat``) are excluded from the backup, so you can share a complete system configuration, without sharing any usernames, passwords and similar secrets that should often not be shared. The LoRaWAN session keys of the LoRa controllers (C018 and C023), that are stored in ``config.dat``, are left empty in the backup.
 
 The backup filename includes ``no_creds`` to show this fact.
 

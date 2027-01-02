@@ -78,6 +78,20 @@
 .. |P095_compileinfo| replace:: `.`
 .. |P095_usedlibraries| replace:: `Adafruit GFX, Adafruit ILI9341 (locally extended copy)`
 
+.. |P096_name| replace:: :cyan:`eInk with Lolin ePaper screen`
+.. |P096_type| replace:: :cyan:`Display`
+.. |P096_typename| replace:: :cyan:`Display - eInk with Lolin ePaper screen`
+.. |P096_porttype| replace:: `.`
+.. |P096_status| replace:: :yellow:`DISPLAY B`
+.. |P096_status_lb| replace:: :yellow:`DISPLAY B`
+.. |P096_github| replace:: _P096_eInk.ino
+.. _P096_github: https://github.com/letscontrolit/ESPEasy/blob/mega/src/_P096_eInk.ino
+.. |P096_usedby| replace:: `.`
+.. |P096_shortinfo| replace:: `Show text and graphics on eInk/ePaper displays`
+.. |P096_maintainer| replace:: `tonhuisman, TD-er`
+.. |P096_compileinfo| replace:: `.`
+.. |P096_usedlibraries| replace:: `Adafruit GFX, LOLIN_EPD (locally extended copy)`
+
 .. |P097_name| replace:: :cyan:`Touch ESP32`
 .. |P097_type| replace:: :cyan:`Internal`
 .. |P097_typename| replace:: :cyan:`Internal - Touch ESP32`

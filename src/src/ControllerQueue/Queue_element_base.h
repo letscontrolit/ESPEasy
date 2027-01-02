@@ -34,6 +34,10 @@ public:
   // Some formatting of values can be done when actually sending it.
   // This may require less RAM than keeping formatted strings in memory
   bool _processByController;
+
+  // Set when a value was sent, but not yet all values of this element.
+  // Must be set by const function checkDone()
+  mutable bool _partialSuccess = false;
 };
 
 DEF_UP(Queue_element_base);

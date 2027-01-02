@@ -298,7 +298,7 @@ bool P082_data_struct::loop() {
         }
 # endif // ifdef P082_SEND_GPS_TO_LOG
 
-        if (c == 0x85) {
+        if (c == 0xB5) {
           // Found possible start of u-blox message
           uint32_t timeout   = millis() + 200;
           unsigned int  bytesRead = 0;
@@ -579,6 +579,7 @@ bool P082_data_struct::wakeUp() {
   if (isInitialized()) {
     if (easySerial->isTxEnabled()) {
       easySerial->println(); // Send some character to wake it up.
+      return true;
     }
   }
   return false;

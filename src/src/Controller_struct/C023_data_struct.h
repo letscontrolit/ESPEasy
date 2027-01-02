@@ -61,7 +61,11 @@ public:
             uint8_t reattemptInterval = 8,    // 7 - 255 seconds
             uint8_t nrJoinAttempts    = 1);   // No. of join attempts: 0 - 255
 
+  // Send a command to the module and return its reply, or an empty string when there was no reply.
   String                  sendRawCommand(const String& command);
+
+  // Hide the value of any key, like "AT+APPKEY=..."
+  static String           hideKeyInLog(const String& str);
 
   int                     getVbat();
 
@@ -111,6 +115,12 @@ private:
                       int                      value);
   bool   sendSetValue(const String& value);
 
+  // Send a command and wait for the reply on this command.
+  // The last line of the reply ("OK" or an error like "AT_BUSY_ERROR") is stored in _cmdResult
+  // Return false when there was no (complete) reply.
+  bool   sendCommand(const String& command);
+
+  void   processCommandReply(const String& receivedData);
 
   String get(C023_AT_commands::AT_cmd at_cmd,
              uint32_t               & lastChange);
@@ -191,6 +201,12 @@ private:
 
 
   String _fromLA66;
+
+  String _cmdReply;             // All lines received as reply on sendCommand(), except _cmdResult
+  String _cmdResult;            // Last line of the reply on sendCommand()
+  String _lastError;
+  bool   _waitForCmdReply{};    // Do not send queries while waiting for the reply on a command
+  bool   _hideCmdReply{};       // Reply may contain a key
 
 };
 

@@ -249,11 +249,14 @@ boolean Plugin_108(uint8_t function, struct EventStruct *event, String& string) 
 
       if ((nullptr != P108_data) && P108_data->isInitialized()) {
         for (int i = 0; i < P108_NR_OUTPUT_VALUES; ++i) {
-          UserVar.setFloat(event->TaskIndex, i, p108_readValue(PCONFIG(i + P108_QUERY1_CONFIG_POS), event));
+          const float value = p108_readValue(PCONFIG(i + P108_QUERY1_CONFIG_POS), event);
+
+          if (isValidFloat(value)) { // Keep the previous value on a read error
+            UserVar.setFloat(event->TaskIndex, i, value);
+            success = true;
+          }
           delay(1);
         }
-
-        success = true;
       }
       break;
     }

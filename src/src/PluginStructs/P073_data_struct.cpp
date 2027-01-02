@@ -590,7 +590,7 @@ void P073_data_struct::setTextToScroll(const String& text) {
   #  endif // if P073_7DBIN_COMMAND
 }
 
-void P073_data_struct::setScrollSpeed(uint8_t speed) {
+void P073_data_struct::setScrollSpeed(uint16_t speed) {
   _scrollSpeed = speed;
   scrollCount  = _scrollSpeed;
   scrollPos    = 0;

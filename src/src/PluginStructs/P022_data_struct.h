@@ -46,6 +46,19 @@ struct P022_data_struct : public PluginTaskData_base {
                            int Par1,
                            int Par2);
 
+  // Start fading a pin, PWM values in range 0..PCA9685_MAX_PWM
+  // When the pin is still fading, the new fade starts at the current value, and fromPwm is ignored.
+  void startFade(int      pin,
+                 uint16_t fromPwm,
+                 uint16_t toPwm,
+                 uint32_t duration_ms);
+
+  // Stop fading a pin, or all pins when pin = -1
+  void stopFade(int pin);
+
+  // Write the next value for all pins that are fading, to be called from PLUGIN_FIFTY_PER_SECOND
+  void processFades(int address);
+
   void Plugin_022_Frequency(int      address,
                             uint16_t freq);
 
@@ -59,6 +72,23 @@ struct P022_data_struct : public PluginTaskData_base {
 
   uint32_t initializeState_lo = 0;
   uint32_t initializeState_hi = 0;
+
+private:
+
+  struct P022_fade_t {
+    uint32_t start       = 0;
+    uint32_t duration_ms = 0;
+    uint16_t fromPwm     = 0;
+    uint16_t toPwm       = 0;
+    uint16_t currentPwm  = 0;
+  };
+
+  void writePWM(int address,
+                int Par1,
+                int Par2);
+
+  P022_fade_t _fades[PCA9685_MAX_PINS + 1]{};
+  uint16_t    _activeFades = 0; // 1 bit per pin
 };
 
 #endif // ifdef USES_P022

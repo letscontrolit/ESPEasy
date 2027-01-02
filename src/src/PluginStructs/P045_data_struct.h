@@ -17,9 +17,9 @@ public:
 
 private:
 
-  void trackMinMax(int16_t  current,
-                   int16_t *min,
-                   int16_t *max);
+  void trackMinMax(int32_t  current,
+                   int32_t *min,
+                   int32_t *max);
 
   /** Get raw 6-axis motion sensor readings (accel/gyro).
    * Retrieves all currently available motion sensor values.
@@ -30,12 +30,12 @@ private:
    * @param gy 16-bit signed integer container for gyroscope Y-axis value
    * @param gz 16-bit signed integer container for gyroscope Z-axis value
    */
-  void getRaw6AxisMotion(int16_t *ax,
-                         int16_t *ay,
-                         int16_t *az,
-                         int16_t *gx,
-                         int16_t *gy,
-                         int16_t *gz);
+  void getRaw6AxisMotion(int32_t *ax,
+                         int32_t *ay,
+                         int32_t *az,
+                         int32_t *gx,
+                         int32_t *gy,
+                         int32_t *gz);
 
   /** Write multiple bits in an 8-bit device register.
    * @param regAddr Register regAddr to write to
@@ -50,7 +50,7 @@ private:
 
 public:
 
-  int16_t _axis[3][5]{}; // [xyz], [min/max/range,a,g]
+  int32_t _axis[3][5]{}; // [xyz], [min/max/range,a,g], 32 bit as the range can be up to 65535
 
 private:
 

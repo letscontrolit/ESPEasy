@@ -210,12 +210,12 @@ const char Plugin_023_myFont[][5] PROGMEM = {
 P023_data_struct::P023_data_struct(uint8_t                   _address,
                                    uint8_t                   _type,
                                    P023_data_struct::Spacing _font_spacing,
-                                   uint8_t                   _displayTimer,
+                                   uint16_t                  _displayTimer,
                                    uint8_t                   _use_sh1106)
   :  address(_address), type(_type),  font_spacing(_font_spacing),  displayTimer(_displayTimer), use_sh1106(_use_sh1106)
 {}
 
-void P023_data_struct::setDisplayTimer(uint8_t _displayTimer) {
+void P023_data_struct::setDisplayTimer(uint16_t _displayTimer) {
   displayOn();
   displayTimer = _displayTimer;
 }

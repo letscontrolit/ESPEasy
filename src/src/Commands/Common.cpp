@@ -171,9 +171,9 @@ String Command_GetORSetString(command_case_data        & data,
   if (GetArgv(data.line.c_str(), TmpStr1, arg + 1)) {
     if (!data.allowWrite()) { return return_command_failed_access_denied(); }
 
-    if (TmpStr1.length() > len) {
+    if (TmpStr1.length() >= len) { // Keep 1 byte for the terminating 0
       String result = concat(targetDescription, F(" is too large. max size is "));
-      result += len;
+      result += len > 0 ? (len - 1) : 0;
       return return_result(data.event, result);
     }
 

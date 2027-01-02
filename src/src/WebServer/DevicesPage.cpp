@@ -672,6 +672,9 @@ void ShowI2CMultiplexerUI(uint8_t i2cBus, bool muxPortsOption, int taskDeviceI2C
 }
 
 void GetI2CMultiplexerFromPage(uint8_t i2cBus, bool& muxPortsOption, int& selectedPorts) {
+  muxPortsOption = false;
+  selectedPorts  = -1; // No channel selected, also when no multiplexer is enabled
+
   if (isI2CMultiplexerEnabled(i2cBus)) {
     muxPortsOption = getFormItemInt(F("taskdeviceflags1"), 0) == 1;
 

@@ -1,0 +1,51 @@
+.. csv-table::
+    :header: "Command Syntax", "Extra information"
+    :widths: 20, 30
+
+    "
+    This plugin allows dynamic configuration of the command-trigger. Available triggers are:
+
+    * ``epd``
+    * ``eink``
+    * ``epaper``
+    * ``il3897``
+    * ``uc8151d``
+    * ``ssd1680``
+    * ``ws2in7``
+
+    The default trigger is ``epd``
+    ","
+    Some commands are postfixed with ``cmd``, indicating device specific commands. Not device-specific commands are genericly applicable to all *Adafruit Graphics* enabled devices, using the ESPEasy ``AdafruitGFX_helper`` module.
+
+    If one of the alternative **Write Command trigger** options is selected, then also the plugin specific commands change from ``epdcmd`` to f.e. ``ssd1680cmd``.
+    "
+    "
+    | ``epdcmd,clear[,<color>]``
+    ","
+    | Clear the display, using the provided color, or the **default** background color when no color is provided.
+    "
+    "
+    | ``epdcmd,deepsleep``
+    ","
+    | Put the display in deep-sleep mode, to save power. The content stays visible.
+    "
+    "
+    | ``epdcmd,seq_start[,<color>]``
+    ","
+    | Start a sequence of drawing commands. The drawing buffer is filled with the provided color, or ``black`` when no color is provided, and the display isn't updated until the sequence is ended.
+    "
+    "
+    | ``epdcmd,seq_end``
+    ","
+    | End the sequence, and show everything that was drawn since ``seq_start`` in a single update of the display.
+    "
+    "
+    | ``epdcmd,inv,<0|1>``
+    ","
+    | Invert the display, 0 = normal, 1 = inverted (runtime only, not reflected in the configuration).
+    "
+    "
+    | ``epdcmd,rot,<0..3>``
+    ","
+    | Set the rotation of the display, in steps of 90 degrees (runtime only, not reflected in the configuration).
+    "

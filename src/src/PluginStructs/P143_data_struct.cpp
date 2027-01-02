@@ -545,7 +545,7 @@ bool P143_data_struct::plugin_ten_per_second(struct EventStruct *event) {
             # endif // if P143_FEATURE_INCLUDE_M5STACK
             # if P143_FEATURE_INCLUDE_DFROBOT
             case P143_DeviceType_e::DFRobotEncoder:
-              I2C_write16_reg(_i2cAddress, P143_DFROBOT_ENCODER_COUNT_MSB_REG, _initialOffset + _encoderPosition);
+              I2C_write16_reg(_i2cAddress, P143_DFROBOT_ENCODER_COUNT_MSB_REG, _initialOffset + current);
               break;
             # endif // if P143_FEATURE_INCLUDE_DFROBOT
           }

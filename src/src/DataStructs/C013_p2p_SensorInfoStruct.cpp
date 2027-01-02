@@ -141,9 +141,8 @@ UP_C013_SensorInfoStruct C013_SensorInfoStruct::createFromReceived(const uint8_t
   memcpy((uint8_t *)res.get(), data, size);
 
   if (size <= 138) {
-    res->deviceNumber = INVALID_PLUGIN_ID;
-    res->sensorType   = Sensor_VType::SENSOR_TYPE_NONE;
-
+    // Sent by a node older than build 20871
+    // deviceNumber and sensorType are either received, or still set to their (invalid) default
     NodeStruct *sourceNode = Nodes.getNode(data[2]); // sourceUnit
 
     if (sourceNode != nullptr) {
