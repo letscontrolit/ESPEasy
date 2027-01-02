@@ -1,0 +1,145 @@
+.. include:: ../Plugin/_plugin_substitutions_p19x.repl
+.. _P192_page:
+
+|P192_typename|
+==================================================
+
+|P192_shortinfo|
+
+Plugin details
+--------------
+
+Type: |P192_type|
+
+Name: |P192_name|
+
+Status ESP32: |P192_status|
+
+Status ESP8266: |P192_status_lb|
+
+GitHub: |P192_github|_
+
+Maintainer: |P192_maintainer|
+
+Used libraries: |P192_usedlibraries|
+
+Introduction
+------------
+
+The MCP23S17 is the SPI variant of the MCP23017 IO Expander, and offers 16 extra pins that can each be used as either input or output. Up to 8 chips can be connected, for a maximum of 128 extra pins.
+
+.. note:: This plugin has the same features as :ref:`P009_page`, only connected via the SPI interface instead of I2C. Both can be used at the same time.
+
+Hardware
+--------
+
+* All MCP23S17 chips must be connected to the same SPI bus, and share a single ``CS`` pin.
+* Each chip must have a unique hardware address, set using the ``A2``, ``A1`` and ``A0`` pins. These pins must always be connected to either GND or VCC, also when using a single chip.
+* The ``RESET`` pin must be connected to VCC, when not controlled otherwise.
+* The ``INTA`` and ``INTB`` pins are not used.
+
+Ports are numbered 1 to 128, where each chip uses 16 ports:
+
+.. csv-table::
+  :header: "Hardware address", "A2", "A1", "A0", "PA0 .. PA7", "PB0 .. PB7"
+  :widths: 20, 8, 8, 8, 20, 20
+
+  "0","0","0","0","1 .. 8","9 .. 16"
+  "1","0","0","1","17 .. 24","25 .. 32"
+  "2","0","1","0","33 .. 40","41 .. 48"
+  "3","0","1","1","49 .. 56","57 .. 64"
+  "4","1","0","0","65 .. 72","73 .. 80"
+  "5","1","0","1","81 .. 88","89 .. 96"
+  "6","1","1","0","97 .. 104","105 .. 112"
+  "7","1","1","1","113 .. 120","121 .. 128"
+
+Configuration
+-------------
+
+The SPI bus must be enabled on the Interfaces page, and the ``CS`` pin (and SPI bus, when multiple SPI buses are configured) must be set on the Hardware page, section **PCF & MCP Direct I/O**, see :ref:`Hardware_page`.
+
+* **Name** A unique name should be entered here.
+
+* **Enabled** The device can be disabled or enabled. When not enabled the device should not use any resources.
+
+Sensor
+^^^^^^^
+
+* **Inversed Logic** When enabled, inverts the input signal, so if the pin is logic high (3.3V), the Value will be 0, and if it is logic low (gnd), the Value will be 1.
+
+Device Settings
+^^^^^^^^^^^^^^^^
+
+* **Hardware address**: The address of the chip, 0 to 7, as set using the ``A2``, ``A1`` and ``A0`` pins.
+
+* **Port**: The pin of the chip to use, ``PA0`` to ``PB7``.
+
+* **Send boot state**: If checked the unit will publish the switch state when booting. If not checked you may find yourself
+  with a latching switch caught in limbo. This means that the unit is registering a low/high value but the physical state of
+  the switch might be the opposite. If you use a mechanical switch that may be physically set to a state you should check this
+  option.
+
+Advanced event management
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+* **De-bounce (ms)**: How long should the pulse (the time you press the button) be, if set to high you need to have it published
+  for a longer time before the unit will register it as an state change. You could experiment with this setting to find a good
+  behavior of the button if you feel that it's not responding according to your preferences.
+
+* **Double click event**: If enabled the unit will detect double clicks which are within the set interval (see below). The double
+  click event is identified as :code:`MCP23S17#State=3`. There's three options for the double click:
+  * Active only on low: the double clicks will be counted by how many low signals that is triggered within the set time.
+  * Active only on high: the double clicks will be counted by how many high signals that is triggered within the set time.
+
+  * Active on high & low: the double clicks will be counted by how many high and low signals that is triggered within the set time.
+    This means that a double click could be registered as a press and release of a button. So not actually double click.
+
+* **Double click max. interval (ms)**: This is the interval that you need to perform the double click within.
+
+* **Long press event**: If enabled the unit will detect a long press of a button. There's three different behaviors of the long press:
+
+  * Active only on low: this means that the unit will only be triggering the long press event if the signal is low. Two different event
+    values are used, :code:`10` if the state goes from 0 to 1 (:code:`MCP23S17#State=10`), and  :code:`11` if the state goes
+    from 1 to 0 (:code:`MCP23S17#State=11`).
+
+  * Active only on high: same as above but only triggered on high signal.
+  * Active on high & low: the long press will be triggered both on high and low signals.
+
+* **Long press min interval (ms)**: This is the interval that you need to press the button before the long press event is triggered.
+
+* **Use safe button (slower)**: This effectively adds an extra De-bounce delay and sends event value ``4`` when reached.
+
+.. include:: DeviceClass_binary.repl
+
+.. include:: DataAcquisition.repl
+
+* **Interval** By default, Interval will be set to 60 sec. It is the frequency used to read sensor values and send these to any Controllers configured for this device.
+
+Values
+^^^^^^
+
+The name for the value is initially set to a default name, but can be changed if desired.
+
+Commands available
+^^^^^^^^^^^^^^^^^^
+
+These commands can be used without configuring a device task, only the ``CS`` pin and SPI bus have to be configured.
+
+.. include:: P192_commands.repl
+
+Get Config Values
+^^^^^^^^^^^^^^^^^
+
+``[Plugin#SMCP#Pinstate#N]`` to get the pin state of a single pin.
+
+``[Plugin#SMCP#PinRange#x-y]`` to get the pin state of a range of (max. 16) pins from x to y.
+
+Change log
+----------
+
+.. versionchanged:: 2.0
+  ...
+
+  |added|
+  2026-12-30 Initial release version.
+

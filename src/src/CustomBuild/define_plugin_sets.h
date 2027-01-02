@@ -3057,6 +3057,10 @@ To create/register a plugin, you have to :
     #define USES_P180   // Generic - I2C Generic
   #endif
 
+  #ifndef USES_P192
+    #define USES_P192   // Switch input - MCP23S17 (SPI)
+  #endif
+
   // Controllers
   #ifndef USES_C015
     #define USES_C015   // Blynk
@@ -4613,6 +4617,10 @@ To create/register a plugin, you have to :
 # define FEATURE_ESPEASY_KEY_VALUE_STORE 1
 #endif
 
+#if defined(USES_P192) && !defined(USES_P009)
+  #define USES_P009   // P192 (MCP23S17) re-uses code from P009 (MCP23017)
+#endif
+
 #ifdef USES_P180
 #ifdef FEATURE_BUS_COMMAND
 #undef FEATURE_BUS_COMMAND
@@ -4666,7 +4674,7 @@ To create/register a plugin, you have to :
   #define FEATURE_SPI  1
   // TODO TD-er: Add check for plugins requiring SPI
   #else
-  #if defined(USES_NW004) || defined(USES_P039) || defined(USES_P046) || defined(USES_P095) || defined(USES_P096) || defined(USES_P099) || defined(USES_P104) || defined(USES_P111) || defined(USES_P116) || defined(USES_P118) || defined(USES_P125) || defined(USES_P141) || defined(USES_P162) || defined(USES_P172)
+  #if defined(USES_NW004) || defined(USES_P039) || defined(USES_P046) || defined(USES_P095) || defined(USES_P096) || defined(USES_P099) || defined(USES_P104) || defined(USES_P111) || defined(USES_P116) || defined(USES_P118) || defined(USES_P125) || defined(USES_P141) || defined(USES_P162) || defined(USES_P172) || defined(USES_P192)
   #define FEATURE_SPI  1
   #else
   #define FEATURE_SPI  0

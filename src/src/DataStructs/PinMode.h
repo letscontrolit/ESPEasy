@@ -18,11 +18,13 @@
 #define PLUGIN_GPIO_INT  1
 #define PLUGIN_MCP_INT  9
 #define PLUGIN_PCF_INT  19
+#define PLUGIN_SMCP_INT 192
 
 
 extern const pluginID_t PLUGIN_GPIO;
 extern const pluginID_t PLUGIN_MCP;
 extern const pluginID_t PLUGIN_PCF;
+extern const pluginID_t PLUGIN_SMCP;
 
 
 
@@ -30,6 +32,7 @@ extern const pluginID_t PLUGIN_PCF;
 #define GPIO_TYPE_INTERNAL  1
 #define GPIO_TYPE_MCP       2
 #define GPIO_TYPE_PCF       3
+#define GPIO_TYPE_SMCP      4
 
 
 #define SEARCH_PIN_STATE                 true

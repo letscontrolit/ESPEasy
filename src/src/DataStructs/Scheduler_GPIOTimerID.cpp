@@ -25,6 +25,9 @@ String GPIOTimerID::decode() const
     case GPIO_TYPE_PCF:
       result += F("PCF");
       break;
+    case GPIO_TYPE_SMCP:
+      result += F("SMCP");
+      break;
     default:
       result += '?';
       break;

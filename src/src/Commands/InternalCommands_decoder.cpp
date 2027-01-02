@@ -245,6 +245,17 @@ const char Internal_commands_s[] PROGMEM =
 #if FEATURE_SERVO
   "servo|"
 #endif // #if FEATURE_SERVO
+#ifdef USES_P192
+  "smcpgpio|"
+  "smcpgpiorange|"
+  "smcpgpiopattern|"
+  "smcpgpiotoggle|"
+  "smcplongpulse|"
+  "smcplongpulse_ms|"
+  "smcpmode|"
+  "smcpmoderange|"
+  "smcppulse|"
+#endif // #ifdef USES_P192
   "status|"
   "subnet|"
 #if FEATURE_MQTT
@@ -622,6 +633,17 @@ EventValueSourceGroup::Enum getEventValueSourceGroup(ESPEasy_cmd_e cmd)
     case  ESPEasy_cmd_e::pcfmoderange:
     case  ESPEasy_cmd_e::pcfpulse:
 # endif // ifdef USES_P019
+# ifdef USES_P192
+    case  ESPEasy_cmd_e::smcpgpio:
+    case  ESPEasy_cmd_e::smcpgpiorange:
+    case  ESPEasy_cmd_e::smcpgpiopattern:
+    case  ESPEasy_cmd_e::smcpgpiotoggle:
+    case  ESPEasy_cmd_e::smcplongpulse:
+    case  ESPEasy_cmd_e::smcplongpulse_ms:
+    case  ESPEasy_cmd_e::smcpmode:
+    case  ESPEasy_cmd_e::smcpmoderange:
+    case  ESPEasy_cmd_e::smcppulse:
+# endif // ifdef USES_P192
     case  ESPEasy_cmd_e::pulse:
 # if FEATURE_MQTT
     case  ESPEasy_cmd_e::publish:

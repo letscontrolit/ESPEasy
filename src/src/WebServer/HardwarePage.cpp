@@ -47,6 +47,13 @@ void handle_hardware() {
       set3BitToUL(Settings.I2C_peripheral_bus, I2C_PERIPHERAL_BUS_PCFMCP, getFormItemInt(F("pi2cbuspcf")));
     }
     #endif // if FEATURE_I2C_MULTIPLE
+
+    #ifdef USES_P192
+    # ifdef ESP32
+    Settings.setSPIBusForMCP(getFormItemInt(F("mcpspibus"), 0));
+    # endif // ifdef ESP32
+    Settings.setSPI_CS_pin_MCP(getFormItemInt(F("mcpspics"), -1));
+    #endif // ifdef USES_P192
     
     // EEPROM settings
     #if FEATURE_EEPROM_EXTERNAL
@@ -130,9 +137,17 @@ void handle_hardware() {
 
 # if FEATURE_I2C_MULTIPLE
   const uint8_t i2cMaxBusCount = Settings.getNrConfiguredI2C_buses();
+# endif // if FEATURE_I2C_MULTIPLE
 
+# ifdef USES_P192
+  addFormSubHeader(F("PCF &amp; MCP Direct I/O"));
+# endif // ifdef USES_P192
+
+# if FEATURE_I2C_MULTIPLE
   if (i2cMaxBusCount > 1) {
+    # ifndef USES_P192
     addFormSubHeader(F("PCF &amp; MCP Direct I/O"));
+    # endif // ifndef USES_P192
     const uint8_t i2cBus = Settings.getI2CInterfacePCFMCP();
     I2CInterfaceSelector(F("I2C Bus"),
                          F("pi2cbuspcf"),
@@ -141,6 +156,17 @@ void handle_hardware() {
 
   }
 # endif // if FEATURE_I2C_MULTIPLE
+
+# ifdef USES_P192
+  #  ifdef ESP32
+  if (getSPIBusCount() > 1 && (Settings.getNrConfiguredSPI_buses() != 0)) {
+    SPIInterfaceSelector(F("MCP23S17 SPI Bus"),
+                         F("mcpspibus"),
+                         Settings.getSPIBusForMCP());
+  }
+  #  endif // ifdef ESP32
+  addFormPinSelect(PinSelectPurpose::MCP_SPI_CS, formatGpioName_output(F("MCP23S17 CS")), F("mcpspics"), Settings.getSPI_CS_pin_MCP());
+# endif // ifdef USES_P192
 
   #if FEATURE_EEPROM_EXTERNAL
   {

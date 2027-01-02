@@ -12,6 +12,10 @@
 
 # include "../Globals/SPIe.h"
 
+# ifdef USES_P192
+#  include "../ESPEasyCore/ESPEasyGPIO_SMCP.h"
+# endif // ifdef USES_P192
+
 # if FEATURE_ETHERNET
 #  include <ETH.h>
 # endif // if FEATURE_ETHERNET
@@ -19,6 +23,10 @@
 void initializeSPIBuses() {
   // SPI Init
   uint8_t SPI_initialized = 0;
+
+  # ifdef USES_P192
+  GPIO_SMCP_initCS(); // Deselect the MCP23S17 chips before anything else uses the SPI bus
+  # endif // ifdef USES_P192
 
   # ifdef ESP32
   uint8_t skipInitSPI = 0xff;

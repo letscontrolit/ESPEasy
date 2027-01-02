@@ -105,6 +105,11 @@ External MCPGPIO
 
 .. include:: ../Plugin/P009_commands.repl
 
+External SMCPGPIO
+~~~~~~~~~~~~~~~~~
+
+.. include:: ../Plugin/P192_commands.repl
+
 External PCFGPIO
 ~~~~~~~~~~~~~~~~
 
@@ -863,6 +868,11 @@ P180 :ref:`P180_page`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. include:: ../Plugin/P180_commands.repl
+
+P192 :ref:`P192_page`
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. include:: ../Plugin/P192_commands.repl
 
 
 

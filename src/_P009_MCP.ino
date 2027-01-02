@@ -14,7 +14,7 @@
 
 # define PLUGIN_009
 # define PLUGIN_ID_009         9
-# define PLUGIN_NAME_009       "Switch input - MCP23017"
+# define PLUGIN_NAME_009       "Switch input - MCP23017 (I2C)"
 # define PLUGIN_VALUENAME1_009 "State"
 
 

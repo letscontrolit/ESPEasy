@@ -31,6 +31,11 @@ const __FlashStringHelper * Command_GPIO_PcfGPIORange(struct EventStruct *event,
 const __FlashStringHelper * Command_GPIO_PcfGPIOPattern(struct EventStruct *event, const char* Line);
 #endif
 
+#ifdef USES_P192
+const __FlashStringHelper * Command_GPIO_SmcpGPIORange(struct EventStruct *event, const char* Line);
+const __FlashStringHelper * Command_GPIO_SmcpGPIOPattern(struct EventStruct *event, const char* Line);
+#endif
+
 const __FlashStringHelper * Command_GPIO_Mode(struct EventStruct *event, const char* Line);
 const __FlashStringHelper * Command_GPIO_ModeRange(struct EventStruct *event, const char* Line);
 

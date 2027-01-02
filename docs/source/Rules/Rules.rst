@@ -844,6 +844,8 @@ You must not use the task names ``Plugin``, ``var`` or ``int`` as these have spe
 
 ``[Plugin#MCP#Pinstate#N]`` to get the pin state of a MCP pin.
 
+``[Plugin#SMCP#Pinstate#N]`` to get the pin state of a MCP23S17 (SPI) pin.
+
 ``[Plugin#PCF#Pinstate#N]`` to get the pin state of a PCF pin.
 
 Since 2022-12-27: (Enabled for all builds with flash size > 1MB)
@@ -856,6 +858,8 @@ Since 2022-12-27: (Enabled for all builds with flash size > 1MB)
 For expanders you can use also the following:
 
 ``[Plugin#MCP#PinRange#x-y]`` to get the pin state of a range of MCP pins from x to y.
+
+``[Plugin#SMCP#PinRange#x-y]`` to get the pin state of a range of MCP23S17 (SPI) pins from x to y.
 
 ``[Plugin#PCF#PinRange#x-y]`` to get the pin state of a range of PCF pins from x to y.
 

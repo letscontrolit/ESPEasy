@@ -633,6 +633,8 @@ static const char DATA_ESPEASY_DEFAULT_MIN_CSS[] PROGMEM = {
 
 // #define USES_P180   // I2C Generic
 
+// #define USES_P192   // MCP23S17 (SPI), also includes P009
+
 /*
  #######################################################################################################
  ###########     Controllers

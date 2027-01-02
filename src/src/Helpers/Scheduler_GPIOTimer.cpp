@@ -35,6 +35,11 @@ void ESPEasy_Scheduler::setGPIOTimer(
     case PLUGIN_MCP_INT:
       GPIOType = GPIO_TYPE_MCP;
       break;
+#ifdef USES_P192
+    case PLUGIN_SMCP_INT:
+      GPIOType = GPIO_TYPE_SMCP;
+      break;
+#endif // ifdef USES_P192
   }
 
   if (GPIOType != GPIO_TYPE_INVALID) {
@@ -64,6 +69,11 @@ void ESPEasy_Scheduler::clearGPIOTimer(pluginID_t pluginID, int pinnr)
     case PLUGIN_MCP_INT:
       GPIOType = GPIO_TYPE_MCP;
       break;
+#ifdef USES_P192
+    case PLUGIN_SMCP_INT:
+      GPIOType = GPIO_TYPE_SMCP;
+      break;
+#endif // ifdef USES_P192
   }
 
   if (GPIOType != GPIO_TYPE_INVALID) {
@@ -133,6 +143,12 @@ void ESPEasy_Scheduler::process_gpio_timer(SchedulerTimerID timerID, uint32_t la
       break;
     }
 #endif // ifdef USES_P019
+#ifdef USES_P192
+    case GPIO_TYPE_SMCP:
+      GPIO_SMCP_Write(pinNumber, pinStateValue);
+      pluginID = PLUGIN_SMCP;
+      break;
+#endif // ifdef USES_P192
     default:
       return;
   }
