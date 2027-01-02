@@ -14,6 +14,10 @@
 // Added to the main repository with some optimizations and some limitations.
 // As long as the device is not enabled, no RAM is wasted.
 //
+// @tonhuisman: 2026-12-27
+// FIX: Limit number of lines to what the display supports, and stop Ticker at the end of the text, to avoid endless loops
+// @tonhuisman: 2026-09-01
+// CHG: Function PLUGIN_I2C_HAS_ADDRESS doesn't have a valid TaskIndex when called, so don't pass PCONFIG() value
 // @andbad: 2026-07-09
 // ADD: 72x40 OLED size added to the the existing sizes (128x64, 128x32, 64x48)
 // @tonhuisman: 2025-03-03
@@ -269,7 +273,7 @@ boolean Plugin_036(uint8_t function, struct EventStruct *event, String& string)
     case PLUGIN_I2C_HAS_ADDRESS:
     case PLUGIN_WEBFORM_SHOW_I2C_PARAMS:
     {
-      success = OLedI2CAddressCheck(function, event->Par1, F("i2c_addr"), P036_ADR);
+      success = OLedI2CAddressCheck(function, event->Par1, F("i2c_addr"), PLUGIN_I2C_HAS_ADDRESS == function ? -1 : P036_ADR);
 
       break;
     }
@@ -617,12 +621,18 @@ boolean Plugin_036(uint8_t function, struct EventStruct *event, String& string)
 
       P036_ADR        = getFormItemInt(F("i2c_addr"));
       P036_ROTATE     = getFormItemInt(F("rotate"));
-      P036_NLINES     = getFormItemInt(F("nlines"));
       P036_SCROLL     = getFormItemInt(F("scroll"));
       P036_TIMER      = getFormItemInt(F("timer"));
       P036_CONTROLLER = getFormItemInt(F("controller"));
       P036_CONTRAST   = getFormItemInt(F("contrast"));
       P036_RESOLUTION = getFormItemInt(F("size"));
+
+      {
+        // Limit to what the selected display supports
+        const int nlines   = getFormItemInt(F("nlines"));
+        const int maxLines = P036_data_struct::getDisplaySizeSettings(static_cast<p036_resolution>(P036_RESOLUTION)).MaxLines;
+        P036_NLINES = constrain(nlines, 1, maxLines);
+      }
 
       uint32_t lSettings = 0;
       set8BitToUL(lSettings, P036_FLAG_HEADER,             uint8_t(getFormItemInt(F("header")) & 0xff));          // HeaderContent
@@ -753,11 +763,12 @@ boolean Plugin_036(uint8_t function, struct EventStruct *event, String& string)
       P036_CheckHeap(F("_INIT: Before P036_data->init()"));
 # endif // P036_CHECK_HEAP
 
-      #if FEATURE_I2C_MULTIPLE
+      # if FEATURE_I2C_MULTIPLE
       const uint8_t i2cBus = Settings.getI2CInterface(event->TaskIndex);
-      #else
+      # else
       const uint8_t i2cBus = 0;
-      #endif // if FEATURE_I2C_MULTIPLE
+      # endif // if FEATURE_I2C_MULTIPLE
+
       if (!(P036_data->init(event->TaskIndex,
                             get4BitFromUL(P036_FLAGS_0, P036_FLAG_SETTINGS_VERSION), // Bit23-20 Version CustomTaskSettings
                             P036_CONTROLLER,                                         // Type
@@ -1078,7 +1089,7 @@ boolean Plugin_036(uint8_t function, struct EventStruct *event, String& string)
         static_cast<P036_data_struct *>(getPluginTaskData(event->TaskIndex));
 
       if (nullptr != P036_data) {
-        success = P036_data->web_show_values();
+        success = P036_data->web_show_values(event);
       }
       break;
     }
@@ -1100,6 +1111,7 @@ boolean Plugin_036(uint8_t function, struct EventStruct *event, String& string)
 }
 
 # ifdef P036_CHECK_HEAP
+
 void P036_CheckHeap(String dbgtxt) {
   addLog(LOG_LEVEL_INFO,
          strformat(F("%s FreeHeap:%d FreeStack:%d"),

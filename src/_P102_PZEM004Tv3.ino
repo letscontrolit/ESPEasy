@@ -316,13 +316,14 @@ boolean                    Plugin_102(uint8_t function, struct EventStruct *even
           delete P102_PZEM_sensor;
           P102_PZEM_sensor = nullptr;
         }
+        Plugin_102_init = false; // Sensor is shared with the other PZEM tasks
       }
       break;
     }
 
     case PLUGIN_READ:
     {
-      if (Plugin_102_init && (P102_PZEM_mode == 0)) // Read sensor
+      if (Plugin_102_init && (P102_PZEM_sensor != nullptr) && (P102_PZEM_mode == 0)) // Read sensor
       {
         // When new data is available, return true
         P102_PZEM_sensor->init(P102_PZEM_ADDR);
@@ -408,7 +409,7 @@ boolean                    Plugin_102(uint8_t function, struct EventStruct *even
 
     case PLUGIN_WRITE:
     {
-      if (Plugin_102_init)
+      if (Plugin_102_init && (P102_PZEM_sensor != nullptr))
       {
         const String command = parseString(string, 1);
 

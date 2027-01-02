@@ -277,6 +277,24 @@ void addSelector_Item(const __FlashStringHelper *option, int index, bool    sele
 
 void addSelector_Item(const String& option, int index, bool    selected, bool    disabled, const String& attr)
 {
+  addSelector_Item(option, String(index), selected, disabled, attr);
+}
+
+void addSelector_Item_index64(const String& option,
+                      uint64_t              index,
+                      bool                  selected,
+                      bool                  disabled,
+                      const String&         attr)
+{
+  addSelector_Item(option, ull2String(index), selected, disabled, attr);
+}
+
+void addSelector_Item(const String& option,
+                      const String& index,
+                      bool          selected,
+                      bool          disabled,
+                      const String& attr)
+{
   addHtml(F("<option "));
   addHtmlAttribute(F("value"), index);
 
@@ -454,11 +472,8 @@ void addRowLabel(LabelType::Enum label) {
 }
 
 void addRowLabelValue(LabelType::Enum label, bool extendedValue) {
-  addRowLabel(getLabel(label));
-  addHtml(extendedValue ? getExtendedValue(label) : getValue(label));
-#if FEATURE_TASKVALUE_UNIT_OF_MEASURE
-  addUnit(getFormUnit(label));
-#endif
+  KeyValueWriter_WebForm writer(true);
+  writer.writeLabel(label, extendedValue);
 }
 
 void addRowLabelValues(const LabelType::Enum labels[], bool extendedValue) {

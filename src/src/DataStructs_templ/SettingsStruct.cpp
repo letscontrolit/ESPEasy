@@ -793,7 +793,6 @@ void SettingsStruct_tmpl<N_TASKS>::clearTask(taskIndex_t task) {
     TaskDeviceSendData[i][task] = false;
   }
   TaskDeviceNumber[task]     = 0u; //.setInvalid();
-  OLD_TaskDeviceID[task]     = 0u; // UNUSED: this can be removed
   TaskDevicePin1[task]       = -1;
   TaskDevicePin2[task]       = -1;
   TaskDevicePin3[task]       = -1;
@@ -921,7 +920,7 @@ bool SettingsStruct_tmpl<N_TASKS>::getPinBootStateIndex(
 
   if (gpio_pin >= 40) {
     index_high = gpio_pin - maxStates + 27 - 39;
-    return true;
+    return (index_high < maxStatesesp32);
   }
 
 #  else // if defined(ESP32_CLASSIC) || defined(ESP32C3)
@@ -1559,6 +1558,7 @@ void SettingsStruct_tmpl<N_TASKS>::setNWPluginID_for_network(ESPEasy::net::netwo
 
       if (ESPEasy::net::validNetworkDriverIndex(NetworkDriverIndex)) {
         struct EventStruct TempEvent;
+        TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
         TempEvent.NetworkIndex = index;
 
         String dummy;

@@ -240,7 +240,7 @@ boolean Plugin_124(uint8_t function, struct EventStruct *event, String& string)
       P124_data_struct *P124_data = static_cast<P124_data_struct *>(getPluginTaskData(event->TaskIndex));
 
       if (nullptr != P124_data) {
-        if (P124_data->isInitialized()) {
+        if (P124_data->isInitialized() && bitRead(P124_CONFIG_FLAGS, P124_FLAGS_EXIT_RELAYS)) {
           P124_data->channelCtrl(get8BitFromUL(P124_CONFIG_FLAGS, P124_FLAGS_EXIT_OFFSET)); // Set relays state
           UserVar.setFloat(event->TaskIndex, 0, P124_data->getChannelState());              // Get relays state
         }
@@ -281,9 +281,10 @@ boolean Plugin_124(uint8_t function, struct EventStruct *event, String& string)
         val   |= (0x1 << P124_CONFIG_RELAY_COUNT);
         state += ull2String(val, 2);
         state.remove(3, 1); // Delete leading 1 we added
-        pluginWebformShowValue(event->TaskIndex, varNr++, label, state, true);
-
-        // success = true;
+        TaskValuesWriterHelper data(event);
+        data.setWriteRegularTaskValuesFirst();
+        data.writeCustom(varNr++, label, state);
+        success = true; // Do not write other taskvalues
       }
       break;
     }

@@ -28,7 +28,7 @@ Another option is to let the ESP provide the clock to the PHY.
 Power pin
 ^^^^^^^^^
 
-On almost all PHY boards, or ESP boards equiped with an ethernet PHY, it is possible to turn the PHY on or off.
+On almost all PHY boards, or ESP boards equipped with an ethernet PHY, it is possible to turn the PHY on or off.
 Either to save energy, or to make sure the external clock is not affecting the ESP boot mode when it restarts.
 
 For example the Olimex ESP32-EVB does have the *external crystal oscillator* connected to GPIO-0, which could boot the ESP32 randomly into UART flash mode.

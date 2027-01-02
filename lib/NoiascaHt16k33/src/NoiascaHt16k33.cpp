@@ -30,7 +30,7 @@ uint8_t Noiasca_ht16k33::begin(uint8_t i2c_addr,  uint8_t numDevices  /* = 1 */)
 #endif
   }
 #endif
-  for (uint8_t i = _i2c_addr; i < _i2c_addr + _numDevices; i++)
+  for (uint16_t i = _i2c_addr; i <= 255 && i < _i2c_addr + _numDevices; i++)
   {
     Wire.beginTransmission(i);
     Wire.write(HT16K33_OSCILATOR_ON);            // turn on oscillator
@@ -84,7 +84,7 @@ void Noiasca_ht16k33::clear(void) {                                 // Clears di
 */
 bool Noiasca_ht16k33::isConnected()                                 
 {
-  for (uint8_t i = _i2c_addr; i < _i2c_addr + _numDevices; i++) {
+  for (uint16_t i = _i2c_addr; i <= 255 && i < _i2c_addr + _numDevices; i++) {
     Wire.beginTransmission(i);
     if (Wire.endTransmission() != 0) // 0 if something ack's at this address
     {

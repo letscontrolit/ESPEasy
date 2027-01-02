@@ -48,7 +48,7 @@ Supported hardware: |P000_usedby_GPIO|
 
   Duration low/high: 1 ... 999 S
 
-  Nr of Repeats: ``-1`` = continous repeat, ``0`` = only single pulse
+  Nr of Repeats: ``-1`` = continuous repeat, ``0`` = only single pulse
   ","
   **To send a *long* pulse to a certain pin.**.
   A long pulse is basically the same as the plain pulse.  Duration is defined in seconds, which makes it more suitable for longer duration.
@@ -75,7 +75,7 @@ Supported hardware: |P000_usedby_GPIO|
 
   Duration low/high: 1 ... 15000 msec
 
-  Nr of Repeats: ``-1`` = continous repeat, ``0`` = only single pulse
+  Nr of Repeats: ``-1`` = continuous repeat, ``0`` = only single pulse
   ","
   **To send a (non blocking) *long* pulse to a certain pin.**
 

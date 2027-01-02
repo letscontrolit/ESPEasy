@@ -7,6 +7,7 @@
 // #######################################################################################################
 
 /** Changelog:
+ * 2026-12-27 tonhuisman: Limit number of Day,Time fields when saving, don't limit Value to 8 bit
  * 2023-12-28 tonhuisman: Exclude some code that won't work for PLUGIN_BUILD_MINIMAL_OTA builds
  * 2023-12-19 tonhuisman: Fix Value input On/Off only to behave exactly like when using a GPIO, except for changing the GPIO state
  * 2023-12-16 tonhuisman: Add support for _GET_CONFIG_VALUE function, with [Clock#GetTimeX] and [Clock#GetValueX], where X is
@@ -190,7 +191,7 @@ boolean Plugin_043(uint8_t function, struct EventStruct *event, String& string)
         else {
           addHtml(strformat(F("Value %d:"), x + 1));
           addNumericBox(concat(F("state"), x),
-                        Cache.getTaskDevicePluginConfig(event->TaskIndex, x), INT_MIN, INT_MAX);
+                        Cache.getTaskDevicePluginConfig(event->TaskIndex, x), INT16_MIN, INT16_MAX); // Stored as int16_t
         }
       }
       success = true;
@@ -199,7 +200,8 @@ boolean Plugin_043(uint8_t function, struct EventStruct *event, String& string)
 
     case PLUGIN_WEBFORM_SAVE:
     {
-      P043_MAX_SETTINGS = getFormItemInt(F("vcount"));
+      const int vcount = getFormItemInt(F("vcount"));
+      P043_MAX_SETTINGS = constrain(vcount, 1, PLUGIN_EXTRACONFIGVAR_MAX);
       P043_SIMPLE_VALUE = isFormItemChecked(F("simpl")) ? 1 : 0;
 
       for (int x = 0; x < P043_MAX_SETTINGS; x++)
@@ -229,15 +231,15 @@ boolean Plugin_043(uint8_t function, struct EventStruct *event, String& string)
     {
       if (P043_MAX_SETTINGS == 0) { P043_MAX_SETTINGS = P043_DEFAULT_MAX; }
 
-      unsigned long clockEvent = (unsigned long)node_time.minute() % 10
-                                 | (unsigned long)(node_time.minute() / 10) << 4
-                                 | (unsigned long)(node_time.hour() % 10) << 8
-                                 | (unsigned long)(node_time.hour() / 10) << 12
-                                 | (unsigned long)node_time.weekday() << 16;
+      uint32_t clockEvent = (uint32_t)node_time.minute() % 10
+                                 | (uint32_t)(node_time.minute() / 10) << 4
+                                 | (uint32_t)(node_time.hour() % 10) << 8
+                                 | (uint32_t)(node_time.hour() / 10) << 12
+                                 | (uint32_t)node_time.weekday() << 16;
 
       for (uint8_t x = 0; x < P043_MAX_SETTINGS; x++)
       {
-        unsigned long clockSet = Cache.getTaskDevicePluginConfigLong(event->TaskIndex, x);
+        uint32_t clockSet = Cache.getTaskDevicePluginConfigLong(event->TaskIndex, x);
 
         # ifndef PLUGIN_BUILD_MINIMAL_OTA
 
@@ -251,7 +253,7 @@ boolean Plugin_043(uint8_t function, struct EventStruct *event, String& string)
 
         if (matchClockEvent(clockEvent, clockSet))
         {
-          uint8_t state = Cache.getTaskDevicePluginConfig(event->TaskIndex, x);
+          int16_t state = Cache.getTaskDevicePluginConfig(event->TaskIndex, x);
 
           if (state != 0)
           {

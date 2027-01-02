@@ -106,7 +106,7 @@ HLW8012 *Plugin_076_hlw = nullptr;
 OversamplingHelper<float>p076_values[P076_NR_OUTPUT_OPTIONS]{};
 int StoredTaskIndex = -1;
 uint8_t p076_read_stage{};
-unsigned long p076_timer{};
+uint32_t p076_timer{};
 
 // Forward declaration helper function
 const __FlashStringHelper* p076_getQueryString(uint8_t value_nr,
@@ -470,8 +470,8 @@ boolean Plugin_076(uint8_t function, struct EventStruct *event, String& string)
         }
       }
 
-      // Set Multipliers
-      ESPEASY_RULES_FLOAT_TYPE hlwMultipliers[3];
+      // Set Multipliers, always stored as double, see Plugin076_LoadMultipliers()
+      double hlwMultipliers[3]{};
       hlwMultipliers[0] = getFormItemFloat(F("currmult"));
       hlwMultipliers[1] = getFormItemFloat(F("voltmult"));
       hlwMultipliers[2] = getFormItemFloat(F("powmult"));

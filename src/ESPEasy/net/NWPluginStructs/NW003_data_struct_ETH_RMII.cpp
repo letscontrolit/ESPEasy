@@ -4,6 +4,7 @@
 
 
 # include "../../../src/ESPEasyCore/ESPEasyGPIO.h"
+# include "../../../src/ESPEasyCore/ESPEasy_Log.h"
 
 # include "../../../src/Globals/Settings.h"
 
@@ -239,15 +240,15 @@ void NW003_data_struct_ETH_RMII::webform_load(EventStruct *event)
     };
     const FormSelectorOptions selector(NR_ELEMENTS(ids), options, ids);
     auto params = NW003_makeWebFormItemParams(NW003_KEY_ETH_PHY_TYPE);
-    params._defaultIntValue = static_cast<int>(EthPhyType_t::notSet);
-    showFormSelector(*_kvs, selector, params);
+    params._defaultValue.setInt(static_cast<int>(EthPhyType_t::notSet));
+    showFormSelector(*_kvs, selector, std::move(params));
   }
   {
     auto params = NW003_makeWebFormItemParams(NW003_KEY_ETH_PHY_ADDR);
-    params._min             = -1;
-    params._max             = 127;
-    params._defaultIntValue = 1;
-    showWebformItem(*_kvs, params);
+    params._min = -1;
+    params._max = 127;
+    params._defaultValue.setInt(1);
+    showWebformItem(*_kvs, std::move(params));
     addFormNote(F("I&sup2;C-address of Ethernet PHY"
                   " (0 or 1 for LAN8720, 31 for TLK110, -1 autodetect)"
                   ));
@@ -317,13 +318,13 @@ void NW003_data_struct_ETH_RMII::webform_load(EventStruct *event)
       indices);
     auto params = NW003_makeWebFormItemParams(NW003_KEY_CLOCK_MODE);
 # if CONFIG_IDF_TARGET_ESP32
-    params._defaultIntValue = static_cast<int>(EthClockMode_t::Ext_crystal_osc);
+    params._defaultValue.setInt(static_cast<int>(EthClockMode_t::Ext_crystal_osc));
 # endif
 # if CONFIG_IDF_TARGET_ESP32P4
-    params._defaultIntValue = static_cast<int>(EthClockMode_t::Ext_crystal);
+    params._defaultValue.setInt(static_cast<int>(EthClockMode_t::Ext_crystal));
 # endif
 
-    showFormSelector(*_kvs, selector, params);
+    showFormSelector(*_kvs, selector, std::move(params));
 
   }
 }
@@ -349,6 +350,7 @@ bool NW003_data_struct_ETH_RMII::init(EventStruct *event)
   _load();
   {
     auto runtime_data = getNWPluginData_static_runtime();
+
     if (runtime_data) {
       runtime_data->clear(event->NetworkIndex);
       IPAddress ip, gateway, sn, dns;
@@ -603,17 +605,6 @@ bool NW003_data_struct_ETH_RMII::ETHConnectRelaxed() {
     ethResetGPIOpins();
 # endif
 
-    IPAddress ip, gateway, sn, dns;
-    if (getStaticIPAddresses(ip, gateway, sn, dns)) {
-      addLog(LOG_LEVEL_INFO, strformat(
-        F("ETH: static IP: %s, GW: %s, SN: %s, DNS:%s"),
-        ip.toString().c_str(),
-        gateway.toString().c_str(),
-        sn.toString().c_str(),
-        dns.toString().c_str()));
-      iface->config(ip, gateway, sn, dns);
-    }
-
     success = iface->begin(
       to_ESP_phy_type(phyType),
       phy_addr,
@@ -623,6 +614,25 @@ bool NW003_data_struct_ETH_RMII::ETHConnectRelaxed() {
       (eth_clock_mode_t)ETH_ClockMode);
 
     // TODO TD-er: When we can set the clock GPIO pin on ESP32-P4, this should also be matched to the Espressif eth_clock_mode_t enum.
+  }
+
+  if (success) {
+    IPAddress ip, gateway, sn, dns;
+
+    if (getStaticIPAddresses(ip, gateway, sn, dns)) {
+      if (loglevelActiveFor(LOG_LEVEL_INFO)) {
+        addLog(LOG_LEVEL_INFO, strformat(
+                 F("ETH: static IP: %s, GW: %s, SN: %s, DNS:%s"),
+                 ip.toString().c_str(),
+                 gateway.toString().c_str(),
+                 sn.toString().c_str(),
+                 dns.toString().c_str()));
+      }
+
+      if (!iface->config(ip, gateway, sn, dns)) {
+        addLog(LOG_LEVEL_ERROR, F("ETH: Failed to apply static IP after interface start"));
+      }
+    }
   }
 
   if (success) {

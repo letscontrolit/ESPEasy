@@ -32,7 +32,7 @@ tTouchObjects::tTouchObjects() :
  * toString: Display-value for the touch action
  ***************************************************************************/
 # if TOUCH_FEATURE_EXTENDED_TOUCH
-const __FlashStringHelper* toString(Touch_action_e action) {
+static const __FlashStringHelper* toString(Touch_action_e action) {
   switch (action) {
     case Touch_action_e::Default: return F("Default");
     case Touch_action_e::ActivateGroup: return F("Activate Group");
@@ -50,7 +50,7 @@ const __FlashStringHelper* toString(Touch_action_e action) {
  * toString: Display-value for the swipe action
  ***************************************************************************/
 # if TOUCH_FEATURE_EXTENDED_TOUCH && TOUCH_FEATURE_SWIPE
-const __FlashStringHelper* toString(Swipe_action_e action) {
+static const __FlashStringHelper* toString(Swipe_action_e action) {
   switch (action) {
     case Swipe_action_e::Up: return F("Up");
     case Swipe_action_e::UpRight: return F("Up-Right");
@@ -636,8 +636,9 @@ int16_t ESPEasy_TouchHandler::getTouchObjectValue(struct EventStruct *event,
   if ((objectNr > -1)
       && bitRead(TouchObjects[objectNr].flags, TOUCH_OBJECT_FLAG_ENABLED)) {
     if (bitRead(TouchObjects[objectNr].flags, TOUCH_OBJECT_FLAG_BUTTON)) {
-      result = TouchObjects[objectNr].TouchStates > 0 &&
-               !bitRead(TouchObjects[objectNr].flags, TOUCH_OBJECT_FLAG_INVERTED) ? 1 : 0;
+      const bool isOn       = TouchObjects[objectNr].TouchStates > 0;
+      const bool isInverted = bitRead(TouchObjects[objectNr].flags, TOUCH_OBJECT_FLAG_INVERTED);
+      result = (isOn != isInverted) ? 1 : 0; // Same value as sent in the event
     } else {
       result = TouchObjects[objectNr].TouchStates;
     }
@@ -717,7 +718,7 @@ bool ESPEasy_TouchHandler::parseRangeToInt16(const String& range,
   tmp = parseString(range, 2);
 
   if (validFrom && validFloatFromString(tmp, rangeTo) &&
-      !essentiallyZero(rangeFrom) && !essentiallyZero(rangeTo)) {
+      !essentiallyEqual(rangeFrom, rangeTo)) {
     lowRange  = static_cast<int16_t>(rangeFrom);
     highRange = static_cast<int16_t>(rangeTo);
     return true;
@@ -2108,10 +2109,10 @@ bool ESPEasy_TouchHandler::plugin_write(struct EventStruct *event,
         arguments = parseString(string, arg);
 
         while (!arguments.isEmpty()) {
-          const int16_t state = getTouchObjectValue(event, arguments);
+          const int8_t objectNr = getTouchObjectIndex(event, arguments, true);
 
-          if (state > -1) {
-            success |= setTouchButtonOnOff(event, arguments, state == 0);
+          if (objectNr > -1) { // Use the internal state, not affected by the Inverted setting
+            success |= setTouchButtonOnOff(event, arguments, TouchObjects[objectNr].TouchStates == 0);
           }
           arguments = parseString(string, ++arg);
         }

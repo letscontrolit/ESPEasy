@@ -14,6 +14,12 @@
 
 #include <Wire.h>
 
+// Last selected I2C bus, clock speed and multiplexer channel(s), needed for I2C_selection_guard
+static uint8_t  selectedI2CBus        = 0;
+static uint32_t selectedI2CClockSpeed = 0; // 0 = nothing selected yet
+#if FEATURE_I2CMULTIPLEXER
+static uint8_t  selectedMuxChannels[getI2CBusCount()]{};
+#endif // if FEATURE_I2CMULTIPLEXER
 
 void initI2C() {
   // configure hardware pins according to eeprom settings.
@@ -86,59 +92,7 @@ void initI2C() {
   I2CSelectHighClockSpeed(0); // Select first interface by default
 }
 
-void I2CSelectHighClockSpeed(uint8_t i2cBus) {
-  const uint32_t clockSpeed = Settings.getI2CClockSpeed(i2cBus);
-
-  I2CSelectClockSpeed(i2cBus, clockSpeed);
-}
-
-void I2CSelectLowClockSpeed(uint8_t i2cBus) {
-  const uint32_t clockSpeed = Settings.getI2CClockSpeedSlow(i2cBus);
-
-  I2CSelectClockSpeed(i2cBus, clockSpeed);
-}
-
-void I2CSelect_Max100kHz_ClockSpeed(uint8_t i2cBus) {
-  const uint32_t clockSpeed      = Settings.getI2CClockSpeed(i2cBus);
-  const uint32_t clockSpeed_Slow = Settings.getI2CClockSpeedSlow(i2cBus);
-
-  if (clockSpeed <= 100000) {
-    I2CSelectHighClockSpeed(i2cBus);
-  } else if (clockSpeed_Slow <= 100000) {
-    I2CSelectLowClockSpeed(i2cBus);
-  } else {
-    I2CSelectClockSpeed(i2cBus, 100000);
-  }
-}
-
-void I2CSelectClockSpeed(uint8_t i2cBus, uint32_t clockFreq) {
-  const int8_t   i2c_sda           = Settings.getI2CSdaPin(i2cBus);
-  const int8_t   i2c_scl           = Settings.getI2CSclPin(i2cBus);
-  const uint32_t ClockStretchLimit = Settings.getI2CClockStretch(i2cBus);
-
-  I2CBegin(i2c_sda, i2c_scl, clockFreq, ClockStretchLimit);
-}
-
-void I2CForceResetBus_swap_pins(uint8_t i2cBus, uint8_t address) {
-#if FEATURE_CLEAR_I2C_STUCK
-
-  if (!Settings.EnableClearHangingI2Cbus()) { return; }
-#endif // if FEATURE_CLEAR_I2C_STUCK
-
-  // As a final work-around, we temporary swap SDA and SCL, perform a scan and return pin order.
-  const int8_t   i2c_sda           = Settings.getI2CSdaPin(i2cBus);
-  const int8_t   i2c_scl           = Settings.getI2CSclPin(i2cBus);
-  const uint32_t ClockStretchLimit = Settings.getI2CClockStretch(i2cBus);
-
-  I2CBegin(i2c_scl, i2c_sda, 100000, ClockStretchLimit);
-  I2C_wakeup(address);
-  delay(1);
-
-  // Now we switch back to the correct pins
-  I2CSelectClockSpeed(i2cBus, 100000);
-}
-
-void I2CBegin(int8_t sda, int8_t scl, uint32_t clockFreq, uint32_t clockStretch) {
+static void I2CBegin(int8_t sda, int8_t scl, uint32_t clockFreq, uint32_t clockStretch) {
   #ifdef ESP32
   uint32_t lastI2CClockSpeed = Wire.getClock();
   #else // ifdef ESP32
@@ -209,6 +163,64 @@ void I2CBegin(int8_t sda, int8_t scl, uint32_t clockFreq, uint32_t clockStretch)
   }
 }
 
+static void I2CSelectClockSpeed(uint8_t i2cBus, uint32_t clockFreq) {
+  const int8_t   i2c_sda           = Settings.getI2CSdaPin(i2cBus);
+  const int8_t   i2c_scl           = Settings.getI2CSclPin(i2cBus);
+  const uint32_t ClockStretchLimit = Settings.getI2CClockStretch(i2cBus);
+
+  I2CBegin(i2c_sda, i2c_scl, clockFreq, ClockStretchLimit);
+
+  selectedI2CBus        = i2cBus;
+  selectedI2CClockSpeed = clockFreq;
+}
+
+void I2CSelectHighClockSpeed(uint8_t i2cBus) {
+  const uint32_t clockSpeed = Settings.getI2CClockSpeed(i2cBus);
+
+  I2CSelectClockSpeed(i2cBus, clockSpeed);
+}
+
+void I2CSelectLowClockSpeed(uint8_t i2cBus) {
+  const uint32_t clockSpeed = Settings.getI2CClockSpeedSlow(i2cBus);
+
+  I2CSelectClockSpeed(i2cBus, clockSpeed);
+}
+
+void I2CSelect_Max100kHz_ClockSpeed(uint8_t i2cBus) {
+  const uint32_t clockSpeed      = Settings.getI2CClockSpeed(i2cBus);
+  const uint32_t clockSpeed_Slow = Settings.getI2CClockSpeedSlow(i2cBus);
+
+  if (clockSpeed <= 100000) {
+    I2CSelectHighClockSpeed(i2cBus);
+  } else if (clockSpeed_Slow <= 100000) {
+    I2CSelectLowClockSpeed(i2cBus);
+  } else {
+    I2CSelectClockSpeed(i2cBus, 100000);
+  }
+}
+
+
+void I2CForceResetBus_swap_pins(uint8_t i2cBus, uint8_t address) {
+#if FEATURE_CLEAR_I2C_STUCK
+
+  if (!Settings.EnableClearHangingI2Cbus()) { return; }
+#endif // if FEATURE_CLEAR_I2C_STUCK
+
+  // As a final work-around, we temporary swap SDA and SCL, perform a scan and return pin order.
+  const int8_t   i2c_sda           = Settings.getI2CSdaPin(i2cBus);
+  const int8_t   i2c_scl           = Settings.getI2CSclPin(i2cBus);
+  const uint32_t ClockStretchLimit = Settings.getI2CClockStretch(i2cBus);
+
+  I2CBegin(i2c_scl, i2c_sda, 100000, ClockStretchLimit);
+  I2C_wakeup(address);
+  delay(1);
+
+  // Now we switch back to the correct pins
+  I2CSelectClockSpeed(i2cBus, 100000);
+}
+
+
+
 #if FEATURE_I2CMULTIPLEXER
 
 // Check if the I2C Multiplexer is enabled
@@ -218,6 +230,7 @@ bool isI2CMultiplexerEnabled(uint8_t i2cBus) {
 }
 
 // Reset the I2C Multiplexer, if a pin is assigned for that. Pulled to low to force a reset.
+/*
 void I2CMultiplexerReset(uint8_t i2cBus) {
   const uint8_t Multiplexer_ResetPin = Settings.getI2CMultiplexerResetPin(i2cBus);
 
@@ -227,9 +240,10 @@ void I2CMultiplexerReset(uint8_t i2cBus) {
     digitalWrite(Multiplexer_ResetPin, HIGH);
   }
 }
+  */
 
 // Shift the bit in the right position when selecting a single channel
-uint8_t I2CMultiplexerShiftBit(uint8_t i2cBus, uint8_t i) {
+static uint8_t I2CMultiplexerShiftBit(uint8_t i2cBus, uint8_t i) {
   uint8_t toWrite               = 0;
   const int8_t Multiplexer_Type = Settings.getI2CMultiplexerType(i2cBus);
 
@@ -315,6 +329,10 @@ void SetI2CMultiplexer(uint8_t i2cBus, uint8_t toWrite) {
 
     I2C_write8(Multiplexer_Addr, toWrite);
 
+    if (i2cBus < getI2CBusCount()) {
+      selectedMuxChannels[i2cBus] = toWrite;
+    }
+
     // FIXME TD-er: We must check if the chip needs some time to set the output. (delay?)
   }
 }
@@ -349,4 +367,31 @@ bool I2CMultiplexerPortSelectedForTask(taskIndex_t taskIndex) {
 }
 
 #endif
+
+I2C_selection_guard::I2C_selection_guard()
+  : _clockSpeed(selectedI2CClockSpeed), _i2cBus(selectedI2CBus)
+{
+  #if FEATURE_I2CMULTIPLEXER
+
+  for (uint8_t i2cBus = 0; i2cBus < getI2CBusCount(); ++i2cBus) {
+    _muxChannels[i2cBus] = selectedMuxChannels[i2cBus];
+  }
+  #endif // if FEATURE_I2CMULTIPLEXER
+}
+
+I2C_selection_guard::~I2C_selection_guard()
+{
+  #if FEATURE_I2CMULTIPLEXER
+
+  // First restore the multiplexer, as that is on the bus that is still selected
+  if ((selectedI2CBus < getI2CBusCount()) && (_muxChannels[selectedI2CBus] != selectedMuxChannels[selectedI2CBus])) {
+    SetI2CMultiplexer(selectedI2CBus, _muxChannels[selectedI2CBus]);
+  }
+  #endif // if FEATURE_I2CMULTIPLEXER
+
+  if ((_clockSpeed != 0) && ((_i2cBus != selectedI2CBus) || (_clockSpeed != selectedI2CClockSpeed))) {
+    I2CSelectClockSpeed(_i2cBus, _clockSpeed);
+  }
+}
+
 #endif

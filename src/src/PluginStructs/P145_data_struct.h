@@ -109,6 +109,9 @@ private:
 
 public:
 
+  P145_data_struct() = default;
+  virtual ~P145_data_struct();
+
   float readValue(float temperature,
                   float humidity);
   bool  plugin_init();
@@ -124,8 +127,8 @@ public:
                                     int heaterPin);
   float               getCalibrationValue() const;
   float               getAutoCalibrationValue() const;
-  static const String getTypeName(int stype);
-  static const String getGasName(int stype);
+  static const __FlashStringHelper * getTypeName(int stype);
+  static const __FlashStringHelper * getGasName(int stype);
   static int          getNbrOfTypes();
   void                dump() const;
   void                heaterControl(void);

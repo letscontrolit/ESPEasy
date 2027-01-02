@@ -1023,7 +1023,7 @@ bool IRrecv::decodePanasonicAC32(decode_results *results, uint16_t offset,
 
   // Match all the expected data blocks.
   for (uint16_t block = 0;
-       block < sections * blocks_per_section;
+       block < static_cast<uint16_t>(sections * blocks_per_section);
        block++) {
     prev_section_data = section_data;
     uint16_t used = matchGeneric(results->rawbuf + offset, &section_data,

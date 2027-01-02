@@ -22,7 +22,7 @@ int maxNrDecimals_fpType(const double& value)
   int res       = ESPEASY_DOUBLE_NR_DECIMALS;
   double factor = 1;
 
-  while ((value / factor) > 10 && res > 2) {
+  while ((std::abs(value) / factor) > 10 && res > 2) {
     factor *= 10.0;
     --res;
   }
@@ -34,11 +34,24 @@ int maxNrDecimals_fpType(const float& value)
   int res       = ESPEASY_FLOAT_NR_DECIMALS;
   float factor = 1;
 
-  while ((value / factor) > 10 && res > 2) {
+  while ((std::abs(value) / factor) > 10 && res > 2) {
     factor *= 10.0f;
     --res;
   }
   return res;
+}
+
+int quick_pow10(uint8_t n)
+{
+    static int pow10[] = {
+        1, 10, 100, 1000, 10000, 
+        100000, 1000000, 10000000, 100000000, 1000000000
+    };
+
+    constexpr uint8_t max_n = NR_ELEMENTS(pow10) - 1;
+
+    if (n <= max_n) return pow10[n]; 
+    return pow10[max_n - 1];
 }
 
 uint64_t computeDecimalFactorForDecimals(int nrDecimals)
@@ -52,12 +65,12 @@ uint64_t computeDecimalFactorForDecimals(int nrDecimals)
 }
 
 #if FEATURE_USE_DOUBLE_AS_ESPEASY_RULES_FLOAT_TYPE
-double estimateDoubleEpsilon(const double& a, const double& b)
+static double estimateDoubleEpsilon(const double& a, const double& b)
 {
   return std::max(std::abs(a), std::abs(b)) * ESPEASY_DOUBLE_EPSILON;
 }
 #endif
-float estimateEpsilon(const float& a, const float& b)
+static float estimateEpsilon(const float& a, const float& b)
 {
   return std::max(std::abs(a), std::abs(b)) * ESPEASY_FLOAT_EPSILON;
 }

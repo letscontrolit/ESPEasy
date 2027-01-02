@@ -1,6 +1,6 @@
 #include "../DataTypes/IntendedRebootReason.h"
 
-const __FlashStringHelper * toString_f(IntendedRebootReason_e reason) {
+static const __FlashStringHelper * toString_f(IntendedRebootReason_e reason) {
   switch (reason) {
     case IntendedRebootReason_e::DeepSleep:              return F("DeepSleep");
     case IntendedRebootReason_e::DelayedReboot:          return F("DelayedReboot");
@@ -11,6 +11,7 @@ const __FlashStringHelper * toString_f(IntendedRebootReason_e reason) {
     case IntendedRebootReason_e::RestoreSettings:        return F("RestoreSettings");
     case IntendedRebootReason_e::OTA_error:              return F("OTA_error");
     case IntendedRebootReason_e::ConnectionFailuresThreshold: return F("ConnectionFailuresThreshold");
+    case IntendedRebootReason_e::NoDHCP:                 return F("NoDHCP");
   }
   return F("");
 }

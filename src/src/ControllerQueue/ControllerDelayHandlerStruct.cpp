@@ -1,5 +1,8 @@
 #include "../ControllerQueue/ControllerDelayHandlerStruct.h"
 
+#include "../CustomBuild/ESPEasyLimits.h"
+#include "../Globals/Settings.h"
+
 
 ControllerDelayHandlerStruct::ControllerDelayHandlerStruct() :
   lastSend(0),
@@ -257,6 +260,25 @@ size_t ControllerDelayHandlerStruct::getQueueMemorySize() const {
     }
   }
   return totalSize;
+}
+
+bool ControllerDelayHandlerStruct::removeController(cpluginID_t cpluginID, controllerIndex_t controller_idx) {
+  for (auto it = sendQueue.begin(); it != sendQueue.end();) {
+    if ((it->get() != nullptr) && (it->get()->_controller_idx == controller_idx)) {
+      if (it == sendQueue.begin()) { attempt = 0; }
+      it = sendQueue.erase(it);
+    } else {
+      ++it;
+    }
+  }
+
+  // The exiting controller may still be marked as enabled, so must be skipped here.
+  for (controllerIndex_t x = 0; x < CONTROLLER_MAX; ++x) {
+    if ((x != controller_idx) && Settings.ControllerEnabled[x] && (Settings.Protocol[x] == cpluginID)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 void ControllerDelayHandlerStruct::process(

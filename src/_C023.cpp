@@ -131,7 +131,7 @@ bool CPlugin_023(CPlugin::Function function, struct EventStruct *event, String& 
         delete C023_data;
         C023_data = nullptr;
       }
-      exit_c023_delay_queue();
+      exit_c023_delay_queue(event->ControllerIndex);
       break;
     }
 
@@ -420,9 +420,8 @@ bool C023_init(struct EventStruct *event) {
   if (customConfig->getJoinMethod() == LoRa_Helper::LoRaWAN_JoinMethod::OTAA) {
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
       addLogMove(LOG_LEVEL_INFO, strformat(
-                   F("OTAA: AppEUI: %s AppKey: %s DevEUI: %s"),
+                   F("OTAA: AppEUI: %s AppKey: *** DevEUI: %s"),
                    AppEUI.c_str(),
-                   AppKey.c_str(),
                    customConfig->DeviceEUI));
     }
 
@@ -451,6 +450,8 @@ bool C023_init(struct EventStruct *event) {
 bool do_process_c023_delay_queue(cpluginID_t cpluginID, const Queue_element_base& element_base, ControllerSettingsStruct& ControllerSettings) {
   const C023_queue_element& element = static_cast<const C023_queue_element&>(element_base);
 // *INDENT-ON*
+if (C023_data == nullptr) { return false; }
+
 uint8_t pl           = (element.packed.length() / 2);
 float   airtime_ms   = C023_data->getLoRaAirTime(pl);
 bool    mustSetDelay = false;
@@ -463,7 +464,7 @@ if (!C023_data->command_finished()) {
 
   if (success) {
     if (airtime_ms > 0.0f) {
-      ADD_TIMER_STAT(C023_AIR_TIME, static_cast<unsigned long>(airtime_ms * 1000));
+      ADD_TIMER_STAT(C023_AIR_TIME, static_cast<uint32_t>(airtime_ms * 1000));
 
       if (loglevelActiveFor(LOG_LEVEL_INFO)) {
         String log = F("LoRaWAN : Payload Length: ");

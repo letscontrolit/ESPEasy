@@ -358,7 +358,7 @@ void Adafruit_PCD8544::display(void) {
     }
   }
 
-  for (uint8_t page = (yUpdateMin / 8); page < (yUpdateMax / 8) + 1; page++) {
+  for (uint8_t page = (yUpdateMin / 8); page < static_cast<uint8_t>((yUpdateMax / 8) + 1); page++) {
     command(PCD8544_SETYADDR | page);
 
     uint8_t startcol = xUpdateMin;

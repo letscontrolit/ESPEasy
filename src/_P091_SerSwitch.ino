@@ -272,7 +272,7 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
         Plugin_091_cmddbl   = PCONFIG(3);
         Plugin_091_ipd      = PCONFIG(4);
         const int bauds[]              = { 9600, 19200, 115200, 1200, 2400, 4800, 38400, 57600 };
-        unsigned long Plugin_091_speed = bauds[PCONFIG(2)];
+        uint32_t Plugin_091_speed = bauds[PCONFIG(2)];
         ESPEASY_SERIAL_0.begin(Plugin_091_speed, SERIAL_8N1);
         log += strformat(F(" LCTech %d baud %d btn"), Plugin_091_speed, Plugin_091_numrelay);
       } else
@@ -445,12 +445,16 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
 
                   if (bytes_read == 10) {
                     if (serial_buf[5] == 5) {
-                      uint8_t btnnum = (serial_buf[6] - 1);
-                      Plugin_091_ostate[btnnum]      = Plugin_091_switchstate[btnnum];
-                      Plugin_091_switchstate[btnnum] = serial_buf[10];
-                      Plugin_091_commandstate        = 2; bytes_read = 0;
+                      const uint8_t btnnum   = (serial_buf[6] - 1);
+                      const bool validBtnnum = btnnum < NR_ELEMENTS(Plugin_091_switchstate); // Ignore other numbers
 
-                      if (Plugin_091_ostate[btnnum] != Plugin_091_switchstate[btnnum]) {
+                      if (validBtnnum) {
+                        Plugin_091_ostate[btnnum]      = Plugin_091_switchstate[btnnum];
+                        Plugin_091_switchstate[btnnum] = serial_buf[10];
+                      }
+                      Plugin_091_commandstate = 2; bytes_read = 0;
+
+                      if (validBtnnum && (Plugin_091_ostate[btnnum] != Plugin_091_switchstate[btnnum])) {
                         log = F("SerSW   : State");
 
                         switch (btnnum) {
@@ -492,12 +496,16 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
 
                   if (bytes_read == 13) {
                     if (serial_buf[5] == 8) {
-                      uint8_t btnnum = (serial_buf[6] - 1);
-                      Plugin_091_ostate[btnnum]      = Plugin_091_switchstate[btnnum];
-                      Plugin_091_switchstate[btnnum] = serial_buf[13];
-                      Plugin_091_commandstate        = 2; bytes_read = 0;
+                      const uint8_t btnnum   = (serial_buf[6] - 1);
+                      const bool validBtnnum = btnnum < NR_ELEMENTS(Plugin_091_switchstate); // Ignore other numbers
 
-                      if (Plugin_091_ostate[btnnum] != Plugin_091_switchstate[btnnum]) {
+                      if (validBtnnum) {
+                        Plugin_091_ostate[btnnum]      = Plugin_091_switchstate[btnnum];
+                        Plugin_091_switchstate[btnnum] = serial_buf[13];
+                      }
+                      Plugin_091_commandstate = 2; bytes_read = 0;
+
+                      if (validBtnnum && (Plugin_091_ostate[btnnum] != Plugin_091_switchstate[btnnum])) {
                         log = F("SerSW   : Dimmer");
 
                         switch (btnnum) {
@@ -571,13 +579,17 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
 
       if (Plugin_091_init)
       {
+        if (equals(command, F("relay")) || equals(command, F("relaypulse")) || equals(command, F("relaylongpulse"))) {
+          if ((event->Par1 < 0) || (event->Par1 >= Plugin_091_numrelay)) {
+            addLog(LOG_LEVEL_ERROR, concat(F("SerSW   : Invalid relay number "), event->Par1));
+            break;
+          }
+          rnum = event->Par1;
+        }
+
         if (equals(command, F("relay"))) // deal with relay change command
         {
           success = true;
-
-          if ((event->Par1 >= 0) && (event->Par1 < Plugin_091_numrelay)) {
-            rnum = event->Par1;
-          }
 
           if ((event->Par2 == 0) || (event->Par2 == 1)) {
             rcmd = event->Par2;
@@ -627,10 +639,6 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
         {
           success = true;
 
-          if ((event->Par1 >= 0) && (event->Par1 < Plugin_091_numrelay)) {
-            rnum = event->Par1;
-          }
-
           if ((event->Par2 == 0) || (event->Par2 == 1)) {
             rcmd = event->Par2;
           }
@@ -678,10 +686,6 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
         {
           success = true;
 
-          if ((event->Par1 >= 0) && (event->Par1 < Plugin_091_numrelay)) {
-            rnum = event->Par1;
-          }
-
           if ((event->Par2 == 0) || (event->Par2 == 1)) {
             rcmd = event->Par2;
           }
@@ -692,7 +696,7 @@ boolean Plugin_091(uint8_t function, struct EventStruct *event, String& string)
           if (Plugin_091_globalpar0 < SER_SWITCH_LCTECH) {
             par3 = Plugin_091_globalpar1;
           }
-          unsigned long timer = event->Par3 * 1000;
+          uint32_t timer = event->Par3 * 1000;
 
           sendmcucommand(rnum, rcmd, Plugin_091_globalpar0, par3); // init state
           // Scheduler.setPluginTimer(timer, PLUGIN_ID_091, rnum, !rcmd);

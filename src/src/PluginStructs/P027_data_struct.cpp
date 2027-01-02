@@ -133,9 +133,9 @@ void P027_data_struct::setCalibration_26V_8A() {
 
 # if P027_FEATURE_POWERDOWN
 void P027_data_struct::setPowerDown() {
-  uint16_t value;
+  uint16_t value{};
 
-  wireReadRegister(INA219_REG_CONFIG, &value);
+  if (!wireReadRegister(INA219_REG_CONFIG, &value)) { return; }
 
   // Set Config register to power down mode == lowest 3 bits 0
   value &= ~INA219_CONFIG_MODE_MASK;
@@ -143,10 +143,10 @@ void P027_data_struct::setPowerDown() {
   wireWriteRegister(INA219_REG_CONFIG, value);
 }
 
-void P027_data_struct::setActiveMode() {
-  uint16_t value;
+bool P027_data_struct::setActiveMode() {
+  uint16_t value{};
 
-  wireReadRegister(INA219_REG_CONFIG, &value);
+  if (!wireReadRegister(INA219_REG_CONFIG, &value)) { return false; }
 
   // Set Config register in the default continuous reading mode
   value &= ~INA219_CONFIG_MODE_MASK;
@@ -154,28 +154,29 @@ void P027_data_struct::setActiveMode() {
 
   wireWriteRegister(INA219_REG_CONFIG, value);
   delay(1); // Allow at least 40 microseconds to recover from powerdown mode
+  return true;
 }
 
 # endif // if P027_FEATURE_POWERDOWN
 
-int16_t P027_data_struct::getBusVoltage_raw() {
-  uint16_t value;
+int16_t P027_data_struct::getBusVoltage_raw(bool& is_ok) {
+  uint16_t value{};
 
-  wireReadRegister(INA219_REG_BUSVOLTAGE, &value);
+  if (!wireReadRegister(INA219_REG_BUSVOLTAGE, &value)) { is_ok = false; }
 
   // Shift to the right 3 to drop CNVR and OVF and multiply by LSB
   return (int16_t)((value >> 3) * 4);
 }
 
-int16_t P027_data_struct::getShuntVoltage_raw() {
-  uint16_t value;
+int16_t P027_data_struct::getShuntVoltage_raw(bool& is_ok) {
+  uint16_t value{};
 
-  wireReadRegister(INA219_REG_SHUNTVOLTAGE, &value);
+  if (!wireReadRegister(INA219_REG_SHUNTVOLTAGE, &value)) { is_ok = false; }
   return (int16_t)value;
 }
 
-int16_t P027_data_struct::getCurrent_raw() {
-  uint16_t value;
+int16_t P027_data_struct::getCurrent_raw(bool& is_ok) {
+  uint16_t value{};
 
   // Sometimes a sharp load will reset the INA219, which will
   // reset the cal register, meaning CURRENT and POWER will
@@ -184,26 +185,26 @@ int16_t P027_data_struct::getCurrent_raw() {
   wireWriteRegister(INA219_REG_CALIBRATION, calValue);
 
   // Now we can safely read the CURRENT register!
-  wireReadRegister(INA219_REG_CURRENT, &value);
+  if (!wireReadRegister(INA219_REG_CURRENT, &value)) { is_ok = false; }
 
   return (int16_t)value;
 }
 
-float P027_data_struct::getShuntVoltage_mV() {
+float P027_data_struct::getShuntVoltage_mV(bool& is_ok) {
   int16_t value;
 
-  value = P027_data_struct::getShuntVoltage_raw();
+  value = P027_data_struct::getShuntVoltage_raw(is_ok);
   return value * 0.01f;
 }
 
-float P027_data_struct::getBusVoltage_V() {
-  int16_t value = getBusVoltage_raw();
+float P027_data_struct::getBusVoltage_V(bool& is_ok) {
+  int16_t value = getBusVoltage_raw(is_ok);
 
   return value * 0.001f;
 }
 
-float P027_data_struct::getCurrent_mA() {
-  float valueDec = getCurrent_raw();
+float P027_data_struct::getCurrent_mA(bool& is_ok) {
+  float valueDec = getCurrent_raw(is_ok);
 
   valueDec /= currentDivider_mA;
   return valueDec;
@@ -214,19 +215,24 @@ void P027_data_struct::wireWriteRegister(uint8_t reg, uint16_t value)
   I2C_write16_reg(i2caddr, reg, value);
 }
 
-void P027_data_struct::wireReadRegister(uint8_t reg, uint16_t *value)
+bool P027_data_struct::wireReadRegister(uint8_t reg, uint16_t *value)
 {
   // FIXME TD-er: Must add a function in I2C_access to allow for some delay between calls
   Wire.beginTransmission(i2caddr);
   Wire.write(reg); // Register
-  Wire.endTransmission();
+
+  if (Wire.endTransmission() != 0) { return false; }
 
   delay(1);        // Max 12-bit conversion time is 586us per sample
 
-  Wire.requestFrom(i2caddr, (uint8_t)2);
+  if (Wire.requestFrom(i2caddr, (uint8_t)2) != 2) { return false; }
 
   // Shift values to create properly formed integer
-  *value = ((Wire.read() << 8) | Wire.read());
+  const uint8_t msb = Wire.read();
+  const uint8_t lsb = Wire.read();
+
+  *value = (msb << 8) | lsb;
+  return true;
 }
 
 #endif // ifdef USES_P027

@@ -298,6 +298,7 @@
 //  #define DEFAULT_PROVISIONING_FETCH_RULES4      false
 //  #define DEFAULT_PROVISIONING_FETCH_NOTIFICATIONS false
 //  #define DEFAULT_PROVISIONING_FETCH_SECURITY     false
+//  #define DEFAULT_PROVISIONING_FETCH_DEV_SECURITY false
 //  #define DEFAULT_PROVISIONING_FETCH_CONFIG       false
 //  #define DEFAULT_PROVISIONING_FETCH_PROVISIONING false
 //  #define DEFAULT_PROVISIONING_FETCH_FIRMWARE     false
@@ -350,6 +351,7 @@
 #define MENU_INDEX_RULES_VISIBLE         false
 #define MENU_INDEX_NOTIFICATIONS_VISIBLE false
 #define MENU_INDEX_TOOLS_VISIBLE         false
+#define MENU_INDEX_LOGOUT_VISIBLE        false
 */
 
 #define MAIN_PAGE_SHOW_SYSINFO_BUTTON    true
@@ -550,6 +552,9 @@ static const char DATA_ESPEASY_DEFAULT_MIN_CSS[] PROGMEM = {
 // #define USES_P114   // VEML6075
 // #define USES_P115   // MAX1704x
 // #define USES_P116   // ST77xx
+// #define P116_EXTRA_ST7789   // Alternative ST7789 drivers
+// #define P116_EXTRA_ST7735   // Alternative ST7735 drivers
+// #define P116_EXTRA_ST7796   // Alternative ST7796 drivers
 // #define USES_P117   // SCD30
 // #define USES_P118   // Itho
 // #define USES_P119   // ITG3205 Gyro

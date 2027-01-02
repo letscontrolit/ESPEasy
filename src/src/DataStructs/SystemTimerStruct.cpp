@@ -6,7 +6,7 @@
 
 // Rules Timer use
 // ***************
-systemTimerStruct::systemTimerStruct(int recurringCount, unsigned long msecFromNow, unsigned int timerIndex, int alternateInterval) :
+systemTimerStruct::systemTimerStruct(int recurringCount, uint32_t msecFromNow, unsigned int timerIndex, int alternateInterval) :
   _recurringCount(recurringCount), _interval(msecFromNow), _timerIndex(timerIndex), _remainder(0), _loopCount(1), _alternateInterval(
     alternateInterval)
 {
@@ -36,6 +36,7 @@ systemTimerStruct::systemTimerStruct(int recurringCount, unsigned long msecFromN
 
 struct EventStruct systemTimerStruct::toEvent() const {
   struct EventStruct TempEvent(static_cast<taskIndex_t>(_index));
+  // FIXME TD-er: Must also keep track of source
 
   TempEvent.Par1 = _recurringCount;
   TempEvent.Par2 = _interval;
@@ -47,6 +48,7 @@ struct EventStruct systemTimerStruct::toEvent() const {
 
 struct EventStruct systemTimerStruct::toNetworkEvent() const {
   struct EventStruct TempEvent;
+  // FIXME TD-er: Must also keep track of source
 
   TempEvent.NetworkIndex = _index;
 

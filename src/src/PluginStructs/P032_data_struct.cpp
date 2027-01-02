@@ -50,7 +50,7 @@ void P032_data_struct::read_prom() {
 // **************************************************************************/
 // Read analog/digital converter
 // **************************************************************************/
-unsigned long P032_data_struct::read_adc(unsigned char aCMD)
+uint32_t P032_data_struct::read_adc(unsigned char aCMD)
 {
   I2C_write8(i2cAddress, MS5xxx_CMD_ADC_CONV + aCMD); // start DAQ and conversion of ADC data
 
@@ -76,7 +76,7 @@ unsigned long P032_data_struct::read_adc(unsigned char aCMD)
 // Readout
 // **************************************************************************/
 void P032_data_struct::readout() {
-  unsigned long D1 = 0, D2 = 0;
+  uint32_t D1 = 0, D2 = 0;
 
   ESPEASY_RULES_FLOAT_TYPE dT;
   ESPEASY_RULES_FLOAT_TYPE Offset;
@@ -97,7 +97,7 @@ void P032_data_struct::readout() {
   ESPEASY_RULES_FLOAT_TYPE T2 = 0., OFF2 = 0., SENS2 = 0.;
 
   if (ms5611_temperature < 2000) {
-    T2 = dT * dT / static_cast<ESPEASY_RULES_FLOAT_TYPE>(1 << 31);
+    T2 = dT * dT / static_cast<ESPEASY_RULES_FLOAT_TYPE>(1u << 31);
     const ESPEASY_RULES_FLOAT_TYPE temp_20deg = ms5611_temperature - 2000;
     OFF2  = 5.0 * temp_20deg * temp_20deg / static_cast<ESPEASY_RULES_FLOAT_TYPE>(1 << 1);
     SENS2 = 5.0 * temp_20deg * temp_20deg / static_cast<ESPEASY_RULES_FLOAT_TYPE>(1 << 2);

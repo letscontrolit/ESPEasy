@@ -400,8 +400,9 @@ boolean Plugin_021(uint8_t function, struct EventStruct *event, String& string)
       # ifndef P021_MIN_BUILD_SIZE
       const bool isRemote = equals(command, F("remote"));
 
-      if (isRemote) {
-        P021_remote[event->TaskIndex] = !essentiallyZero(result); // FIXME result is always 0.0 here!?
+      if (isRemote && !isError(Calculate(value, result))) {
+        P021_remote[event->TaskIndex] = !essentiallyZero(result);
+        success                       = true;
       }
       # endif // ifndef P021_MIN_BUILD_SIZE
 
@@ -737,7 +738,7 @@ void P021_evaluate(struct EventStruct *event)
 
           if (P021_check_off(value, setpoint, hysteresis, invert_input, symetric_hyst, remote_state))
           {
-            if ((beyond_min_time) && (!extend_at_end))
+            if (isnan(value) || ((beyond_min_time) && (!extend_at_end)))
             {
               timestamp         = millis();
               new_control_state = P021_control_state::P021_STATE_IDLE;
@@ -946,6 +947,7 @@ bool P021_check_on(float value, float setpoint, float hysteresis, bool invert, b
 bool P021_check_off(float value, float setpoint, float hysteresis, bool invert, bool symetric, bool force)
 {
   if (force) { return false; }
+  if (isnan(value)) { return true; }
   const float Threshold = symetric
     ? P021_symetric_threshold(setpoint, hysteresis, !invert)
     : setpoint + ((invert ? 1.0f : -1.0f) * hysteresis);

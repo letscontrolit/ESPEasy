@@ -437,12 +437,16 @@ bool P122_data_struct::readValue(uint16_t& value)
     return false;
   }
 
-  if (crc8(buffer, 2) == buffer[2])
+  if (crc8(buffer, 2) != buffer[2])
   {
-    value  = buffer[0] << 8;
-    value += buffer[1];
-    value &= 0xFFFC;
+    addLog(LOG_LEVEL_ERROR, F("SHT2x : Checksum error"));
+    return false;
   }
+
+  // TODO TD-er: Use getUint16FromBigEndianByteStream
+  value  = buffer[0] << 8;
+  value += buffer[1];
+  value &= 0xFFFC;
   return true;
 }
 
@@ -550,7 +554,7 @@ bool P122_data_struct::writeUserReg()
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
 
-unsigned long P122_data_struct::getTempDuration()
+uint32_t P122_data_struct::getTempDuration()
 {
   //  Datasheet table 7
   switch (_resolution)
@@ -565,7 +569,7 @@ unsigned long P122_data_struct::getTempDuration()
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
 // Calculate the minimum delay for humidity measurement (depends on the resolution)
-unsigned long P122_data_struct::getHumDuration()
+uint32_t P122_data_struct::getHumDuration()
 {
   // Datasheet table 7
   switch (_resolution)

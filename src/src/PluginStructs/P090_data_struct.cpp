@@ -219,7 +219,7 @@ CCS811Core::status CCS811::begin(void)
   }
 
   // Write 0 bytes to this register to start app
-  if (I2C_write8(I2CAddress, CSS811_APP_START) != 0)
+  if (!I2C_write8(I2CAddress, CSS811_APP_START))
   {
     return SENSOR_I2C_ERROR;
   }
@@ -252,6 +252,7 @@ CCS811Core::status CCS811::readAlgorithmResults(void)
   // Data ordered:
   // co2MSB, co2LSB, tvocMSB, tvocLSB
 
+  // TODO TD-er: Use getUint16FromBigEndianByteStream
   CO2  = ((uint16_t)data[CSS811_ALG_RESULT_DATA + 0] << 8) | data[CSS811_ALG_RESULT_DATA + 1];
   tVOC = ((uint16_t)data[CSS811_ALG_RESULT_DATA + 2] << 8) | data[CSS811_ALG_RESULT_DATA + 3];
   return SENSOR_SUCCESS;
@@ -462,10 +463,12 @@ CCS811Core::status CCS811::readNTC(void)
     return SENSOR_I2C_ERROR;
   }
 
+  // TODO TD-er: Use getUint16FromBigEndianByteStream
   vrefCounts = (static_cast<uint16_t>(data[CSS811_NTC + 0]) << 8) | data[CSS811_NTC + 1];
 
   // ESPEASY_SERIAL_0.print("vrefCounts: ");
   // ESPEASY_SERIAL_0.println(vrefCounts);
+  // TODO TD-er: Use getUint16FromBigEndianByteStream
   ntcCounts = (static_cast<uint16_t>(data[CSS811_NTC + 2]) << 8) | data[CSS811_NTC + 3];
 
   // ESPEASY_SERIAL_0.print("ntcCounts: ");
@@ -476,7 +479,7 @@ CCS811Core::status CCS811::readNTC(void)
 
   // Code from Milan Malesevic and Zoran Stupic, 2011,
   // Modified by Max Mayfield,
-  _temperature = log(static_cast<long>(resistance));
+  _temperature = log(static_cast<int32_t>(resistance));
   _temperature = 1  / (0.001129148f + (0.000234125f * _temperature) + (0.0000000876741f * _temperature * _temperature * _temperature));
   _temperature = _temperature - 273.15f; // Convert Kelvin to Celsius
 

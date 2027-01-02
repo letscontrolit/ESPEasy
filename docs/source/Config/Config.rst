@@ -43,6 +43,32 @@ Default password is empty.
 
 N.B. when asked for a login prompt, the user name is ``admin``
 
+Logout
+^^^^^^
+
+Added: 2026-12-28
+
+A web browser remembers the user name and password after a successful login, and sends these with every request. ESPEasy therefore can't end a login by itself, the browser has to forget the password.
+
+To log out, click the **Logout** tab at the end of the menu bar. On a small screen only the lock icon is shown, and the menu bar may have to be scrolled sideways to reach it. This tab is only available when an Admin Password is set.
+
+The page can also be opened directly, using ``http://<ip-address>/logout``.
+
+In both cases the node rejects the password once, so the browser should forget it and show its login prompt again:
+
+* **Cancel** the login prompt to stay logged out. A page with the text *Logged out* is shown, with a link to log in again.
+* **Enter the user name and password** to log in again. The browser then continues to the main page.
+
+If no Admin Password is set, there is nothing to log out from, and opening ``/logout`` shows the main page.
+
+.. note::
+   * The logout applies to the browser it is used in, so any other tabs of that browser showing this node will also ask for the password. Other browsers and computers stay logged in.
+   * When opening ``/logout`` while not logged in, the password has to be entered twice.
+   * A password manager may fill in the password again when the login prompt is shown.
+   * How the login is forgotten depends on the browser. This has been tested using Firefox, Chrome and Brave. When using another browser, to be sure, close all windows of the browser after logging out.
+   * Using ``/logout`` does not generate the ``Login#Failed`` event.
+   * Access to ``/logout`` is also restricted by the *Client IP filtering* settings, see below.
+
 WiFi Settings
 =============
 
@@ -84,7 +110,7 @@ Fallback SSID / WPA Key
 This is an alternate to the first configured SSID/key.
 
 There are various use cases to have multiple AP configurations stored on a node.
-For example to be able to move to anothe location where only another AP can be reached.
+For example to be able to move to another location where only another AP can be reached.
 Or as a backup, for example to let the node connect to a local hotspot on your phone.
 
 Can also be set via the commands: 
@@ -116,9 +142,9 @@ Can also be set via the command ``WiFiAPKey``.
 Don't force /setup in AP-Mode
 -----------------------------
 
-Allow optional usage of ESPEasy without WIFI avaiable.
+Allow optional usage of ESPEasy without WIFI available.
 
-When checked you can use ESPEasy in AP-Mode without beeing forced to ``/setup``.
+When checked you can use ESPEasy in AP-Mode without being forced to ``/setup``.
 
 
 Do Not Start AP
@@ -245,7 +271,7 @@ Temporary disable Deep Sleep via jumper setting
 
 If 30 seconds is too short for you, you can use this method.
 
-* Disconnect GPIO-16 from RST and connect it to GND. Restart your ESP if neccesary.
+* Disconnect GPIO-16 from RST and connect it to GND. Restart your ESP if necessary.
 * Now deep sleep will be disabled and your ESP will function normally, until you connect GPIO-16 to RST again.
 
 This requires ESPEasy v2.0.0-dev6 or newer.

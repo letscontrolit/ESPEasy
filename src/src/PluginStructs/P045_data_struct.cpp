@@ -28,7 +28,7 @@ void P045_data_struct::init()
   writeBits(MPU6050_RA_PWR_MGMT_1,   MPU6050_PWR1_SLEEP_BIT,      1,                              0);
 
   // Read the MPU6050 once to clear out zeros (1st time reading MPU6050 returns all 0s)
-  int16_t ax, ay, az, gx, gy, gz;
+  int32_t ax, ay, az, gx, gy, gz;
 
   getRaw6AxisMotion(&ax, &ay, &az, &gx, &gy, &gz);
 
@@ -88,7 +88,7 @@ void P045_data_struct::loop()
   }
 }
 
-void P045_data_struct::trackMinMax(int16_t current, int16_t *min, int16_t *max)
+void P045_data_struct::trackMinMax(int32_t current, int32_t *min, int32_t *max)
 {
   // From nodemcu-laundry.ino by Nolan Gilley
   if (current > *max)
@@ -101,7 +101,7 @@ void P045_data_struct::trackMinMax(int16_t current, int16_t *min, int16_t *max)
   }
 }
 
-void P045_data_struct::getRaw6AxisMotion(int16_t *ax, int16_t *ay, int16_t *az, int16_t *gx, int16_t *gy, int16_t *gz) {
+void P045_data_struct::getRaw6AxisMotion(int32_t *ax, int32_t *ay, int32_t *az, int32_t *gx, int32_t *gy, int32_t *gz) {
   // From I2Cdev::readBytes and MPU6050::getMotion6, both by Jeff Rowberg
   uint8_t buffer[14];
   uint8_t count = 0;
@@ -112,12 +112,13 @@ void P045_data_struct::getRaw6AxisMotion(int16_t *ax, int16_t *ay, int16_t *az, 
   for (; Wire.available(); ++count) {
     buffer[count] = Wire.read();
   }
-  *ax = (((int16_t)buffer[0]) << 8) | buffer[1];
-  *ay = (((int16_t)buffer[2]) << 8) | buffer[3];
-  *az = (((int16_t)buffer[4]) << 8) | buffer[5];
-  *gx = (((int16_t)buffer[8]) << 8) | buffer[9];
-  *gy = (((int16_t)buffer[10]) << 8) | buffer[11];
-  *gz = (((int16_t)buffer[12]) << 8) | buffer[13];
+  // TODO TD-er: Use getUint16FromBigEndianByteStream
+  *ax = static_cast<int16_t>((buffer[0] << 8) | buffer[1]);
+  *ay = static_cast<int16_t>((buffer[2] << 8) | buffer[3]);
+  *az = static_cast<int16_t>((buffer[4] << 8) | buffer[5]);
+  *gx = static_cast<int16_t>((buffer[8] << 8) | buffer[9]);
+  *gy = static_cast<int16_t>((buffer[10] << 8) | buffer[11]);
+  *gz = static_cast<int16_t>((buffer[12] << 8) | buffer[13]);
 }
 
 void P045_data_struct::writeBits(uint8_t regAddr, uint8_t bitStart, uint8_t length, uint8_t data) {

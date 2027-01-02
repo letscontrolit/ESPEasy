@@ -3,7 +3,7 @@
  * @brief A simple client for MQTT.
  * @author Nicholas O'Leary - http://knolleary.net
  * @author Holger Mueller - https://github.com/hmueller01/pubsubclient3
- * @copyright MIT License 2008-2025
+ * @copyright MIT License 2008-2026
  *
  * This file is part of the PubSubClient library.
  */
@@ -96,22 +96,22 @@
 /** @} */
 
 /// \cond
-#define MQTTRETAINED    1        // Retained flag in the header
-#define MQTTCONNECT     1 << 4   // Client request to connect to Server
-#define MQTTCONNACK     2 << 4   // Connect Acknowledgment
-#define MQTTPUBLISH     3 << 4   // Publish message
-#define MQTTPUBACK      4 << 4   // Publish Acknowledgment
-#define MQTTPUBREC      5 << 4   // Publish Received (assured delivery part 1)
-#define MQTTPUBREL      6 << 4   // Publish Release (assured delivery part 2)
-#define MQTTPUBCOMP     7 << 4   // Publish Complete (assured delivery part 3)
-#define MQTTSUBSCRIBE   8 << 4   // Client Subscribe request
-#define MQTTSUBACK      9 << 4   // Subscribe Acknowledgment
-#define MQTTUNSUBSCRIBE 10 << 4  // Client Unsubscribe request
-#define MQTTUNSUBACK    11 << 4  // Unsubscribe Acknowledgment
-#define MQTTPINGREQ     12 << 4  // PING Request
-#define MQTTPINGRESP    13 << 4  // PING Response
-#define MQTTDISCONNECT  14 << 4  // Client is Disconnecting
-#define MQTTRESERVED    15 << 4  // Reserved
+#define MQTTRETAINED    1          // Retained flag in the header
+#define MQTTCONNECT     (1 << 4)   // Client request to connect to Server
+#define MQTTCONNACK     (2 << 4)   // Connect Acknowledgment
+#define MQTTPUBLISH     (3 << 4)   // Publish message
+#define MQTTPUBACK      (4 << 4)   // Publish Acknowledgment
+#define MQTTPUBREC      (5 << 4)   // Publish Received (assured delivery part 1)
+#define MQTTPUBREL      (6 << 4)   // Publish Release (assured delivery part 2)
+#define MQTTPUBCOMP     (7 << 4)   // Publish Complete (assured delivery part 3)
+#define MQTTSUBSCRIBE   (8 << 4)   // Client Subscribe request
+#define MQTTSUBACK      (9 << 4)   // Subscribe Acknowledgment
+#define MQTTUNSUBSCRIBE (10 << 4)  // Client Unsubscribe request
+#define MQTTUNSUBACK    (11 << 4)  // Unsubscribe Acknowledgment
+#define MQTTPINGREQ     (12 << 4)  // PING Request
+#define MQTTPINGRESP    (13 << 4)  // PING Response
+#define MQTTDISCONNECT  (14 << 4)  // Client is Disconnecting
+#define MQTTRESERVED    (15 << 4)  // Reserved
 /// \endcond
 
 /**
@@ -128,8 +128,12 @@
 /// \endcond
 /** @} */
 
-/// \cond Maximum size of fixed header and variable length size header
+/// \cond
+// Maximum size of fixed header and variable length size header
 #define MQTT_MAX_HEADER_SIZE 5
+// Minimal buffer size that can be handled, used to check if the buffer size is sufficient in setBufferSize().
+// MQTT_MAX_HEADER_SIZE (5) + protocol (9) + flags (1) + keepalive (2) covers a minmal CONNECT message
+#define MQTT_MIN_BUFFER_SIZE (MQTT_MAX_HEADER_SIZE + 9 + 1 + 2)
 /// \endcond
 
 /// \anchor callback
@@ -179,6 +183,8 @@ class PubSubClient : public Print {
     uint8_t* _buffer{};
     size_t _bufferSize{};
     size_t _bufferWritePos{};
+    size_t _publishRemaining{};  // payload bytes still expected by the PUBLISH started with beginPublish()
+    bool _publishing{};          // a PUBLISH was started with beginPublish() and not yet ended with endPublish()
     unsigned long _keepAliveMillis{};
     unsigned long _socketTimeoutMillis{};
     uint16_t _nextMsgId{};
@@ -198,6 +204,9 @@ class PubSubClient : public Print {
     bool readByte(uint8_t* result, size_t* pos);
     uint8_t buildHeader(uint8_t header, size_t length);
     bool writeControlPacket(uint8_t header, size_t length);
+    bool tryWrite(const uint8_t* buf, size_t size);
+    void abortConnection();
+    void resetPublish();
     size_t writeBuffer(size_t pos, size_t size);
     size_t writeStringImpl(bool progmem, const char* string, size_t pos);
     size_t writeString(const char* string, size_t pos);
@@ -398,6 +407,7 @@ class PubSubClient : public Print {
      * @return The client instance, allowing the function to be chained.
      */
     PubSubClient& setKeepAlive(uint16_t keepAlive);
+    PubSubClient& setKeepAlive_ms(uint32_t keepAlive_ms);
 
     /**
      * @brief Sets the socket timeout used by the client.
@@ -407,6 +417,7 @@ class PubSubClient : public Print {
      * @return The client instance, allowing the function to be chained.
      */
     PubSubClient& setSocketTimeout(uint16_t timeout);
+    PubSubClient& setSocketTimeout_ms(uint32_t timeout_ms);
 
     /**
      * @brief Sets the size, in bytes, of the internal send and receive buffer.
@@ -416,6 +427,12 @@ class PubSubClient : public Print {
      * @param size The size, in bytes, for the internal buffer.
      * @return true If the buffer was resized.
      * false If the buffer could not be resized.
+     * @note Changing the buffer size while the client is still connected may result in undefined behavior. It is recommended to change the buffer size
+     * only when the client is disconnected.
+     * @note The buffer size must be at least #MQTT_MIN_BUFFER_SIZE bytes. Otherwise this function will return false and the buffer size will remain
+     * unchanged.
+     * @note In case MQTT is not needed and to save memory, the buffer can be freed by setting the size to 0.
+     * @note If not explicitly set/called, the buffer size will default to #MQTT_MAX_PACKET_SIZE bytes.
      */
     bool setBufferSize(size_t size);
 

@@ -37,6 +37,14 @@ bool NWPluginData_static_runtime::hasIP() const
   return _gotIPStats.isOn();
 }
 
+bool NWPluginData_static_runtime::forceDHCP_request()
+{
+  if (_isAP) { return false; }
+  addLog(LOG_LEVEL_INFO, F("WiFi : Restart DHCP client"));
+  wifi_station_dhcpc_stop();
+  return wifi_station_dhcpc_start();
+}
+
 void NWPluginData_static_runtime::mark_start()
 {
   _startStopStats.setOn();
@@ -95,7 +103,7 @@ void NWPluginData_static_runtime::mark_begin_establish_connection()
 void NWPluginData_static_runtime::mark_connected()
 {
   _establishConnectStats.setOff();
-  _connectedStats.setOn();
+  _connectedStats.forceSet(true);
   if (_useStaticIP) {
     // Since we won't get an event stating we got an IP, we need to trigger it here
     mark_got_IP();

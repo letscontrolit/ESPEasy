@@ -135,6 +135,7 @@ struct P015_data_struct : public PluginTaskData_base {
   uint8_t      _i2cAddr       = 0;
   uint8_t      _integration   = 0;
   bool         _gain16xActive = false;
+  float        _irBroadbandRatio = 0.0f; // Last known ratio, for Extended Auto Gain
 };
 
 #endif // ifdef USES_P015

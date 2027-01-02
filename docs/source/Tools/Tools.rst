@@ -577,6 +577,13 @@ Number of failed network connect attempts before issuing a reboot (0 = disabled)
 A side effect is that trying to reach some server which is offline, may also result
 in reboots of the ESP node.
 
+Reboot when no DHCP
+^^^^^^^^^^^^^^^^^^^
+
+Number of minutes without any working network, while waiting for an IP address from DHCP, before issuing a reboot (0 = disabled, default)
+
+Without this reboot, ESPEasy will still repeat the DHCP request every 30 seconds and restart the network interface after 5 minutes.
+
 
 
 
@@ -755,7 +762,7 @@ Given enough time, their count value will be high, or even overflow since they a
 When this happens, the values for calls/sec or avg will be no longer useful.
 
 A really busy node (CPU load > 75%) may drop a few scheduled calls in order to keep up.
-This will be noticable in low values for calls/sec of the most frequently called functions like ``FIFTY_PER_SECOND`` or ``TEN_PER_SECOND``.
+This will be noticeable in low values for calls/sec of the most frequently called functions like ``FIFTY_PER_SECOND`` or ``TEN_PER_SECOND``.
 
 
 Tweaking Timeout using Timing Stats
@@ -849,7 +856,7 @@ The :cyan:`Backup files` button is only available if .tar file support is includ
 Backup w/o credentials
 ======================
 
-The :cyan:`Backup w/o credentials` button acts like the :cyan:`Backup files` button, with the exception that the ``security.dat`` file is excluded from the backup, so you can share a complete system configuration, without sharing any usernames, passwords and similar secrets that should often not be shared.
+The :cyan:`Backup w/o credentials` button acts like the :cyan:`Backup files` button, with the exception that the files that can contain credentials (``security.dat``, ``devsecurity.dat``, ``notification.dat`` and ``provisioning.dat``) are excluded from the backup, so you can share a complete system configuration, without sharing any usernames, passwords and similar secrets that should often not be shared.
 
 The backup filename includes ``no_creds`` to show this fact.
 

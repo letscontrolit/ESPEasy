@@ -255,15 +255,28 @@ boolean Plugin_027(uint8_t function, struct EventStruct *event, String& string)
         static_cast<P027_data_struct *>(getPluginTaskData(event->TaskIndex));
 
       if (nullptr != P027_data) {
+        bool is_ok = true;
         # if P027_FEATURE_POWERDOWN
 
         if (1 == PCONFIG(3)) {
-          P027_data->setActiveMode(); // Get sensor out of powerdown mode
+          is_ok = P027_data->setActiveMode(); // Get sensor out of powerdown mode
         }
         # endif // if P027_FEATURE_POWERDOWN
-        const float voltage = P027_data->getBusVoltage_V() + (P027_data->getShuntVoltage_mV() / 1000.0f);
-        const float current = P027_data->getCurrent_mA() / 1000.0f;
+        const float voltage = P027_data->getBusVoltage_V(is_ok) + (P027_data->getShuntVoltage_mV(is_ok) / 1000.0f);
+        const float current = P027_data->getCurrent_mA(is_ok) / 1000.0f;
         const float power   = voltage * current;
+
+        # if P027_FEATURE_POWERDOWN
+
+        if (1 == PCONFIG(3)) {
+          P027_data->setPowerDown(); // Put sensor in powerdown mode
+        }
+        # endif // if P027_FEATURE_POWERDOWN
+
+        if (!is_ok) {
+          addLog(LOG_LEVEL_ERROR, strformat(F("INA219 0x%02x read error"), P027_I2C_ADDR));
+          break;
+        }
 
         const bool mustLog = loglevelActiveFor(LOG_LEVEL_INFO);
         String     log;
@@ -325,13 +338,6 @@ boolean Plugin_027(uint8_t function, struct EventStruct *event, String& string)
             break;
           }
         }
-
-        # if P027_FEATURE_POWERDOWN
-
-        if (1 == PCONFIG(3)) {
-          P027_data->setPowerDown(); // Put sensor in powerdown mode
-        }
-        # endif // if P027_FEATURE_POWERDOWN
 
         if (mustLog) {
           addLogMove(LOG_LEVEL_INFO, log);

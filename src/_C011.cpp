@@ -91,7 +91,7 @@ bool CPlugin_011(CPlugin::Function function, struct EventStruct *event, String& 
 
     case CPlugin::Function::CPLUGIN_EXIT:
     {
-      exit_c011_delay_queue();
+      exit_c011_delay_queue(event->ControllerIndex);
       break;
     }
 
@@ -170,6 +170,10 @@ bool CPlugin_011(CPlugin::Function function, struct EventStruct *event, String& 
           }
 
           int httpmethod    = getFormItemInt(F("P011httpmethod"), choice);
+
+          if ((httpmethod < 0) || (httpmethod >= static_cast<int>(NR_ELEMENTS(methods)))) {
+            httpmethod = choice;
+          }
           String httpuri    = webArg(F("P011httpuri"));
           String httpheader = webArg(F("P011httpheader"));
           String httpbody   = webArg(F("P011httpbody"));
@@ -189,6 +193,10 @@ bool CPlugin_011(CPlugin::Function function, struct EventStruct *event, String& 
 
     case CPlugin::Function::CPLUGIN_PROTOCOL_SEND:
     {
+      if (C011_DelayHandler == nullptr) {
+        break;
+      }
+
       if (C011_DelayHandler->queueFull(event->ControllerIndex)) {
         break;
       }
@@ -337,8 +345,8 @@ void DeleteNotNeededValues(String& s, uint8_t numberOfValuesWanted)
     if (i < numberOfValuesWanted)
     {
       // yes, so just remove the tokens
-      s.replace(startToken, EMPTY_STRING);
-      s.replace(endToken,   EMPTY_STRING);
+      remove(s, startToken);
+      remove(s, endToken);
     }
     else
     {
@@ -348,10 +356,8 @@ void DeleteNotNeededValues(String& s, uint8_t numberOfValuesWanted)
 
       while (startIndex != -1 && endIndex != -1  && endIndex > startIndex)
       {
-        String p = s.substring(startIndex, endIndex + 4);
-
         // remove the whole string including tokens
-        s.replace(p, EMPTY_STRING);
+        remove(s, s.substring(startIndex, endIndex + 4));
 
         // find next ones
         startIndex = s.indexOf(startToken);

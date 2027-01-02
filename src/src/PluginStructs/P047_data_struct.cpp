@@ -147,6 +147,9 @@ bool P047_data_struct::plugin_read(struct EventStruct *event) {
           success = true;
         }
         _readMode = P047_ReadMode::NotReading;
+      } else {
+        // Still busy, a light measurement takes longer when it is dark, try again 1 second from now
+        Scheduler.schedule_task_device_timer(event->TaskIndex, millis() + 1000);
       }
 
       break;
@@ -181,6 +184,7 @@ float P047_data_struct::readTemperature() {
         buf[b] = Wire.read();
       }
     }
+    // TODO TD-er: const int32_t rTemp = getUlFromBigEndianByteStream(buf, 4);
     const int32_t rTemp = ((uint32_t)buf[0] << 24) | ((uint32_t)buf[1] << 16) |
                           ((uint32_t)buf[2] << 8) | (uint32_t)buf[3];
 
@@ -254,6 +258,7 @@ uint32_t P047_data_struct::getVersion() {
         buf[b] = Wire.read();
       }
     }
+    // TODO TD-er: uint32_t ret = getUlFromBigEndianByteStream(buf, 4);
     uint32_t ret = ((uint32_t)buf[0] << 24) | ((uint32_t)buf[1] << 16) |
                    ((uint32_t)buf[2] << 8) | (uint32_t)buf[3];
     return ret;
@@ -291,14 +296,15 @@ uint32_t P047_data_struct::getVersion() {
 * Method returns true if the new address is set successfully on sensor.*
 *----------------------------------------------------------------------*/
 bool P047_data_struct::changeAddress(uint8_t new_i2cAddr) {
-  uint8_t command = 0;
+  uint8_t command   = 0;
+  uint8_t sendValue = new_i2cAddr; // Some models need a shifted address
 
   if (P047_MODEL_CATNIP == _model) {
     command = P047_CATNIP_SET_ADDRESS;
   } else
   if (P047_MODEL_BEFLE == _model) {
-    command     = P047_BEFLE_SET_ADDRESS;
-    new_i2cAddr = (new_i2cAddr << 1) & 0xFE;
+    command   = P047_BEFLE_SET_ADDRESS;
+    sendValue = (new_i2cAddr << 1) & 0xFE;
     # if P047_FEATURE_ADAFRUIT
   } else
   if (P047_MODEL_ADAFRUIT == _model) {
@@ -307,12 +313,12 @@ bool P047_data_struct::changeAddress(uint8_t new_i2cAddr) {
     # if P047_FEATURE_BEFLE_V3
   } else
   if (P047_MODEL_BEFLE_V3 == _model) {
-    command     = P047_BEFLE_SET_ADDRESS;
-    new_i2cAddr = (new_i2cAddr << 1) & 0xFE;
+    command   = P047_BEFLE_SET_ADDRESS;
+    sendValue = (new_i2cAddr << 1) & 0xFE;
     # endif // if P047_FEATURE_BEFLE_V3
   }
-  I2C_write8_reg(_address, command, new_i2cAddr);
-  I2C_write8_reg(_address, command, new_i2cAddr);
+  I2C_write8_reg(_address, command, sendValue);
+  I2C_write8_reg(_address, command, sendValue);
 
   if (resetSensor()) {
     delayBackground(1000); // FIXME TD-er: Why is this blocking call needed?
@@ -378,12 +384,12 @@ void P047_data_struct::startMeasure() {
  */
 bool P047_data_struct::measurementReady() {
   if (P047_MODEL_CATNIP == _model) {
-    const uint8_t status = I2C_read8_reg(_address, P047_BEFLE_GET_BUSY);
+    const uint8_t status = I2C_read8_reg(_address, P047_CATNIP_GET_BUSY);
     return status == 0;
     # if P047_FEATURE_BEFLE_V3
   } else
   if (P047_MODEL_BEFLE_V3 == _model) {
-    const uint8_t status = I2C_read8_reg(_address, P047_BEFLE_GET_BUSY);
+    const uint8_t status = I2C_read8_reg(_address, P047_BEFLE_V3_GET_BUSY);
     return (status & 0x01) == 0;
     # endif // if P047_FEATURE_BEFLE_V3
   }

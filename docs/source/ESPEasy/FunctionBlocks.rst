@@ -50,7 +50,7 @@ However a user may override such an interval via commands like ``TaskRun``.
 
 When such data is received, this can be handed over to upto 3 linked Controllers.
 
-A task value can always be referrenced via ``[<taskname>#<taskvaluename>]``. For example to show a value on a display.
+A task value can always be referenced via ``[<taskname>#<taskvaluename>]``. For example to show a value on a display.
 
 If the Rules are enabled, a task will also send out one or more events to be processed in the rules.
 These events can have one or more "event values".

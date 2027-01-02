@@ -3,8 +3,14 @@
 
 #include "../../ESPEasy_common.h"
 
+# ifndef NO_HTTP_UPDATER
+
 bool OTA_possible(uint32_t& maxSketchSize,
                   bool    & use2step);
+
+void OTA_updateCredentials();
+
+#endif
 
 #if FEATURE_ARDUINO_OTA
 

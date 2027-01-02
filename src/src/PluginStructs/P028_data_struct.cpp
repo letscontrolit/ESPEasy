@@ -40,7 +40,7 @@ bool P028_data_struct::hasHumidity() const {
 }
 
 bool P028_data_struct::initialized() const {
-  return state != BMx_Uninitialized;
+  return (state != BMx_Uninitialized) && (state != BMx_Error);
 }
 
 void P028_data_struct::setUninitialized() {
@@ -61,10 +61,11 @@ void P028_data_struct::startMeasurement() {
       state            = BMx_Initialized;
       last_measurement = 0;
     }
+  } else {
+    check(); // Check if device is present, already included in begin()
   }
-  check(); // Check id device is present
 
-  if (state != BMx_Error) {
+  if (initialized()) {
     // Set the Sensor in sleep to be make sure that the following configs will be stored
     I2C_write8_reg(i2cAddress, BMx280_REGISTER_CONTROL, 0x00);
 
@@ -268,8 +269,9 @@ void P028_data_struct::readCoefficients()
     calib.dig_H1 = I2C_read8_reg(i2cAddress, BMx280_REGISTER_DIG_H1);
     calib.dig_H2 = I2C_readS16_LE_reg(i2cAddress, BMx280_REGISTER_DIG_H2);
     calib.dig_H3 = I2C_read8_reg(i2cAddress, BMx280_REGISTER_DIG_H3);
-    calib.dig_H4 = (I2C_read8_reg(i2cAddress, BMx280_REGISTER_DIG_H4) << 4) | (I2C_read8_reg(i2cAddress, BMx280_REGISTER_DIG_H4 + 1) & 0xF);
-    calib.dig_H5 = (I2C_read8_reg(i2cAddress, BMx280_REGISTER_DIG_H5 + 1) << 4) | (I2C_read8_reg(i2cAddress, BMx280_REGISTER_DIG_H5) >> 4);
+    // H4 and H5 are signed 12 bit values
+    calib.dig_H4 = (static_cast<int8_t>(I2C_read8_reg(i2cAddress, BMx280_REGISTER_DIG_H4)) * 16) | (I2C_read8_reg(i2cAddress, BMx280_REGISTER_DIG_H4 + 1) & 0xF);
+    calib.dig_H5 = (static_cast<int8_t>(I2C_read8_reg(i2cAddress, BMx280_REGISTER_DIG_H5 + 1)) * 16) | (I2C_read8_reg(i2cAddress, BMx280_REGISTER_DIG_H5) >> 4);
     calib.dig_H6 = (int8_t)I2C_read8_reg(i2cAddress, BMx280_REGISTER_DIG_H6);
   }
 }
@@ -306,6 +308,7 @@ bool P028_data_struct::readUncompensatedData() {
   uncompensated.temperature = data_msb | data_lsb | data_xlsb;
 
   /* Store the parsed register values for temperature data */
+  // TODO TD-er: Use getUint16FromLittleEndianByteStream  (maybe also the 2 above?)
   data_lsb               = (uint32_t)BME280_data[BME280_DATA_ADDR + 6] << 8;
   data_msb               = (uint32_t)BME280_data[BME280_DATA_ADDR + 7];
   uncompensated.humidity = data_msb | data_lsb;

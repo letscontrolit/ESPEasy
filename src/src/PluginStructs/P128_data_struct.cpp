@@ -10,14 +10,13 @@
 P128_data_struct::P128_data_struct(int8_t   _gpioPin,
                                    uint16_t _pixelCount,
                                    uint8_t  _maxBright)
-  : gpioPin(_gpioPin), pixelCount(_pixelCount), maxBright(_maxBright)
+  : gpioPin(_gpioPin), pixelCount(constrain(_pixelCount, 1, P128_ARRAY_SIZE)), maxBright(_maxBright)
 {
    # ifdef ESP8266
-  Plugin_128_pixels = new (std::nothrow) NEOPIXEL_LIB<FEATURE, METHOD>(min(pixelCount, static_cast<uint16_t>(ARRAYSIZE)));
+  Plugin_128_pixels = new (std::nothrow) NEOPIXEL_LIB<P128_FEATURE, P128_METHOD>(pixelCount);
   # endif // ifdef ESP8266
   # ifdef ESP32
-  Plugin_128_pixels = new (std::nothrow) NEOPIXEL_LIB<FEATURE, METHOD>(min(pixelCount, static_cast<uint16_t>(ARRAYSIZE)),
-                                                                       _gpioPin);
+  Plugin_128_pixels = new (std::nothrow) NEOPIXEL_LIB<P128_FEATURE, P128_METHOD>(pixelCount, _gpioPin);
   # endif // ifdef ESP32
 
   if (nullptr != Plugin_128_pixels) {
@@ -45,11 +44,11 @@ bool P128_data_struct::plugin_read(struct EventStruct *event) {
 
   if (loglevelActiveFor(LOG_LEVEL_INFO)) {
     addLogMove(LOG_LEVEL_INFO, strformat(
-      F("Lights: mode: %s lastmode: %s fadetime: %d fadedelay: %d"),
-      FsP(P128_modeType_toString(mode)),
-      FsP(P128_modeType_toString(savemode)),
-      (int)UserVar[event->BaseVarIndex + 2],
-      (int)UserVar[event->BaseVarIndex + 3]));
+                 F("Lights: mode: %s lastmode: %s fadetime: %d fadedelay: %d"),
+                 FsP(P128_modeType_toString(mode)),
+                 FsP(P128_modeType_toString(savemode)),
+                 (int)UserVar[event->BaseVarIndex + 2],
+                 (int)UserVar[event->BaseVarIndex + 3]));
   }
   # endif // ifndef LIMIT_BUILD_SIZE
   return true;
@@ -133,8 +132,8 @@ enum class neopixelfx_subcommands_e {
   twinkle,
   twinklefade,
   wipe
-};
 
+};
 
 bool P128_data_struct::plugin_write(struct EventStruct *event,
                                     const String      & string) {
@@ -164,7 +163,8 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
 
       success = true;
 
-      switch (subcommands_e) {
+      switch (subcommands_e)
+      {
         case neopixelfx_subcommands_e::fadetime:
         {
           fadetime = str3i;
@@ -179,7 +179,7 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
 
         case neopixelfx_subcommands_e::speed:
         {
-          defaultspeed = str3i;
+          defaultspeed = constrain(str3i, -P128_SPEED_MAX, P128_SPEED_MAX);
           speed        = defaultspeed;
           break;
         }
@@ -192,7 +192,7 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
 
         case neopixelfx_subcommands_e::count:
         {
-          count = str3i;
+          count = constrain(str3i, 1, INT8_MAX); // 0 would cause a division by zero
           break;
         }
 
@@ -455,7 +455,7 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
 
           count = str5.isEmpty()
           ? count
-          : str5i;
+          : constrain(str5i, 1, INT8_MAX);
 
           speed = str6.isEmpty()
           ? defaultspeed
@@ -551,7 +551,7 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
 
           count = str4.isEmpty()
           ? count
-          : str4i;
+          : constrain(str4i, 1, INT8_MAX);
 
           speed = str5.isEmpty()
           ? defaultspeed
@@ -604,7 +604,7 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
           _counter_mode_step = 0;
 
           randomSeed(analogRead(A0));
-          pixelNum = HwRandom(NUMPixels); // Begin at random point
+          pixelNum = HwRandom(P128_NUMPixels); // Begin at random point
 
           startpixel = str3.isEmpty()
           ? 0
@@ -751,13 +751,14 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
     }
     NeoPixelSendStatus(event);
 
-    if (speed == 0) {
-      mode = P128_modetype::On; // speed = 0 = stop mode
+    // avoid invalid values
+    if ((speed > P128_SPEED_MAX) || (speed < -P128_SPEED_MAX)) {
+      speed = defaultspeed;
     }
 
-    // avoid invalid values
-    if ((speed > SPEED_MAX) || (speed < -SPEED_MAX)) {
-      speed = defaultspeed;
+    // Must be checked after replacing an invalid speed, as defaultspeed can also be 0
+    if (speed == 0) {
+      mode = P128_modetype::On; // speed = 0 = stop mode
     }
 
     if (fadetime <= 0) {
@@ -770,7 +771,7 @@ bool P128_data_struct::plugin_write(struct EventStruct *event,
 
 void P128_data_struct::rgb2colorStr() {
   colorStr = formatToHex_no_prefix(
-    (rgb.R << 16) | (rgb.G << 8) | rgb.B, 
+    (rgb.R << 16) | (rgb.G << 8) | rgb.B,
     6);
 }
 
@@ -778,7 +779,8 @@ bool P128_data_struct::plugin_fifty_per_second(struct EventStruct *event) {
   counter20ms++;
   lastmode = mode;
 
-  switch (mode) {
+  switch (mode)
+  {
     case P128_modetype::Fade:
       fade();
       break;
@@ -858,8 +860,8 @@ bool P128_data_struct::plugin_fifty_per_second(struct EventStruct *event) {
   if (mode != lastmode) {
     if (loglevelActiveFor(LOG_LEVEL_INFO)) {
       addLogMove(LOG_LEVEL_INFO, concat(
-        F("NeoPixelBus: Mode Change: "), 
-        P128_modeType_toString(mode)));
+                   F("NeoPixelBus: Mode Change: "),
+                   P128_modeType_toString(mode)));
     }
     NeoPixelSendStatus(event);
   }
@@ -868,8 +870,8 @@ bool P128_data_struct::plugin_fifty_per_second(struct EventStruct *event) {
 
 void P128_data_struct::fade(void) {
   for (int pixel = 0; pixel < pixelCount; pixel++) {
-    long  counter  = 20 * (counter20ms - starttime[pixel]);
-    float progress = (float)counter / (float)fadetime;
+    int32_t counter  = 20 * (counter20ms - starttime[pixel]);
+    float   progress = (float)counter / (float)fadetime;
     progress = constrain(progress, 0.0f, 1.0f);
 
     # if defined(RGBW) || defined(GRBW)
@@ -918,7 +920,7 @@ void P128_data_struct::colorfade(void) {
 }
 
 void P128_data_struct::wipe(void) {
-  if (counter20ms % (unsigned long)(SPEED_MAX / abs(speed)) == 0) {
+  if (counter20ms % (uint32_t)(P128_SPEED_MAX / abs(speed)) == 0) {
     if (speed > 0) {
       Plugin_128_pixels->SetPixelColor(_counter_mode_step, rrggbb);
 
@@ -935,7 +937,7 @@ void P128_data_struct::wipe(void) {
 }
 
 void P128_data_struct::dualwipe(void) {
-  if (counter20ms % (unsigned long)(SPEED_MAX / abs(speed)) == 0) {
+  if (counter20ms % (uint32_t)(P128_SPEED_MAX / abs(speed)) == 0) {
     if (speed > 0) {
       const int i = abs(static_cast<int>(_counter_mode_step - pixelCount));
       Plugin_128_pixels->SetPixelColor(_counter_mode_step, rrggbb);
@@ -965,6 +967,7 @@ void P128_data_struct::dualwipe(void) {
 }
 
 # if P128_ENABLE_FAKETV
+
 void P128_data_struct::faketv(void) {
   if (counter20ms >= ftv_holdTime) {
     difference = abs(endpixel - startpixel);
@@ -974,7 +977,7 @@ void P128_data_struct::faketv(void) {
       ftv_hi = pgm_read_byte(&ftv_colors[pixelNum * 2]);
       ftv_lo = pgm_read_byte(&ftv_colors[pixelNum * 2 + 1]);
 
-      if (++pixelNum >= NUMPixels) { pixelNum = 0; }
+      if (++pixelNum >= P128_NUMPixels) { pixelNum = 0; }
 
       // Expand to 24-bit (8/8/8)
       ftv_r8 = (ftv_hi & 0xF8) | (ftv_hi >> 5);
@@ -1033,8 +1036,8 @@ void P128_data_struct::faketv(void) {
  * Cycles a rainbow over the entire string of LEDs.
  */
 void P128_data_struct::rainbow(void) {
-  const long  counter  = 20 * (counter20ms - starttimerb);
-  const float progress = (float)counter / (float)fadetime;
+  const int32_t counter  = 20 * (counter20ms - starttimerb);
+  const float   progress = (float)counter / (float)fadetime;
 
   if (fadeIn == true) {
     Plugin_128_pixels->SetBrightness(progress * maxBright); // Safety check
@@ -1043,11 +1046,11 @@ void P128_data_struct::rainbow(void) {
 
   for (int i = 0; i < pixelCount; i++) {
     const uint32_t color = Wheel(((i * 256 / pixelCount) + counter20ms * rainbowspeed / 10) & 255);
-    Plugin_128_pixels->SetPixelColor(i, 
-      RgbColor(
-        (color >> 16), // r
-        (color >> 8),  // g
-        (color)));     // b
+    Plugin_128_pixels->SetPixelColor(i,
+                                     RgbColor(
+                                       (color >> 16), // r
+                                       (color >> 8),  // g
+                                       (color)));     // b
   }
   mode = (rainbowspeed == 0) ? P128_modetype::On : P128_modetype::Rainbow;
 }
@@ -1073,7 +1076,7 @@ uint32_t P128_data_struct::Wheel(uint8_t pos) {
 
 // Larson Scanner K.I.T.T.
 void P128_data_struct::kitt(void) {
-  if (counter20ms % (unsigned long)(SPEED_MAX / abs(speed)) == 0) {
+  if (counter20ms % (uint32_t)(P128_SPEED_MAX / abs(speed)) == 0) {
     for (uint16_t i = 0; i < pixelCount; i++) {
       # if defined(RGBW) || defined(GRBW)
       RgbwColor px_rgb = Plugin_128_pixels->GetPixelColor(i);
@@ -1107,13 +1110,14 @@ void P128_data_struct::kitt(void) {
 
     Plugin_128_pixels->SetPixelColor(pos, rgb);
 
-    _counter_mode_step = (_counter_mode_step + 1) % ((pixelCount * 2) - 2);
+    // With a single pixel there is nothing to move
+    _counter_mode_step = (pixelCount > 1) ? (_counter_mode_step + 1) % ((pixelCount * 2) - 2) : 0;
   }
 }
 
 // Firing comets from one end.
 void P128_data_struct::comet(void) {
-  if (counter20ms % (unsigned long)(SPEED_MAX / abs(speed)) == 0) {
+  if (counter20ms % (uint32_t)(P128_SPEED_MAX / abs(speed)) == 0) {
     for (uint16_t i = 0; i < pixelCount; i++) {
       const uint16_t pixelIndex = (speed > 0) ? i : pixelCount - i - 1;
       # if defined(RGBW) || defined(GRBW)
@@ -1149,7 +1153,7 @@ void P128_data_struct::comet(void) {
 
 // Theatre lights
 void P128_data_struct::theatre(void) {
-  if ((counter20ms % (unsigned long)(SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
+  if ((counter20ms % (uint32_t)(P128_SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
     if (speed > 0) {
       Plugin_128_pixels->RotateLeft(1, 0, (pixelCount / count) * count - 1);
     } else {
@@ -1162,7 +1166,7 @@ void P128_data_struct::theatre(void) {
  * Runs a single pixel back and forth.
  */
 void P128_data_struct::scan(void) {
-  if ((counter20ms % (unsigned long)(SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
+  if ((counter20ms % (uint32_t)(P128_SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
     if (_counter_mode_step >= uint16_t(((ledf - ledi) * 2) - 2)) {
       _counter_mode_step = 0;
     }
@@ -1183,7 +1187,7 @@ void P128_data_struct::scan(void) {
  * Runs two pixel back and forth in opposite directions.
  */
 void P128_data_struct::dualscan(void) {
-  if ((counter20ms % (unsigned long)(SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
+  if ((counter20ms % (uint32_t)(P128_SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
     if (_counter_mode_step >= uint16_t(((ledf - ledi) * 2) - 2)) {
       _counter_mode_step = 0;
     }
@@ -1205,7 +1209,7 @@ void P128_data_struct::dualscan(void) {
  * Inspired by www.tweaking4all.com/hardware/arduino/arduino-led-strip-effects/
  */
 void P128_data_struct::twinkle(void) {
-  if ((counter20ms % (unsigned long)(SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
+  if ((counter20ms % (uint32_t)(P128_SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
     if (_counter_mode_step == 0) {
       // Plugin_128_pixels->ClearTo(rrggbb);
       for (int i = 0; i < pixelCount; i++) {
@@ -1226,7 +1230,7 @@ void P128_data_struct::twinkle(void) {
  * Blink several LEDs on, fading out.
  */
 void P128_data_struct::twinklefade(void) {
-  if ((counter20ms % (unsigned long)(SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
+  if ((counter20ms % (uint32_t)(P128_SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
     for (uint16_t i = 0; i < pixelCount; i++) {
       # if defined(RGBW) || defined(GRBW)
       RgbwColor px_rgb = Plugin_128_pixels->GetPixelColor(pixelCount - i - 1);
@@ -1261,7 +1265,7 @@ void P128_data_struct::twinklefade(void) {
  * Inspired by www.tweaking4all.com/hardware/arduino/adruino-led-strip-effects/
  */
 void P128_data_struct::sparkle(void) {
-  if ((counter20ms % (unsigned long)(SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
+  if ((counter20ms % (uint32_t)(P128_SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
     // Plugin_128_pixels->ClearTo(rrggbb);
     for (int i = 0; i < pixelCount; i++) {
       Plugin_128_pixels->SetPixelColor(i, rrggbb);
@@ -1410,14 +1414,14 @@ void P128_data_struct::Fire2012(void) {
  * Fire flicker function
  */
 void P128_data_struct::fire_flicker() {
-  if ((counter20ms % (unsigned long)(SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
+  if ((counter20ms % (uint32_t)(P128_SPEED_MAX / abs(speed)) == 0) && (speed != 0)) {
     byte w   = 0;   // (SEGMENT.colors[0] >> 24) & 0xFF;
     byte r   = 255; // (SEGMENT.colors[0] >> 16) & 0xFF;
     byte g   = 96;  // (SEGMENT.colors[0] >>  8) & 0xFF;
     byte b   = 12;  // (SEGMENT.colors[0]        & 0xFF);
     byte lum = max(w, max(r, max(g, b))) / rev_intensity;
 
-    for (uint16_t i = 0; i <= NUMPixels - 1; i++) {
+    for (uint16_t i = 0; i <= P128_NUMPixels - 1; i++) {
       int flicker = random8(lum);
 
       # if defined(RGBW) || defined(GRBW)
@@ -1464,9 +1468,7 @@ void P128_data_struct::Plugin_128_simpleclock() {
   }
 }
 
-uint32_t P128_data_struct::rgbStr2Num(const String& rgbStr) {
-  return static_cast<uint32_t>(strtoul(rgbStr.c_str(), NULL, 16));
-}
+uint32_t P128_data_struct::rgbStr2Num(const String& rgbStr) { return static_cast<uint32_t>(strtoul(rgbStr.c_str(), NULL, 16)); }
 
 RgbColor P128_data_struct::rgbStr2RgbColor(const String& str)
 {
@@ -1554,20 +1556,20 @@ void P128_data_struct::NeoPixelSendStatus(struct EventStruct *eventSource) {
   {
     KeyValueWriter_JSON writer(true, &status);
 
-    writer.write({F("plugin"),     128});    
-    writer.write({F("mode"),       P128_modeType_toString(mode)});
-    writer.write({F("lastmode"),   P128_modeType_toString(savemode)});
-    writer.write({F("fadetime"),   static_cast<int>(fadetime)});
-    writer.write({F("fadedelay"),  static_cast<int>(fadedelay)});
-    writer.write({F("dim"),        static_cast<int>(Plugin_128_pixels->GetBrightness())});
-    writer.write({F("rgb"),        colorStr});
-    writer.write({F("hue"),        static_cast<int>(hsbColor.H * 360.0f)});
-    writer.write({F("saturation"), static_cast<int>(hsbColor.S * 100.0f)});
-    writer.write({F("brightness"), static_cast<int>(hsbColor.B * 100.0f)});
-    writer.write({F("bgcolor"),    backgroundcolorStr});
-    writer.write({F("count"),      static_cast<int>(count)});
-    writer.write({F("speed"),      static_cast<int>(speed)});
-    writer.write({F("pixelcount"), static_cast<int>(pixelCount)});
+    writer.write({ F("plugin"),     128 });
+    writer.write({ F("mode"),       P128_modeType_toString(mode) });
+    writer.write({ F("lastmode"),   P128_modeType_toString(savemode) });
+    writer.write({ F("fadetime"),   static_cast<int>(fadetime) });
+    writer.write({ F("fadedelay"),  static_cast<int>(fadedelay) });
+    writer.write({ F("dim"),        static_cast<int>(Plugin_128_pixels->GetBrightness()) });
+    writer.write({ F("rgb"),        colorStr });
+    writer.write({ F("hue"),        static_cast<int>(hsbColor.H * 360.0f) });
+    writer.write({ F("saturation"), static_cast<int>(hsbColor.S * 100.0f) });
+    writer.write({ F("brightness"), static_cast<int>(hsbColor.B * 100.0f) });
+    writer.write({ F("bgcolor"),    backgroundcolorStr });
+    writer.write({ F("count"),      static_cast<int>(count) });
+    writer.write({ F("speed"),      static_cast<int>(speed) });
+    writer.write({ F("pixelcount"), static_cast<int>(pixelCount) });
   }
   statusSize = status.get().length();
   SendStatus(eventSource, status.get());
@@ -1575,7 +1577,8 @@ void P128_data_struct::NeoPixelSendStatus(struct EventStruct *eventSource) {
 }
 
 const __FlashStringHelper * P128_data_struct::P128_modeType_toString(P128_modetype modeType) {
-  switch (modeType) {
+  switch (modeType)
+  {
     case P128_modetype::Off: return F("off");
     case P128_modetype::On: return F("on");
     case P128_modetype::Fade: return F("fade");

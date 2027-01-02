@@ -18,7 +18,7 @@ bool P039_data_struct::begin(struct EventStruct*event) {
   init_SPI_CS_Pin(CS_pin_no);
 
   // ensure MODE3 access to SPI device
-  _spi.setDataMode(SPI_MODE3);
+  _spi->setDataMode(SPI_MODE3);
 
   if (P039_MAX_TYPE == P039_MAX31855) {
     sensorFault = false;
@@ -50,7 +50,7 @@ bool P039_data_struct::begin(struct EventStruct*event) {
   if (P039_MAX_TYPE == P039_MAX31865) {
     // two step initialization buffer
     uint8_t initSendBufferHFTH[3] = { (MAX31865_WRITE_ADDR_BASE + MAX31865_HFT_MSB), 0xFF, 0xFF };
-    uint8_t initSendBufferLFTH[3] = { (MAX31865_WRITE_ADDR_BASE + MAX31865_HFT_MSB), 0xFF, 0xFF };
+    uint8_t initSendBufferLFTH[3] = { (MAX31865_WRITE_ADDR_BASE + MAX31865_LFT_MSB), 0x00, 0x00 };
 
     // write intially 0x00 to CONFIG register
     write8BitRegister(CS_pin_no, (MAX31865_WRITE_ADDR_BASE + MAX31865_CONFIG), 0x00u);
@@ -343,6 +343,7 @@ float P039_data_struct::readMax6675(struct EventStruct *event)
   transfer_n_ByteSPI(CS_pin_no, 2, &messageBuffer[0]);
 
   // merge 16Bit return value from messageBuffer
+  // TODO TD-er: Use getUint16FromBigEndianByteStream
   rawvalue = ((messageBuffer[0] << 8) | messageBuffer[1]);
 
   # ifndef BUILD_NO_DEBUG
@@ -390,6 +391,7 @@ float P039_data_struct::readMax31855(struct EventStruct *event)
   transfer_n_ByteSPI(CS_pin_no, 4, &messageBuffer[0]);
 
   // merge rawvalue from 4 bytes of messageBuffer
+  // TODO TD-er: Use getUlFromBigEndianByteStream
   uint32_t rawvalue =
     ((static_cast<uint32_t>(messageBuffer[0]) <<
       24) |
@@ -1137,9 +1139,11 @@ uint16_t P039_data_struct::readLM7xRegisters(int8_t l_CS_pin_no, uint8_t l_LM7xs
     transfer_n_ByteSPI(l_CS_pin_no, 8, &messageBuffer[4]);
 
     // read temperature value (16 Bit)
+    // TODO TD-er: Use getUint16FromBigEndianByteStream
     l_returnValue = ((messageBuffer[4] << 8) | messageBuffer[5]);
 
     // read Manufatures/Device ID (16 Bit)
+    // TODO TD-er: Use getUint16FromBigEndianByteStream
     *(l_device_id) = ((messageBuffer[8] << 8) | messageBuffer[9]);
   }
   else
@@ -1150,9 +1154,11 @@ uint16_t P039_data_struct::readLM7xRegisters(int8_t l_CS_pin_no, uint8_t l_LM7xs
     transfer_n_ByteSPI(l_CS_pin_no, 8, &messageBuffer[0]);
 
     // read temperature value (16 Bit)
+    // TODO TD-er: Use getUint16FromBigEndianByteStream
     l_returnValue = ((messageBuffer[0] << 8) | messageBuffer[1]);
 
     // read Manufatures/Device ID (16 Bit)
+    // TODO TD-er: Use getUint16FromBigEndianByteStream
     *(l_device_id) = ((messageBuffer[4] << 8) | messageBuffer[5]);
   }
 
@@ -1203,7 +1209,7 @@ int P039_data_struct::get_SPI_CS_Pin(struct EventStruct *event) { // If no Pin i
   #if FEATURE_HAS_SPIe
   auto spi_ptr = getSPIBusForTask(event->TaskIndex);
   if (spi_ptr) {
-    _spi = *spi_ptr;
+    _spi = spi_ptr;
   }
   #endif
   if (CONFIG_PIN1 != -1) {
@@ -1358,6 +1364,7 @@ uint16_t P039_data_struct::read16BitRegister(int8_t l_CS_pin_no, uint8_t l_addre
   uint16_t l_returnValue;
 
   transfer_n_ByteSPI(l_CS_pin_no, 3, l_messageBuffer);
+  // TODO TD-er: Use getUint16FromBigEndianByteStream
   l_returnValue = ((l_messageBuffer[1] << 8) | l_messageBuffer[2]);
 
   # ifndef BUILD_NO_DEBUG
@@ -1395,7 +1402,7 @@ void P039_data_struct::transfer_n_ByteSPI(int8_t l_CS_pin_no, uint8_t l_noBytesT
 
   for (size_t i = 0u; i < l_noBytesToSend; i++)
   {
-    l_inoutMessageBuffer[i] = _spi.transfer(l_inoutMessageBuffer[i]);
+    l_inoutMessageBuffer[i] = _spi->transfer(l_inoutMessageBuffer[i]);
   }
 
   // stop communication -> CS high

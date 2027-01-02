@@ -42,7 +42,7 @@ Wifi AP channel
 
 Suggested channel to use for AP mode.
 
-.. note:: This will only be used when running in AP-only mode. When running in AP+STA mode, the AP will use the same channel as STA to make sure the ESP will not continously switch between channels for AP and STA.
+.. note:: This will only be used when running in AP-only mode. When running in AP+STA mode, the AP will use the same channel as STA to make sure the ESP will not continuously switch between channels for AP and STA.
 
 Enable NAPT
 ^^^^^^^^^^^

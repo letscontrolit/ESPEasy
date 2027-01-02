@@ -49,6 +49,8 @@ enum class AtlasEZO_Sensors_e : uint8_t {
 
 # define ATLAS_EZO_RETURN_ARRAY_SIZE    33 // Max expected result 32 bytes + \0
 
+# define P103_RESPONSE_TIMEOUT          2000 // Max. time in msec to wait for a pending command, longest documented is 1600 msec
+
 # define P103_FIXED_TEMP_VALUE          20 // Temperature correction for pH and EC sensor if no temperature is given from calculation
 
 // Forward declarations

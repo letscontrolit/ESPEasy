@@ -760,7 +760,7 @@ void P145_data_struct::dump() const
  */
 
 /**************************************************************************/
-const String P145_data_struct::getTypeName(int stype)
+const __FlashStringHelper * P145_data_struct::getTypeName(int stype)
 {
   switch (sensorDefs[stype].name)
   {
@@ -787,7 +787,7 @@ const String P145_data_struct::getTypeName(int stype)
  */
 
 /**************************************************************************/
-const String P145_data_struct::getGasName(int stype)
+const __FlashStringHelper * P145_data_struct::getGasName(int stype)
 {
   switch (sensorDefs[stype].gas)
   {
@@ -828,8 +828,8 @@ int P145_data_struct::getNbrOfTypes()
 /*****************************************************************************/
 void P145_data_struct::calibrate(float currentRcal)
 {
-  unsigned long now = millis();
-  long  time        = timePassedSince(last_cal);
+  uint32_t now = millis();
+  int32_t  time        = timePassedSince(last_cal);
   float lastRcal    = cal_data; // Last calculated Rcal this calibration sequence
 
   if (currentRcal > lastRcal)
@@ -863,6 +863,21 @@ void P145_data_struct::calibrate(float currentRcal)
 
 /**************************************************************************/
 
+/* @brief Release the heater pin when the task is stopped, so the heater won't stay switched on
+ */
+
+/**************************************************************************/
+P145_data_struct::~P145_data_struct()
+{
+  if (validGpio(lastHeaterPin))
+  {
+    digitalWrite(lastHeaterPin, P145_HEATER_OFF);
+    pinMode(lastHeaterPin, INPUT);
+  }
+}
+
+/**************************************************************************/
+
 /* @brief Evaluate the heater control algorithm
    @return void
    @note Heater control switches the heater pin depending on a statemachine
@@ -873,8 +888,8 @@ void P145_data_struct::calibrate(float currentRcal)
 /**************************************************************************/
 void P145_data_struct::heaterControl(void)
 {
-  unsigned long now = millis();
-  long time         = timePassedSince(heaterChangeTime); // Time a state is active
+  uint32_t now = millis();
+  int32_t time = timePassedSince(heaterChangeTime); // Time a state is active
 
   #  ifdef P145_DEBUG
   P145_heaterState lastState = heaterState;              // To detect a state change
@@ -885,7 +900,7 @@ void P145_data_struct::heaterControl(void)
   {
     if (validGpio(lastHeaterPin))     // Disable last used pin
     {
-      pinMode(heaterPin, INPUT);      // Safe value when pin is not ours?
+      pinMode(lastHeaterPin, INPUT);  // Safe value when pin is not ours?
     }
 
     if (validGpio(heaterPin))         // Enable new pin

@@ -182,8 +182,10 @@ bool ExtraTaskSettingsStruct::valueInAllowedRange(taskVarIndex_t taskVarIndex, c
   if (ignoreRangeCheck(taskVarIndex)) { return true; }
 
   if (validTaskVarIndex(taskVarIndex)) {
-    return definitelyLessThan(value, TaskDeviceMaxValue[taskVarIndex]) ||
-           definitelyGreaterThan(value, TaskDeviceMinValue[taskVarIndex]);
+    // Min. and max. value are also allowed
+    return !isnan(value) &&
+           !definitelyGreaterThan(value, TaskDeviceMaxValue[taskVarIndex]) &&
+           !definitelyLessThan(value, TaskDeviceMinValue[taskVarIndex]);
   }
   #ifndef BUILD_NO_DEBUG
   addLog(LOG_LEVEL_ERROR, F("Programming error: invalid taskVarIndex"));

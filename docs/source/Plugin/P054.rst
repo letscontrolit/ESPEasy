@@ -77,6 +77,8 @@ Commands available
 
 .. include:: P054_commands.repl
 
+When multiple DMX tasks are enabled, a command without a task name is handled by the first enabled DMX task. To address a specific task, prefix the command with the task name, f.e. ``[<taskname>].dmx,on``.
+
 .. Events
 .. ~~~~~~
 
@@ -87,6 +89,8 @@ Change log
 
 .. versionchanged:: 2.0
   ...
+
+  |improved| 2026-12-31: Multiple tasks can be used, each with their own serial port and buffer.
 
   |added| 2024-09-29: Add selection for Serial port and GPIO on ESP32.
 

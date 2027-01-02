@@ -1,5 +1,6 @@
 #include "../WebServer/UploadPage.h"
 
+#include "../WebServer/AccessControl.h"
 #include "../WebServer/ESPEasy_WebServer.h"
 #include "../WebServer/Markup_Buttons.h"
 #include "../WebServer/HTML_wrappers.h"
@@ -107,24 +108,8 @@ fs::File uploadFile;
 # if FEATURE_TARSTREAM_SUPPORT
 TarStream *tarStream = nullptr;
 # endif // if FEATURE_TARSTREAM_SUPPORT
-void handleFileUpload() {
-  # ifndef BUILD_NO_RAM_TRACKER
-  checkRAM(F("handleFileUpload"));
-  # endif // ifndef BUILD_NO_RAM_TRACKER
-  handleFileUploadBase(false);
-}
 
-# if FEATURE_SD
-void handleSDFileUpload() {
-  #  ifndef BUILD_NO_RAM_TRACKER
-  checkRAM(F("handleSDFileUpload"));
-  #  endif // ifndef BUILD_NO_RAM_TRACKER
-  handleFileUploadBase(true);
-}
-
-# endif // if FEATURE_SD
-
-void handleFileUploadBase(bool toSDcard) {
+static void handleFileUploadBase(bool toSDcard) {
   if (!isLoggedIn()) { return; }
 
   static boolean valid                = false;
@@ -230,6 +215,7 @@ void handleFileUploadBase(bool toSDcard) {
       }
       #  endif // if FEATURE_EXTENDED_CUSTOM_SETTINGS && FEATURE_UPLOAD_CLEANUP_CONFIG
       delete tarStream;
+      tarStream = nullptr;
     } else
     # endif // if FEATURE_TARSTREAM_SUPPORT
     {
@@ -240,6 +226,20 @@ void handleFileUploadBase(bool toSDcard) {
       addLogMove(LOG_LEVEL_INFO, concat(F("Upload: END, Size: "), upload.totalSize));
     }
 #endif
+  }
+  else if (upload.status == UPLOAD_FILE_ABORTED)
+  {
+    # if FEATURE_TARSTREAM_SUPPORT
+
+    if (nullptr != tarStream) {
+      delete tarStream; // Also closes the file being extracted
+      tarStream = nullptr;
+    }
+    # endif // if FEATURE_TARSTREAM_SUPPORT
+
+    if (uploadFile) { uploadFile.close(); }
+    valid = false;
+    addLog(LOG_LEVEL_ERROR, F("Upload: Aborted"));
   }
 
   if (valid) {
@@ -253,5 +253,24 @@ void handleFileUploadBase(bool toSDcard) {
     uploadResult = uploadResult_e::InvalidFile;
   }
 }
+
+void handleFileUpload() {
+  # ifndef BUILD_NO_RAM_TRACKER
+  checkRAM(F("handleFileUpload"));
+  # endif // ifndef BUILD_NO_RAM_TRACKER
+  handleFileUploadBase(false);
+}
+
+# if FEATURE_SD
+void handleSDFileUpload() {
+  #  ifndef BUILD_NO_RAM_TRACKER
+  checkRAM(F("handleSDFileUpload"));
+  #  endif // ifndef BUILD_NO_RAM_TRACKER
+  handleFileUploadBase(true);
+}
+
+# endif // if FEATURE_SD
+
+
 
 #endif // ifdef WEBSERVER_UPLOAD

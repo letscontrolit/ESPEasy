@@ -22,6 +22,8 @@
 #  endif // ifndef LEDC_CHANNELS
 int8_t   ledChannelPin[LEDC_CHANNELS];
 uint32_t ledChannelFreq[LEDC_CHANNELS] = { 0 };
+# else // if ESP_IDF_VERSION_MAJOR < 5
+#  include <esp32-hal-periman.h>
 # endif // if ESP_IDF_VERSION_MAJOR < 5
 #endif  // if defined(ESP32)
 
@@ -51,7 +53,7 @@ void initAnalogWrite()
 
 // Match frequency and resolution and optionally adjust duty accordingly
 // @return adjusted duty cycle
-uint32_t adapt_ledc_frequency_resolution_duty(uint32_t& frequency, uint8_t& resolution, uint32_t duty = 0)
+static uint32_t adapt_ledc_frequency_resolution_duty(uint32_t& frequency, uint8_t& resolution, uint32_t duty = 0)
 {
   while ((40000000u >> resolution) < frequency && resolution > 1) {
     --resolution;
@@ -153,13 +155,21 @@ void detachLedChannel(int pin)
 
 // ESP_IDF >= 5.x finally manages the channels in the SDK
 
+// Check if the pin is attached using another frequency or resolution
+static bool ledcSettingsChanged(int pin, uint32_t frequency, uint8_t resolution)
+{
+  const ledc_channel_handle_t *bus = static_cast<const ledc_channel_handle_t *>(perimanGetPinBus(pin, ESP32_BUS_TYPE_LEDC));
+
+  return (bus != nullptr) && ((bus->freq_hz != frequency) || (bus->channel_resolution != resolution));
+}
+
 int8_t attachLedChannel(int pin, uint32_t frequency, uint8_t resolution)
 {
   if (frequency == 0) {
     frequency = ESPEASY_PWM_DEFAULT_FREQUENCY;
   }
 
-  if (ledcRead(pin) == 0) {
+  if ((ledcRead(pin) == 0) || ledcSettingsChanged(pin, frequency, resolution)) {
     ledcDetach(pin); // See: https://github.com/espressif/arduino-esp32/issues/9212
     return ledcAttach(pin, frequency, resolution) ? 0 : -1;
   }
@@ -274,7 +284,9 @@ bool set_Gpio_PWM(int gpio, uint32_t dutyCycle, uint32_t fadeDuration_ms, uint32
     start_duty  = std::min(start_duty, static_cast<uint32_t>((1 << resolution) - 1));
     target_duty = std::min(target_duty, static_cast<uint32_t>((1 << resolution) - 1));
 
-    //    ledcDetach(gpio);
+    if (ledcSettingsChanged(gpio, frequency, resolution)) {
+      ledcDetach(gpio); // Will be attached again with the new settings
+    }
 
     if (!ledcWrite(gpio, start_duty)) {
       // Pin not yet attached

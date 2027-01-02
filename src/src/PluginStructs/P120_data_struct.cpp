@@ -81,7 +81,7 @@ bool P120_data_struct::read_sensor(struct EventStruct *event) {
 
     _aUsed++;
 
-    if ((_aMax < _aUsed) && (_aUsed < _aSize)) {
+    if (_aMax < _aUsed) { // Number of available measurements
       _aMax = _aUsed;
     }
 
@@ -180,7 +180,7 @@ bool P120_data_struct::get_XYZ(float& X, float& Y, float& Z) const
   Z = 0.0f;
 
   if (initialized()) {
-    for (uint8_t n = 0; n <= _aMax; n++) {
+    for (uint8_t n = 0; n < _aMax; n++) {
       X += _XA[n];
       Y += _YA[n];
       Z += _ZA[n];
@@ -271,8 +271,8 @@ bool P120_data_struct::init_sensor(struct EventStruct *event) {
     }
     # endif // ifndef BUILD_NO_DEBUG
     adxl345->powerOn();
-    adxl345->setRangeSetting(2 ^ (get2BitFromUL(P120_CONFIG_FLAGS1, P120_FLAGS1_RANGE) + 1)); // Range is stored in 2 bits, only 4 possible
-                                                                                              // options
+    adxl345->setRangeSetting(1 << (get2BitFromUL(P120_CONFIG_FLAGS1, P120_FLAGS1_RANGE) + 1)); // Range is stored in 2 bits, only 4 possible
+                                                                                               // options
     // Activity triggering
     // Inactivity triggering, same axis
     adxl345->setActivityXYZ(bitRead(P120_CONFIG_FLAGS1, P120_FLAGS1_ACTIVITY_X),
@@ -719,7 +719,7 @@ bool P120_data_struct::plugin_webform_save(struct EventStruct *event) {
 bool P120_data_struct::plugin_set_defaults(struct EventStruct *event) {
   uint32_t flags = 0ul;
 
-  set2BitToUL(flags, P120_FLAGS1_RANGE, P120_RANGE_16G); // Default to 16g range for highest resolution
+  set2BitToUL(flags, P120_FLAGS1_RANGE, P120_RANGE_16G); // Default to 16g range for ~highest~ lowest! resolution
   bitSet(flags, P120_FLAGS1_ACTIVITY_X);                 // Detect activity on all axes
   bitSet(flags, P120_FLAGS1_ACTIVITY_Y);
   bitSet(flags, P120_FLAGS1_ACTIVITY_Z);

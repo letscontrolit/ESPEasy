@@ -15,6 +15,97 @@
 # include "../Helpers/Misc.h"
 # include "../Helpers/StringConverter.h"
 
+// ********************************************************************************
+// download filetype selectors
+// ********************************************************************************
+static void addDownloadFiletypeCheckbox(FileType::Enum filetype, unsigned int filenr) {
+  const String fileName = getFileName(filetype, filenr);
+
+  addRowLabel(fileName);
+  addCheckBox(fileName, getDownloadFiletypeChecked(filetype, filenr));
+}
+
+static void storeDownloadFiletypeCheckbox(FileType::Enum filetype, unsigned int filenr) {
+  const bool isChecked = isFormItemChecked(getFileName(filetype, filenr));
+
+  switch (filetype)
+  {
+    case FileType::CONFIG_DAT: ResetFactoryDefaultPreference.fetchConfigDat(isChecked);
+      break;
+    case FileType::SECURITY_DAT: ResetFactoryDefaultPreference.fetchSecurityDat(isChecked);
+      break;
+    case FileType::NOTIFICATION_DAT: ResetFactoryDefaultPreference.fetchNotificationDat(isChecked);
+      break;
+    case FileType::RULES_TXT:
+    { ResetFactoryDefaultPreference.fetchRulesTXT(filenr, isChecked);
+      break;
+    }
+    case FileType::PROVISIONING_DAT:
+    { ResetFactoryDefaultPreference.fetchProvisioningDat(isChecked);
+      break;
+    }
+# if FEATURE_STORE_CREDENTIALS_SEPARATE_FILE
+    case FileType::DEV_SECURITY_DAT:
+    { ResetFactoryDefaultPreference.fetchDeviceSecurityDat(isChecked);
+      break;
+    }
+# endif // if FEATURE_STORE_CREDENTIALS_SEPARATE_FILE
+
+    case FileType::MAX_FILETYPE:
+      break;
+  }
+}
+
+# if FEATURE_CUSTOM_PROVISIONING
+
+static void addAllowFiletypeCheckbox(const ProvisioningStruct& ProvisioningSettings, FileType::Enum filetype, unsigned int filenr)
+{
+  const String fileName = getFileName(filetype, filenr);
+
+  addRowLabel(fileName);
+  addCheckBox(concat(F("allow_"), fileName), ProvisioningSettings.fetchFileTypeAllowed(filetype, filenr));
+}
+
+static void storeAllowFiletypeCheckbox(ProvisioningStruct& ProvisioningSettings, FileType::Enum filetype, unsigned int filenr)
+{
+  const bool isChecked = isFormItemChecked(concat(F("allow_"), getFileName(filetype, filenr)));
+
+  ProvisioningSettings.setFetchFileTypeAllowed(filetype, filenr, isChecked);
+}
+
+# endif // if FEATURE_CUSTOM_PROVISIONING
+
+static bool tryDownloadFileType(const String& url, const String& user, const String& pass, FileType::Enum filetype, unsigned int filenr) {
+  const String filename = getFileName(filetype, filenr);
+
+  addRowLabel(filename);
+  const String error = downloadFileType(url, user, pass, filetype, filenr);
+
+  if (error.length() == 0) {
+    addHtml(F("Success"));
+    return true;
+  }
+  addHtml(error);
+  return false;
+}
+
+// The browser returns the password mask if the password isn't changed, then use the stored password
+static String getArchivePassword() {
+  String pass;
+
+  if (!getFormPassword(F("pass"), pass)) {
+    pass.clear();
+# if FEATURE_CUSTOM_PROVISIONING
+    MakeProvisioningSettings(ProvisioningSettings);
+
+    if (ProvisioningSettings.get()) {
+      loadProvisioningSettings(*ProvisioningSettings);
+      pass = ProvisioningSettings->pass;
+    }
+# endif // if FEATURE_CUSTOM_PROVISIONING
+  }
+  return pass;
+}
 
 // ********************************************************************************
 // Web Interface to manage archived settings
@@ -31,7 +122,12 @@ void handle_settingsarchive() {
   html_TR();
   addFormHeader(F("Settings Archive"));
 
+  String pass;
+
   if (hasArg(F("savepref")) || hasArg(F("download"))) {
+    // Must be fetched before saving, as that may clear the stored password
+    pass = getArchivePassword();
+
     // User choose a pre-defined config and wants to save it as the new default.
     for (int i = 0; i < FileType::MAX_FILETYPE; ++i) {
       const FileType::Enum ft = static_cast<FileType::Enum>(i);
@@ -41,7 +137,7 @@ void handle_settingsarchive() {
           storeDownloadFiletypeCheckbox(FileType::RULES_TXT, i);
         }
       } else {
-        storeDownloadFiletypeCheckbox(ft);
+        storeDownloadFiletypeCheckbox(ft, 0);
       }
     }
 
@@ -62,6 +158,7 @@ void handle_settingsarchive() {
         ProvisioningSettings->ResetFactoryDefaultPreference = ResetFactoryDefaultPreference.getPreference();
 
         ProvisioningSettings->allowedFlags.allowFetchFirmware = isFormItemChecked(F("firmware"));
+
         for (int i = 0; i < FileType::MAX_FILETYPE; ++i) {
           const FileType::Enum ft = static_cast<FileType::Enum>(i);
 
@@ -70,7 +167,7 @@ void handle_settingsarchive() {
               storeAllowFiletypeCheckbox(*ProvisioningSettings, FileType::RULES_TXT, i);
             }
           } else {
-            storeAllowFiletypeCheckbox(*ProvisioningSettings, ft);
+            storeAllowFiletypeCheckbox(*ProvisioningSettings, ft, 0);
           }
         }
 
@@ -81,7 +178,7 @@ void handle_settingsarchive() {
 
         if (ResetFactoryDefaultPreference.storeCredentials()) {
           ProvisioningSettings->setUser(webArg(F("user")));
-          ProvisioningSettings->setPass(webArg(F("pass")));
+          ProvisioningSettings->setPass(pass);
         }
         error = saveProvisioningSettings(*ProvisioningSettings);
       }
@@ -99,7 +196,6 @@ void handle_settingsarchive() {
     // Don't use the ProvisioningSettings, as not all may be stored.
     const String url  = webArg(F("url"));
     const String user = webArg(F("user"));
-    const String pass = webArg(F("pass"));
 
     addTableSeparator(F("Download result"), 2, 3);
     bool somethingDownloaded = false;
@@ -109,7 +205,7 @@ void handle_settingsarchive() {
 
       if (ft != FileType::RULES_TXT) {
         if (getDownloadFiletypeChecked(ft, 0)) {
-          if (tryDownloadFileType(url, user, pass, ft)) {
+          if (tryDownloadFileType(url, user, pass, ft, 0)) {
             somethingDownloaded = true;
           }
         }
@@ -141,7 +237,7 @@ void handle_settingsarchive() {
     addTableSeparator(F("Archive Location"), 2, 3);
 
     {
-      String url, user, pass;
+      String url, user, storedPass;
 # if FEATURE_CUSTOM_PROVISIONING
       MakeProvisioningSettings(ProvisioningSettings);
 
@@ -149,7 +245,7 @@ void handle_settingsarchive() {
         loadProvisioningSettings(*ProvisioningSettings);
         url  = ProvisioningSettings->url;
         user = ProvisioningSettings->user;
-        pass = ProvisioningSettings->pass;
+        storedPass = ProvisioningSettings->pass;
       }
 # endif // if FEATURE_CUSTOM_PROVISIONING
       {
@@ -161,9 +257,7 @@ void handle_settingsarchive() {
           user = webArg(F("user"));
         }
 
-        if (webArg(F("pass")).length() != 0) {
-          pass = webArg(F("pass"));
-        }
+        // Don't show the mask for a password that's not stored, as it can't be retrieved for the next submit
       }
 
       addFormTextBox(F("URL with settings"), F("url"), url, 256);
@@ -172,8 +266,9 @@ void handle_settingsarchive() {
       addFormCheckBox(F("Store URL"), F("saveurl"), ResetFactoryDefaultPreference.saveURL());
 # endif // if FEATURE_CUSTOM_PROVISIONING
       addFormTextBox(F("User"), F("user"), user, 64);
-      addFormPasswordBox(F("Pass"), F("pass"), pass, 64);
+      addFormPasswordBox(F("Pass"), F("pass"), storedPass, 64);
 # if FEATURE_CUSTOM_PROVISIONING
+
       if (ProvisioningSettings.get()) {
         addFormCheckBox(F("Store Credentials"), F("savecred"), ResetFactoryDefaultPreference.storeCredentials());
 
@@ -184,7 +279,7 @@ void handle_settingsarchive() {
           const FileType::Enum ft = static_cast<FileType::Enum>(i);
 
           if (ft != FileType::RULES_TXT) {
-            addAllowFiletypeCheckbox(*ProvisioningSettings, ft);
+            addAllowFiletypeCheckbox(*ProvisioningSettings, ft, 0);
           }
         }
 
@@ -212,7 +307,7 @@ void handle_settingsarchive() {
       const FileType::Enum ft = static_cast<FileType::Enum>(i);
 
       if (ft != FileType::RULES_TXT) {
-        addDownloadFiletypeCheckbox(ft);
+        addDownloadFiletypeCheckbox(ft, 0);
       }
     }
 
@@ -233,65 +328,6 @@ void handle_settingsarchive() {
   html_end_table();
   html_end_form();
   sendTail_stdtemplate();
-}
-
-// ********************************************************************************
-// download filetype selectors
-// ********************************************************************************
-void addDownloadFiletypeCheckbox(FileType::Enum filetype, unsigned int filenr) {
-  const String fileName = getFileName(filetype, filenr);
-  addRowLabel(fileName);
-  addCheckBox(fileName, getDownloadFiletypeChecked(filetype, filenr));
-}
-
-void storeDownloadFiletypeCheckbox(FileType::Enum filetype, unsigned int filenr) {
-  const bool isChecked = isFormItemChecked(getFileName(filetype, filenr));
-
-  switch (filetype) {
-    case FileType::CONFIG_DAT: ResetFactoryDefaultPreference.fetchConfigDat(isChecked); break;
-    case FileType::SECURITY_DAT: ResetFactoryDefaultPreference.fetchSecurityDat(isChecked); break;
-    case FileType::NOTIFICATION_DAT: ResetFactoryDefaultPreference.fetchNotificationDat(isChecked); break;
-    case FileType::RULES_TXT: { ResetFactoryDefaultPreference.fetchRulesTXT(filenr, isChecked); break; }
-    case FileType::PROVISIONING_DAT: { ResetFactoryDefaultPreference.fetchProvisioningDat(isChecked); break; }
-#if FEATURE_STORE_CREDENTIALS_SEPARATE_FILE
-    case FileType::DEV_SECURITY_DAT: { ResetFactoryDefaultPreference.fetchDeviceSecurityDat(isChecked); break; }
-#endif
-
-    case FileType::MAX_FILETYPE:
-      break;
-  }
-}
-
-# if FEATURE_CUSTOM_PROVISIONING
-void addAllowFiletypeCheckbox(const ProvisioningStruct& ProvisioningSettings, FileType::Enum filetype, unsigned int filenr)
-{
-  const String fileName = getFileName(filetype, filenr);
-  addRowLabel(fileName);
-  addCheckBox(concat(F("allow_"), fileName), ProvisioningSettings.fetchFileTypeAllowed(filetype, filenr));
-}
-
-void storeAllowFiletypeCheckbox(ProvisioningStruct& ProvisioningSettings, FileType::Enum filetype, unsigned int filenr)
-{
-  const bool isChecked = isFormItemChecked(concat(F("allow_"), getFileName(filetype, filenr)));
-
-  ProvisioningSettings.setFetchFileTypeAllowed(filetype, filenr, isChecked);
-}
-
-# endif // if FEATURE_CUSTOM_PROVISIONING
-
-
-bool tryDownloadFileType(const String& url, const String& user, const String& pass, FileType::Enum filetype, unsigned int filenr) {
-  const String filename = getFileName(filetype, filenr);
-
-  addRowLabel(filename);
-  const String error = downloadFileType(url, user, pass, filetype, filenr);
-
-  if (error.length() == 0) {
-    addHtml(F("Success"));
-    return true;
-  }
-  addHtml(error);
-  return false;
 }
 
 #endif // if FEATURE_SETTINGS_ARCHIVE

@@ -23,6 +23,10 @@ public:
 
   void loop(bool serialOnly);
 
+  // Only the main loop task may output the logs, as the log destinations (serial, syslog, SD) are not thread-safe.
+  // Logs added from another task will be processed by the main loop.
+  static bool calledFromMainLoopTask();
+
   bool logActiveRead(LogDestination logDestination);
 
 

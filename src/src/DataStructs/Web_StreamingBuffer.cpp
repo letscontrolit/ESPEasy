@@ -222,7 +222,7 @@ void Web_StreamingBuffer::startStream(bool allowOriginAll,
   buf.reserve(CHUNKED_BUFFER_SIZE);
   web_server.client().setNoDelay(true);
 #ifdef ESP32
-  web_server.client().setSSE(false);
+  web_server.enableSSE(false);
 #endif
   
   if (beforeTXRam < 3000) {
@@ -289,7 +289,7 @@ void Web_StreamingBuffer::endStream() {
 
   } else {
     if (loglevelActiveFor(LOG_LEVEL_ERROR))
-      addLog(LOG_LEVEL_ERROR, concat("Webpage skipped: low memory: ", finalRam));
+      addLog(LOG_LEVEL_ERROR, concat(F("Webpage skipped: low memory: "), finalRam));
     lowMemorySkip = false;
   }
 

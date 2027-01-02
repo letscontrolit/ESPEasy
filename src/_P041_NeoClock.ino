@@ -101,7 +101,17 @@ boolean Plugin_041(uint8_t function, struct EventStruct *event, String& string)
 
     case PLUGIN_EXIT:
     {
-      if (Plugin_041_pixels != nullptr) {
+      // The pixels object is shared, so keep it when there is another enabled task using it
+      constexpr pluginID_t PLUGIN_ID_P041_NEOCLOCK(PLUGIN_ID_041);
+      bool stillUsed = false;
+
+      for (taskIndex_t x = 0; x < TASKS_MAX && !stillUsed; ++x) {
+        stillUsed = (x != event->TaskIndex) &&
+                    Settings.TaskDeviceEnabled[x] &&
+                    (Settings.getPluginID_for_task(x) == PLUGIN_ID_P041_NEOCLOCK);
+      }
+
+      if (!stillUsed) {
         delete Plugin_041_pixels;
         Plugin_041_pixels = nullptr;
       }
@@ -128,6 +138,9 @@ boolean Plugin_041(uint8_t function, struct EventStruct *event, String& string)
 
     case PLUGIN_WRITE:
     {
+      if (Plugin_041_pixels == nullptr) {
+        break;
+      }
       String cmd = parseString(string, 1);
 
       if (equals(cmd, F("neoclockcolor")))
@@ -168,6 +181,9 @@ boolean Plugin_041(uint8_t function, struct EventStruct *event, String& string)
 
 void Plugin_041_update()
 {
+  if (Plugin_041_pixels == nullptr) {
+    return;
+  }
   uint8_t Hours   = node_time.hour();
   uint8_t Minutes = node_time.minute();
 

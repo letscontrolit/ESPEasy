@@ -28,12 +28,13 @@ P111_data_struct::~P111_data_struct() {
   mfrc522 = nullptr;
 }
 
-void P111_data_struct::init() {
+bool P111_data_struct::init() {
   delete mfrc522;
+  mfrc522 = nullptr;
 
   # ifdef ESP32
   auto spi_ptr = getSPIBusForTask(_taskIndex);
-  if (!spi_ptr) { return; }
+  if (!spi_ptr) { return false; }
   #endif
 
   // Instantiate a MFRC522
@@ -58,6 +59,7 @@ void P111_data_struct::init() {
         this, FALLING);
     }
   }
+  return mfrc522 != nullptr;
 }
 
 /**
@@ -153,8 +155,7 @@ bool   P111_data_struct::reset(int8_t csPin,
     }
     #endif // ifndef BUILD_NO_DEBUG
 
-    init();
-    return true;
+    return init();
 
     // FIXME TD-er: Remove the rest of this function.
     pinMode(resetPin, OUTPUT);
@@ -278,6 +279,8 @@ bool P111_data_struct::plugin_ten_per_second(struct EventStruct *event) { return
 bool P111_data_struct::loop(struct EventStruct *event) {
   bool success = false;
 
+  if (mfrc522 == nullptr) { return success; }
+
   if (((initPhase == P111_initPhases::ResetDelay1) || // Whichever handler comes first
        (initPhase == P111_initPhases::ResetDelay2)) &&
       (timeToWait <= 0)) {
@@ -399,6 +402,7 @@ bool P111_data_struct::plugin_fifty_per_second(struct EventStruct *event) {
     }
   }
 
+  // TODO TD-er: We don't use the timestamp, would a simple boolean flag also be enough?
   if (_irq_pin_time_micros > _last_served_irq_pin_time_micros) {
     _last_served_irq_pin_time_micros = _irq_pin_time_micros;
 

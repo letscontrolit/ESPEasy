@@ -22,9 +22,12 @@ P098_data_struct::P098_data_struct(const P098_config_struct& config) : _config(c
 
 P098_data_struct::~P098_data_struct() {
   if (initialized) {
-    detachInterrupt(digitalPinToInterrupt(_config.limitA.gpio));
-    detachInterrupt(digitalPinToInterrupt(_config.limitB.gpio));
-    detachInterrupt(digitalPinToInterrupt(_config.encoder.gpio));
+    // Optional pins can be set to 'None', only detach from the pins that were attached in begin()
+    for (const int gpio : { _config.limitA.gpio, _config.limitB.gpio, _config.encoder.gpio }) {
+      if (checkValidPortRange(PLUGIN_GPIO, gpio)) {
+        detachInterrupt(digitalPinToInterrupt(gpio));
+      }
+    }
   }
 }
 
@@ -246,7 +249,8 @@ void P098_data_struct::updatePosition()
 
   uint64_t time = getMicros64();
 
-  uint64_t steps = ((time-lastVirtualSpeedApplied_us)*((uint64_t)_config.virtualSpeed))/1000ul;
+  // Must be signed, as direction can be negative
+  const int64_t steps = static_cast<int64_t>(((time-lastVirtualSpeedApplied_us)*((uint64_t)_config.virtualSpeed))/1000ul);
   if(_config.PWM_mode == P098_config_struct::PWM_mode_type::NoPWM) {
     position += direction*steps;
   } else {
@@ -411,7 +415,7 @@ bool P098_data_struct::check_encoder_timeout(const P098_GPIO_config & gpio_confi
   if (enc_lastChanged_us == 0) {
     return false;
   }
-  const bool expired = usecPassedSince(enc_lastChanged_us) > static_cast<int64_t>(_config.encoder.timer_us);
+  const bool expired = usecPassedSince_volatile(enc_lastChanged_us) > static_cast<int64_t>(_config.encoder.timer_us);
   if (!expired) {
     return false;
   }
@@ -432,7 +436,7 @@ bool P098_data_struct::check_encoder_timeout(const P098_GPIO_config & gpio_confi
   return true;
 }
 
-void ICACHE_RAM_ATTR P098_data_struct::process_limit_switch(
+void ISR_PREFIX P098_data_struct::process_limit_switch(
   const P098_GPIO_config          & gpio_config,
   volatile P098_limit_switch_state& switch_state,
   int                               position)
@@ -481,17 +485,17 @@ void ICACHE_RAM_ATTR P098_data_struct::process_limit_switch(
   ISR_interrupts(); // enable interrupts again.
 }
 
-void ICACHE_RAM_ATTR P098_data_struct::ISRlimitA(P098_data_struct *self)
+void ISR_PREFIX P098_data_struct::ISRlimitA(P098_data_struct *self)
 {
   process_limit_switch(self->_config.limitA, self->limitA, self->position);
 }
 
-void ICACHE_RAM_ATTR P098_data_struct::ISRlimitB(P098_data_struct *self)
+void ISR_PREFIX P098_data_struct::ISRlimitB(P098_data_struct *self)
 {
   process_limit_switch(self->_config.limitB, self->limitB, self->position);
 }
 
-void ICACHE_RAM_ATTR P098_data_struct::ISRencoder(P098_data_struct *self)
+void ISR_PREFIX P098_data_struct::ISRencoder(P098_data_struct *self)
 {
   ISR_noInterrupts();
 

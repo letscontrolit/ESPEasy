@@ -42,6 +42,7 @@
 //
 
 /** History
+ * 2026-12-27 tonhuisman: Fix buffer overflow in 7dt and 7ddt when Hide degree is enabled, fix 7ddt right value when left is out of range
  * 2026-08-06 tonhuisman: Move display specific code in separate derived structs from P073_data_struct, and deduplicate code where possible
  * 2026-07-27 tonhuisman: Restructure plugin_struct source into separate files per supported display model for maintainability
  *                        Some minor code optimization for 74HC595 displays

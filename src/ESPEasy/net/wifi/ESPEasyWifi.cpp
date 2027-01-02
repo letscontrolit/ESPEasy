@@ -7,6 +7,7 @@
 # include "../wifi/ESPEasyWifi_abstracted.h"
 # include "../../net/ESPEasyNetwork.h"
 # include "../../../src/ESPEasyCore/Serial.h"
+# include "../../../src/Globals/RTC.h"
 # include "../../../src/Globals/Settings.h"
 # include "../../../src/Helpers/ESPEasy_time_calc.h"
 # include "../../../src/Helpers/StringConverter.h"
@@ -87,22 +88,10 @@ namespace wifi {
    - Set timerAPstart when "valid WiFi connection" state is observed.
    - Disable timerAPstart when ESPEASY_WIFI_SERVICES_INITIALIZED wifi state is reached.
 
-   For the first attempt to connect after a cold boot (RTC values are 0), a WiFi scan will be
-   performed to find the strongest known SSID.
-   This will set RTC.lastBSSID and RTC.lastWiFiChannel
-
-   Quick reconnect (using BSSID/channel of last connection) when both apply:
-   - If wifi_connect_attempt < 3
-   - RTC.lastBSSID is known
-   - RTC.lastWiFiChannel != 0
-
-   Change of wifi settings when both apply:
-   - "other" settings valid
-   - (wifi_connect_attempt % 2) == 0
-
-   Reset of wifi_connect_attempt to 0 when both apply:
-   - connection successful
-   - Connection stable (connected for > 5 minutes)
+   The last successful BSSID, channel, and credential index are saved to RTC when connected.
+   ESP32 also stores them in NVS after the connection is stable. When enabled and available,
+   this candidate is tried before scanning; a failed quick reconnect clears it and falls back
+   to normal candidate selection.
 
  */
 bool validWiFiSSID(const String& ssid) {
@@ -142,19 +131,18 @@ bool validWiFiCredentials(const String& ssid, const String& pass) {
 // ********************************************************************************
 bool WiFiConnected() {
   if (!Settings.getNetworkEnabled(NETWORK_INDEX_WIFI_STA)) { return false; }
+/*
+  // FIXME TD-er: Do we need to call loop() here? See: https://github.com/letscontrolit/ESPEasy/issues/5665
   static uint32_t lastCheckedTime = 0;
 
-  const int32_t timePassed = timePassedSince(lastCheckedTime);
-
-  if (lastCheckedTime != 0) {
-    if (timePassed < 10) {
-      // Rate limit time spent in WiFiConnected() to max. 100x per sec to process the rest of this function
-      return ESPEasyWiFi.connected();
-    }
-    lastCheckedTime = millis();
+  if ((lastCheckedTime != 0) && (timePassedSince(lastCheckedTime) < 10)) {
+    // Rate limit time spent in WiFiConnected() to max. 100x per sec to process the rest of this function
+    return ESPEasyWiFi.connected();
   }
-
+  lastCheckedTime = millis();
   ESPEasyWiFi.loop();
+  
+*/
   return ESPEasyWiFi.connected();
 }
 
@@ -193,8 +181,15 @@ void resetWiFi() {
 void initWiFi()               { ESPEasyWiFi.setup(); }
 
 void exitWiFi()               { 
+  // Keep the last connected AP when going to deep sleep, so it can be used for a quick reconnect after wake-up.
+  // Only when still connected, or else a failing AP would be tried again after each wake-up.
+  const bool keepLastConnectedAP = (RTC.deepSleepState == 1) && ESPEasyWiFi.connected();
+
   ESPEasyWiFi.disable(); 
-  WiFi_AP_Candidates.force_reload();
+
+  if (!keepLastConnectedAP) {
+    WiFi_AP_Candidates.force_reload();
+  }
 }
 
 void loopWiFi()               { ESPEasyWiFi.loop(); }
@@ -472,7 +467,7 @@ void WiFiScan_log_to_serial()
     setWifiMode(cur_wifimode);
   }
 
-  const int8_t scanCompleteStatus = WiFi_AP_Candidates.scanComplete();
+  const int scanCompleteStatus = WiFi_AP_Candidates.scanComplete();
 
   if (scanCompleteStatus <= 0) {
     serialPrintln(concat(F("WIFI : No networks found. Status: "), scanCompleteStatus));
@@ -545,7 +540,7 @@ String formatScanResult(int i, const String& separator, int32_t& rssi) {
 }
 
 void logConnectionStatus() {
-  static unsigned long lastLog = 0;
+  static uint32_t lastLog = 0;
 
   if ((lastLog != 0) && (timePassedSince(lastLog) < 1000)) {
     return;

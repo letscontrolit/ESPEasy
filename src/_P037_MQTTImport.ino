@@ -11,6 +11,7 @@
 // This task reads data from the MQTT Import input stream and saves the value
 
 /**
+ * 2026-09-11 tonhuisman: Process variables to allow for longer JSON attribute names
  * 2026-08-02 tonhuisman: Add better support for JSON parsing, that handles multiple levels and arrays
  * 2025-08-20 tonhuisman: Generate events with numeric values using the configured decimals setting.
  * 2025-06-14 tonhuisman: Add support for Custom Value Type per task value
@@ -382,14 +383,11 @@ boolean Plugin_037(uint8_t function, struct EventStruct *event, String& string)
 
       bool checkJson = false;
 
-      String subscriptionTopicParsed;
       # if P037_MAPPING_SUPPORT || P037_FILTER_SUPPORT || P037_JSON_SUPPORT
       bool processData = false;  // Don't do the for loop again if we're not going to match
       // As we can receive quite a lot of topics not intended for this plugin,
       // first do a quick check if the topic matches here, to try and avoid a bunch of unneeded mapping, filtering and logging
       bool matchedTopic = false; // Ignore by default
-      subscriptionTopicParsed.reserve(80);
-
       for (uint8_t x = 0; x < VARS_PER_TASK; x++)
       {
         if (P037_data->mqttTopics[x].length() == 0) {
@@ -397,10 +395,7 @@ boolean Plugin_037(uint8_t function, struct EventStruct *event, String& string)
         }
 
         // Now check if the incoming topic matches one of our subscriptions
-        subscriptionTopicParsed = P037_data->getFullMQTTTopic(x);
-        parseSystemVariables(subscriptionTopicParsed, false);
-
-        if (MQTTCheckSubscription_037(event->String1, subscriptionTopicParsed)) {
+        if (MQTTCheckSubscription_037(event->String1, P037_data->getFullMQTTTopic(x))) {
           matchedTopic = true; // Yes we should process it here
           processData  = true; // Allow going into second for loop
         }
@@ -511,10 +506,7 @@ boolean Plugin_037(uint8_t function, struct EventStruct *event, String& string)
         }
 
         // Now check if the incoming topic matches one of our subscriptions
-        subscriptionTopicParsed = P037_data->getFullMQTTTopic(x);
-        parseSystemVariables(subscriptionTopicParsed, false);
-
-        if (MQTTCheckSubscription_037(event->String1, subscriptionTopicParsed)) {
+        if (MQTTCheckSubscription_037(event->String1, P037_data->getFullMQTTTopic(x))) {
           # if P037_JSON_SUPPORT
           #  ifdef P037_FILTER_PER_TOPIC
 
@@ -555,10 +547,15 @@ boolean Plugin_037(uint8_t function, struct EventStruct *event, String& string)
                 jsonAttribute.trim();
 
                 if (!jsonAttribute.isEmpty()) {
+                  #  if FEATURE_STRING_VARIABLES
+                  key = parseTemplate(jsonAttribute); // Process variables to allow for longer JSON attribute names
+                  key.trim();                         // The JSON parser is quite picky about extra spaces...
+                  #  else // if FEATURE_STRING_VARIABLES
                   key = jsonAttribute;
+                  #  endif // if FEATURE_STRING_VARIABLES
 
                   #  if FEATURE_JSON_PARSE
-                  Payload = getJsonValue(P037_data->root, key, false);
+                  Payload = getValueFromJson(P037_data->root, key, false);
                   #  else
 
                   if (key.indexOf('.') > -1) {
@@ -811,10 +808,7 @@ bool MQTTSubscribe_037(struct EventStruct *event)
 
   // Now loop over all import variables and subscribe to those that are not blank
   for (uint8_t x = 0; x < VARS_PER_TASK; x++) {
-    String subscribeTo = P037_data->getFullMQTTTopic(x);
-
-    parseSystemVariables(subscribeTo, false);
-    subscribeTo.trim();
+    const String subscribeTo = P037_data->getFullMQTTTopic(x);
 
     if (!subscribeTo.isEmpty()) {
       if (MQTTclient.subscribe(subscribeTo.c_str())) {

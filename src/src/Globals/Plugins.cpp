@@ -148,6 +148,7 @@ bool checkPluginI2CAddressFromDeviceIndex(deviceIndex_t deviceIndex, uint8_t i2c
   if (validDeviceIndex(deviceIndex)) {
     String dummy;
     struct EventStruct TempEvent;
+    TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
     TempEvent.Par1 = i2cAddress;
     hasI2CAddress  = do_PluginCall(deviceIndex, PLUGIN_I2C_HAS_ADDRESS, &TempEvent, dummy);
   }
@@ -166,6 +167,7 @@ bool getPluginDisplayParametersFromTaskIndex(taskIndex_t taskIndex, uint16_t& x,
     if (validPluginID(pluginID)) {
       String dummy;
       struct EventStruct TempEvent;
+      TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
       TempEvent.setTaskIndex(taskIndex);
 
       if (do_PluginCall(deviceIndex, PLUGIN_GET_DISPLAY_PARAMETERS, &TempEvent, dummy)) {
@@ -188,6 +190,7 @@ uint8_t getTaskI2CAddress(taskIndex_t taskIndex) {
   if (validTaskIndex(taskIndex) && validDeviceIndex(deviceIndex)) {
     String dummy;
     struct EventStruct TempEvent;
+    TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
     TempEvent.setTaskIndex(taskIndex);
     TempEvent.Par1 = 0;
 
@@ -506,6 +509,7 @@ bool PluginCall(uint8_t Function, struct EventStruct *event, String& str)
   #endif // ifdef USE_SECOND_HEAP
 
   struct EventStruct TempEvent;
+  TempEvent.Source = EventValueSource::Enum::VALUE_SOURCE_SYSTEM;
 
   if (event == nullptr) {
     event = &TempEvent;
@@ -745,19 +749,19 @@ bool PluginCall(uint8_t Function, struct EventStruct *event, String& str)
               if (taskIndex < 9) { log += ' '; }
               log += taskIndex + 1;
 
-              while (log.length() < 30) { log += ' '; }
+              padToMinimumLength(log, 30);
               log += F("Free mem after: ");
               log += freemem_end;
 
-              while (log.length() < 53) { log += ' '; }
+              padToMinimumLength(log, 53);
               log += F("plugin: ");
               log += freemem_begin - freemem_end;
 
-              while (log.length() < 67) { log += ' '; }
+              padToMinimumLength(log, 67);
 
               log += Settings.TaskDeviceEnabled[taskIndex] ? F("[ena]") : F("[dis]");
 
-              while (log.length() < 73) { log += ' '; }
+              padToMinimumLength(log, 73);
               log += getPluginNameFromDeviceIndex(getDeviceIndex_from_TaskIndex(taskIndex));
 
               addLogMove(LOG_LEVEL_DEBUG, log);

@@ -256,7 +256,7 @@ void P157_data_struct::fillBufferWithNumber(const String& number) {
 
 void P157_data_struct::fillBufferWithTemp(int temperature) {
   clearBuffer();
-  char P157_digit[8];
+  char P157_digit[9]{}; // Max. 8 digits and terminating 0
   const bool between10and0      = ((temperature < 10) && (temperature >= 0)); // To have a zero prefix (0.x and -0.x) display between 0.9
   const bool between0andMinus10 = ((temperature < 0) && (temperature > -10)); // and -0.9 degrees,as all display types use 1 digit for
                                                                               // temperatures between 10.0 and -10.0
@@ -267,7 +267,7 @@ void P157_data_struct::fillBufferWithTemp(int temperature) {
   } else {
     format = (between10and0 ? F("     %02d") : (between0andMinus10 ? F("    %03d") : F("%7d")));
   }
-  sprintf_P(P157_digit, format.c_str(), temperature);
+  snprintf_P(P157_digit, sizeof(P157_digit), format.c_str(), temperature);
   const size_t P157_numlenght = strlen(P157_digit);
 
   for (size_t i = 0; i < P157_numlenght; ++i) {
@@ -294,8 +294,8 @@ void P157_data_struct::fillBufferWithDualTemp(int  leftTemperature,
                                               int  rightTemperature,
                                               bool rightWithDecimal) {
   clearBuffer();
-  char   P157_digit[8];
-  String format;
+  String left;  // Format left and right separately, as "----" doesn't use the value
+  String right;
   const bool leftBetween10and0 = (leftWithDecimal && (leftTemperature < 10) && (leftTemperature >= 0));
 
   // To have a zero prefix (0.x and -0.x) display between 0.9 and -0.9 degrees,
@@ -304,13 +304,17 @@ void P157_data_struct::fillBufferWithDualTemp(int  leftTemperature,
 
   if (hideDegree) {
     // Include a space for compensation of the degree symbol
-    format =
-      (leftBetween10and0 ? F("  %02d") : (leftBetween0andMinus10 ? F(" %03d") : leftTemperature < -1000 ? F("----") : F("%4d")));
+    left = strformat(leftBetween10and0 ? F("  %02d") :
+                     leftBetween0andMinus10 ? F(" %03d") :
+                     leftTemperature < -1000 ? F("----") : F("%4d"),
+                     leftTemperature);
     showperiods[2] = leftTemperature >= -1000;
   } else {
     // Include a space for compensation of the degree symbol
-    format =
-      (leftBetween10and0 ? F(" %02d ") : (leftBetween0andMinus10 ? F("%03d ") : leftTemperature < -100 ? F("----") : F("%3d ")));
+    left = strformat(leftBetween10and0 ? F(" %02d ") :
+                     leftBetween0andMinus10 ? F("%03d ") :
+                     leftTemperature < -100 ? F("----") : F("%3d "),
+                     leftTemperature);
     showperiods[2] = leftTemperature >= -100;
   }
   bool rightBetween10and0 = (rightWithDecimal && (rightTemperature < 10) && (rightTemperature >= 0));
@@ -320,16 +324,22 @@ void P157_data_struct::fillBufferWithDualTemp(int  leftTemperature,
   const bool rightBetween0andMinus10 = (rightWithDecimal && (rightTemperature < 0) && (rightTemperature > -10));
 
   if (hideDegree) {
-    format +=
-      (rightBetween10and0 ? F("  %02d") : (rightBetween0andMinus10 ? F(" %03d") : rightTemperature < -1000 ? F("----") : F("%4d")));
+    right = strformat(rightBetween10and0 ? F("  %02d") :
+                     rightBetween0andMinus10 ? F(" %03d") :
+                     rightTemperature < -1000 ? F("----") : F("%4d"),
+                     rightTemperature);
     showperiods[6] = rightTemperature >= -1000;
   } else {
-    format +=
-      (rightBetween10and0 ? F(" %02d") : (rightBetween0andMinus10 ? F("%03d") : rightTemperature < -100 ? F("----") : F("%3d")));
+    right = strformat(rightBetween10and0 ? F(" %02d") :
+                     rightBetween0andMinus10 ? F("%03d") :
+                     rightTemperature < -100 ? F("----") : F("%3d"),
+                     rightTemperature);
     showperiods[6] = rightTemperature >= -100;
   }
-  sprintf_P(P157_digit, format.c_str(), leftTemperature, rightTemperature);
-  const size_t P157_numlenght = strlen(P157_digit);
+
+  // Max. 4 digits for each temperature
+  const String P157_digit     = left.substring(0, 4) + right.substring(0, 4);
+  const size_t P157_numlenght = P157_digit.length();
 
   for (size_t i = 0; i < P157_numlenght; ++i) {
     showbuffer[i] = P157_digit[i];
@@ -360,9 +370,7 @@ void P157_data_struct::fillBufferWithString(const String& textToShow,
     buf = buf.substring(0, buf.length() - 1);
   }
 
-  while (buf.length() < bufLen) {
-    buf += ' ';
-  }
+  padToMinimumLength(buf, bufLen);
   memcpy(showbuffer, buf.c_str(), bufLen);
 
   # ifdef P157_DEBUG
@@ -518,6 +526,8 @@ void P157_data_struct::setTextToScroll(const String& text) {
       const int8_t colonCompensation = P157_is7SegColonDisplay(displayModel) ? (displays - 1) : 0;
       _textToScroll.reserve(text.length() + bufLen + (scrollFull ? bufLen : 0));
 
+      // TODO TD-er: Check if we can use padToMinimumLength and prefixToMinimumLength here
+
       for (uint8_t i = 0; scrollFull && i < (bufLen - colonCompensation); ++i) { // Scroll text in from the right, so start with all spaces
         _textToScroll += ' ';
       }
@@ -628,9 +638,7 @@ void P157_data_struct::printBuffer() {
         buf = buf.substring(0, buf.length() - 1);
       }
 
-      while (buf.length() < bufLen) { // TODO Account for offset?
-        buf += ' ';
-      }
+      padToMinimumLength(buf, bufLen); // TODO Account for offset?
 
       # ifdef P157_DEBUG
 
@@ -939,8 +947,8 @@ void P157_data_struct::getDisplayLimits(int32_t& lLimit,
   uint8_t dgts = min((uint8_t)8, bufLen);
 
   dgts  -= offset;           // Subtract an offset, used for extra symbol
-  lLimit = -pow10(dgts - 1); // Lowest value we can display - 1
-  uLimit = pow10(dgts);      // Highest value we can display + 1
+  lLimit = -quick_pow10(dgts - 1); // Lowest value we can display - 1
+  uLimit = quick_pow10(dgts);      // Highest value we can display + 1
   // TODO disable log
   // addLog(LOG_LEVEL_INFO, strformat(F("P157: limits: %d digits(%d), lower: %d, upper: %d"), dgts, offset, lLimit, uLimit));
 }
