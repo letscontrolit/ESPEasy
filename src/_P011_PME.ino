@@ -7,7 +7,7 @@
 // #######################################################################################################
 
 /** Changelog:
- * 2027-01-02 tonhuisman: Discard readerrors when reading a port value, and return the last known value instead.
+ * 2027-01-02 tonhuisman: Discard readerrors when reading a port value, and return the last known value instead, also for Get Config Values.
  * 2026-11-19 tonhuisman: The 'status' command is captured before it reaches this plugin, _added_ 'extstatus' as an alternative.
  * 2025-05-15 tonhuisman: Optimize I2C function calls
  * 2025-01-12 tonhuisman: Add support for MQTT AutoDiscovery (not supported for PME)
@@ -306,21 +306,24 @@ boolean Plugin_011(uint8_t function, struct EventStruct *event, String& string)
       }
       const String typ  = parseString(string, 1, sep);
       const String port = parseString(string, 2, sep);
+      int newValue      = -1;
       int32_t portnr    = -1;
       validIntFromString(port, portnr);
 
       // [<taskname>#D.<port>] : Read Digital value from <port>
       if (equals(typ, F("d")) && !port.isEmpty() && (portnr >= 0) && (portnr < PLUGIN_011_PORTS)) {
-        string  = Plugin_011_Read(0, portnr);
-        success = true;
+        newValue = Plugin_011_Read(0, portnr);
       } else
 
       // [<taskname>#A.<port>] : Read Analog value from <port>
       if (equals(typ, F("a")) && !port.isEmpty() && (portnr >= 0) && (portnr < PLUGIN_011_A_PORTS)) {
-        string  = Plugin_011_Read(1, portnr);
-        success = true;
+        newValue = Plugin_011_Read(1, portnr);
       }
 
+      if (newValue != -1) {
+        string  = newValue;
+        success = true;
+      }
       break;
     }
   }
